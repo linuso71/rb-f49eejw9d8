@@ -52,10 +52,26 @@ def voice_for(kind: str, emotion: str | None) -> dict:
 
 
 TAG_COLORS = ["orange", "blue", "red", "green", "purple", "pink"]
-MUSIC = {
-    "mystery": "Eastern Thought", "tension": "Lightless Dawn", "thinking": "Thinking Music",
-    "proud": "Dreams Become Real", "sad": "Heartbreaking", "adventure": "Hero Theme",
+MUSIC = {  # several Kevin MacLeod (incompetech, CC BY) tracks per mood; each story gets its own mix
+    "mystery": ["Eastern Thought", "Desert City", "Ancient Rite", "Shamanistic", "Mystic Force", "Echoes of Time"],
+    "tension": ["Lightless Dawn", "Impact Prelude", "Return of Lazarus", "Crypto", "Ossuary 6 - Air"],
+    "thinking": ["Thinking Music", "Clean Soul", "Aretes", "Long Road Ahead"],
+    "proud": ["Dreams Become Real", "Sovereign", "Inspired", "Hero Theme"],
+    "sad": ["Heartbreaking", "Sad Trio", "Lost Time"],
+    "adventure": ["Hero Theme", "Rite of Passage", "Sovereign", "Mystic Force"],
 }
+
+
+def pick_track(mood: str, topic: str, used: set) -> str:
+    """Deterministic per story (same story -> same music), different between stories, no repeats in one video."""
+    import zlib
+    options = MUSIC.get(mood) or MUSIC["mystery"]
+    start = zlib.crc32((topic + mood).encode()) % len(options)
+    for k in range(len(options)):
+        t = options[(start + k) % len(options)]
+        if t not in used:
+            return t
+    return options[start]
 PHOTO_STYLE = ("vintage hand-painted storybook illustration, warm sepia tones, soft paper texture, "
                "no text, no letters, no watermark")
 STICKER_STYLE = ("flat 2D vector cartoon character, simple clean shapes, bold outlines, full body, centered, "
@@ -64,12 +80,14 @@ STICKER_STYLE = ("flat 2D vector cartoon character, simple clean shapes, bold ou
 ROW = {1: [50], 2: [27, 73], 3: [18, 50, 82], 4: [14, 38, 62, 86]}
 
 
-def build(story: dict) -> dict:
+def build(story: dict, avoid_tracks: set | None = None) -> dict:
+    """avoid_tracks: music used in the last few videos, so consecutive stories don't sound the same."""
     chars = {c["id"]: c for c in story.get("characters", [])
              if c.get("id", "").lower() != "narrator" and c.get("name", "").lower() != "narrator"}
     color = {cid: TAG_COLORS[k % len(TAG_COLORS)] for k, cid in enumerate(chars)}
     photos = {p["id"]: p for p in story.get("photos", [])}
     scenes, cues, last_music = [], [], None
+    topic = story.get("topic", story.get("title", ""))
     for i, sc in enumerate(story["scenes"]):
         spk = sc.get("speaker", "narrator")
         show = [c for c in sc.get("show", []) if c in chars]
@@ -79,13 +97,13 @@ def build(story: dict) -> dict:
         if spk in chars:  # dialogue layout: speaker big with a bubble, others small
             others = [c for c in show if c != spk]
             items.append({"id": spk, "type": "sticker", "sticker": spk, "x": 50 if not others else 64,
-                          "y": 60, "w": 50, "on": 0.0, "motion": "float", "talk": True,
+                          "y": 70, "w": 40, "on": 0.0, "motion": "float", "talk": True,
                           "name": chars[spk]["name"], "tag_color": color[spk]})
             for k, o in enumerate(others[:2]):
-                items.append({"id": o, "type": "sticker", "sticker": o, "x": 20, "y": 64 - 0 * k, "w": 30,
+                items.append({"id": o, "type": "sticker", "sticker": o, "x": 20, "y": 72, "w": 28,
                               "on": 0.0, "motion": "float", "name": chars[o]["name"], "tag_color": color[o]})
             items.append({"type": "bubble", "text": sc.get("sub", ""), "speaker": chars[spk]["name"],
-                          "x": 50, "y": 24, "target": spk, "on": 0.2, "tag_color": color[spk]})
+                          "x": 50, "y": 13, "target": spk, "on": 0.2, "tag_color": color[spk]})
         else:  # narration layout: polaroid on top, characters along the bottom
             ph = sc.get("photo")
             if ph in photos:
@@ -98,7 +116,7 @@ def build(story: dict) -> dict:
                 xs = [76]  # keep a lone character off the polaroid's caption
             for k, c in enumerate(show[:4]):
                 items.append({"id": c, "type": "sticker", "sticker": c, "x": xs[k],
-                              "y": 64 if ph in photos else 52, "w": 34 if len(show) < 3 else 26,
+                              "y": 60 if ph in photos else 52, "w": 30 if len(show) < 3 else 24,
                               "on": round(0.15 * k, 2), "motion": "float", "name": chars[c]["name"],
                               "tag_color": color[c]})
         if sc.get("banner"):
@@ -111,17 +129,19 @@ def build(story: dict) -> dict:
         m = sc.get("music")
         # at most 4 music sections, each at least 2 scenes long (frequent switching sounds choppy)
         if m in MUSIC and m != last_music and len(cues) < 4 and (not cues or i - cues[-1]["scene"] >= 2):
-            cues.append({"scene": i, "track": MUSIC[m]})
+            cues.append({"scene": i, "track": pick_track(m, topic, {c["track"] for c in cues} | (avoid_tracks or set()))})
             last_music = m
     if not cues or cues[0]["scene"] != 0:
-        cues.insert(0, {"scene": 0, "track": MUSIC["mystery"]})
+        cues.insert(0, {"scene": 0, "track": pick_track("mystery", topic,
+                                                        {c["track"] for c in cues} | (avoid_tracks or set()))})
     return {
         "topic": story.get("topic", story.get("title", "story")), "style": "scrapbook", "mood": "history",
         "label": story.get("label", "GUMNAAM BHARAT"), "title": story.get("title", ""),
         "hook_text": story.get("hook_text", ""), "caption": story.get("caption", ""),
         "hashtags": story.get("hashtags", []), "target_seconds": 95,
         "sticker_suffix": STICKER_STYLE, "photo_style": PHOTO_STYLE,
-        "stickers": {cid: c["look"] for cid, c in chars.items()},
+        "characters": {cid: c["look"] for cid, c in chars.items()},
+        "pose_action": "talk", "pose_style": "flat 2D vector cartoon, simple clean shapes, bold outlines",
         "photos": {pid: p["prompt"] for pid, p in photos.items()},
         "soundtrack": cues, "scenes": scenes,
     }

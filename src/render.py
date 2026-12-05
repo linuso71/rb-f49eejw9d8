@@ -230,7 +230,8 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
     if cartoon:  # dancing characters: one 4-pose sheet each
         for k, (name, desc) in enumerate((script.get("characters") or {}).items()):
             print(f"    character {k + 1}/{len(script['characters'])}: {name} (4 poses)")
-            poses = visuals.pose_sheet(desc, num_seed + 300 + k)
+            poses = visuals.pose_sheet(desc, num_seed + 300 + k, script.get("pose_style"),
+                                       script.get("pose_action", "dance"))
             if poses:
                 diagram.STICKERS[name] = poses
             else:
@@ -287,7 +288,9 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
     for i, v in enumerate(voice):
         ins += ["-i", str(v["audio"])]
         fx = VOICE_FX.get(scenes[i].get("fx", ""), "")
-        filt.append(f"[{i}:a]aresample=44100,aformat=channel_layouts=mono,{fx}apad=whole_dur={durs[i]:.4f},"
+        # every line at the same loudness, whichever engine voiced it (Parler is quieter than edge-tts)
+        norm = "" if song else "loudnorm=I=-16:TP=-1.5:LRA=11,"
+        filt.append(f"[{i}:a]aresample=44100,aformat=channel_layouts=mono,{norm}{fx}apad=whole_dur={durs[i]:.4f},"
                     f"atrim=0:{durs[i]:.4f}[a{i}]")
     filt.append("".join(f"[a{i}]" for i in range(len(voice))) + f"concat=n={len(voice)}:v=0:a=1[out]")
     run(["ffmpeg", "-y", *ins, "-filter_complex", ";".join(filt), "-map", "[out]", str(wd / "voice.wav")])
@@ -320,7 +323,8 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
         duck = "[sc]anullsink;[mus]anull[duck];"
         print("  music: original backing track")
     elif script.get("soundtrack"):
-        track, credit = music.soundtrack(script["soundtrack"], offsets, total, wd / "music.wav", config.MUSIC_LUFS)
+        lufs = config.MUSIC_LUFS - (2 if script.get("style") == "scrapbook" else 0)  # stories: keep music well under speech
+        track, credit = music.soundtrack(script["soundtrack"], offsets, total, wd / "music.wav", lufs)
         print(f"  music: {len(script['soundtrack'])}-section soundtrack")
         music_norm = "anull"  # sections are already levelled
     else:

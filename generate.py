@@ -100,7 +100,9 @@ def main() -> None:
                 story = json.loads(args.story_file.read_text())
             else:
                 story = write_story()
-            sc = script.validate(storyreel.build(story))
+            done = json.loads(STORIES.read_text()) if STORIES.exists() else []
+            recent = {t for d in done[-3:] for t in d.get("music", [])}   # don't reuse the last 3 videos' music
+            sc = script.validate(storyreel.build(story, recent))
             sc["provider"] = story.get("_provider", "file")
             meta = {"mode": "topic", "story": {"title": sc["topic"], "url": "", "source": "", "image": ""},
                     "label": args.label or sc["label"], "mood": "history", "story_spec": story}
@@ -179,7 +181,8 @@ def main() -> None:
     if meta.get("story_spec") and not args.rerender:
         done = json.loads(STORIES.read_text()) if STORIES.exists() else []
         done.append({"topic": meta["story"]["title"], "job_id": job_id,
-                     "date": datetime.now(timezone.utc).date().isoformat()})
+                     "date": datetime.now(timezone.utc).date().isoformat(),
+                     "music": [c["track"] for c in sc.get("soundtrack", [])]})
         config.DATA.mkdir(exist_ok=True)
         STORIES.write_text(json.dumps(done, indent=2, ensure_ascii=False))
         (config.OUT / "latest.txt").write_text(job_id + "\n")

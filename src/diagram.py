@@ -367,6 +367,9 @@ def render_layer(items: list[dict], t: float, accent) -> tuple[Image.Image | Non
         if it["type"] == "sticker":
             if it.get("dance"):
                 it["_pose"] = int((t + it.get("_bt0", 0.0)) * BEAT * float(it.get("dance_speed", 1)))
+            elif it.get("_talk") is not None:  # gesture poses 1-3 while speaking, idle pose 0 otherwise
+                talking = any(s0 <= t < e0 for s0, e0 in it["_talk"])
+                it["_pose"] = (1 + int(t / 0.55) % 3) if talking else 0
             pos, extra = sticker_motion(it, pos, t)
             sig.append((id(it), round(t, 3)))
             it["_rot"], it["_sc"] = extra
@@ -423,11 +426,10 @@ def sticker_motion(it: dict, pos, t: float):
         cx += dist[0] * k * AW * S * 0.9
         cy += dist[1] * k * AH * S * 0.9
     live = max(0.0, t - it["_t"])
-    for s0, e0 in it.get("_talk", ()):  # bob + stretch while this character is speaking
+    for s0, e0 in it.get("_talk", ()):  # while speaking: a slow, natural lean and a slight lift
         if s0 <= t < e0:
-            ph = (t - s0) * 7.0
-            sc *= 1 + 0.05 * abs(math.sin(math.pi * ph))
-            cy -= abs(math.sin(math.pi * ph)) * 10 * S
+            rot += 2.5 * math.sin(2 * math.pi * 0.7 * (t - s0))
+            cy -= 6 * S * abs(math.sin(math.pi * 0.9 * (t - s0)))
             break
     m = it.get("motion", "float")
     tb = t + it.get("_bt0", 0.0)  # time on the song's beat grid
@@ -718,8 +720,7 @@ def frames(bg: Image.Image, diagram: dict, prev_items: list[dict], words: list[d
     for it in items:
         if it.get("type") == "sticker":
             it["_bt0"] = fx.get("beat_shift", 0.0)
-            if it.get("talk"):
-                it["_talk"] = talk
+            it["_talk"] = talk if it.get("talk") else []
     n = round(dur * config.FPS)
     last_sig, last_frame = None, None
     dynamic = callable(bg) or fx.get("ambient") or fx.get("beat_zoom")

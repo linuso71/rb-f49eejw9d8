@@ -134,12 +134,17 @@ def gemini_tts(text: str, voice: str, style: str, out: Path) -> bool:
 def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
     """Voices every scene. Engines per scene: "parler" (Indic Parler description), "gemini_voice", else edge-tts.
     Writes scene_N.wav/mp3, returns [{audio, dur, words}] per scene."""
+    import hashlib
+    cache = config.OUT / "_cache" / "voice"
+    cache.mkdir(parents=True, exist_ok=True)
     raw = {}
     jobs = []
     for i, sc in enumerate(scenes):
         if sc.get("parler") and config.env("TTS_ENGINE", "parler") == "parler":
-            raw[i] = workdir / f"scene_{i}_raw.wav"
-            jobs.append({"text": sc["say"], "description": sc["parler"], "out": str(raw[i])})
+            key = hashlib.sha1((sc["say"] + "|" + sc["parler"]).encode()).hexdigest()[:16]
+            raw[i] = cache / f"parler_{key}.wav"   # already voiced before? the worker skips existing files
+            if not raw[i].exists():
+                jobs.append({"text": sc["say"], "description": sc["parler"], "out": str(raw[i])})
     if jobs and not parler_batch(jobs, workdir):
         raw = {}
     out = []

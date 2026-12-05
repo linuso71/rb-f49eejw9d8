@@ -455,11 +455,19 @@ def cartoon_bg(prompt: str, seed: int, index: int):
     return frame
 
 
-def pose_sheet(desc: str, seed: int) -> list[Image.Image] | None:
-    """One image with the same character in 4 dance poses (2x2) -> 4 cut-out stickers of equal canvas size,
-    bottom-aligned so swapping poses on the beat looks like dancing, not jumping."""
-    prompt = (f"character sheet of ONE {desc} shown four times in a 2 by 2 grid, the exact same character in four "
-              "different happy dance poses, 3D Pixar style, bright colours, each pose separated with white space, "
+POSE_ACTIONS = {
+    "dance": "four different happy dance poses",
+    "talk": ("four poses: top-left standing relaxed with arms down, top-right explaining with one hand raised, "
+             "bottom-left pointing forward while talking, bottom-right both arms open while talking"),
+}
+
+
+def pose_sheet(desc: str, seed: int, style: str | None = None, action: str = "dance") -> list[Image.Image] | None:
+    """One image with the same character in 4 poses (2x2) -> 4 cut-out stickers of equal canvas size,
+    bottom-aligned so swapping poses looks like movement, not jumping. Pose 0 is the idle/first pose."""
+    look = style or "3D Pixar style, bright colours"
+    prompt = (f"character sheet of ONE {desc} shown four times in a 2 by 2 grid, the exact same character in "
+              f"{POSE_ACTIONS.get(action, POSE_ACTIONS['dance'])}, {look}, each pose separated with white space, "
               "plain pure white background, no text")
     img = ai_image(prompt, seed, size=(1024, 1024), suffix="full body, consistent character design")
     if img is None:
