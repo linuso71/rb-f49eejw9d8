@@ -47,16 +47,6 @@ jobs:
           rclone copyto "out/$JOB/cover.jpg"   "gdrive:reels-bot/$JOB/cover.jpg"
           rclone copyto "out/$JOB/caption.txt" "gdrive:reels-bot/$JOB/caption.txt"
           echo "Uploaded to Drive: reels-bot/$JOB/"
-      - name: Keep a copy on GitHub (3 days)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: story-${{ github.run_id }}
-          path: |
-            out/*/final.mp4
-            out/*/cover.jpg
-            out/*/caption.txt
-          retention-days: 3
       - name: Remember the topic (no repeats)
         run: |
           git config user.name "reels-bot"
