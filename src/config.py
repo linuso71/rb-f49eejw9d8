@@ -30,7 +30,7 @@ FONT_HINDI = FONTS / "Mukta-ExtraBold.ttf"        # Devanagari + Latin (captions
 # ---- channel / niche ---------------------------------------------------
 NICHE = env("NICHE", "AI & tech news")
 LANG = env("LANG_MODE", "en").lower()          # "en" (Indian English) or "hi" (Hindi); generate.py --lang overrides
-HANDLE = env("HANDLE", "@yourhandle")
+HANDLE = env("HANDLE", "")   # empty = no handle shown on videos
 BRAND_LABEL = env("BRAND_LABEL", "AI NEWS")
 
 # RSS sources: "name|url" separated by newlines or commas.

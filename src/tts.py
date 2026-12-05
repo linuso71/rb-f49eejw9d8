@@ -67,21 +67,97 @@ def attach_punctuation(text: str, words: list[dict]) -> list[dict]:
     return words
 
 
+def _trim(src: Path, dst: Path) -> None:
+    """Trim leading/trailing silence and normalise to 24 kHz mono wav."""
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-af",
+                    "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,"
+                    "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.1,areverse",
+                    "-ac", "1", "-ar", "24000", str(dst)], check=True)
+
+
+def parler_batch(jobs: list[dict], workdir: Path) -> bool:
+    """Voice lines with Indic Parler-TTS via tools/parler_worker.py in its own venv. Returns success."""
+    if not jobs:
+        return True
+    py = config.env("PARLER_PYTHON", str(config.ROOT / ".parler" / "bin" / "python"))
+    if not Path(py).exists():
+        print(f"  ! Indic Parler not installed ({py}); using edge-tts instead")
+        return False
+    jf = workdir / "parler_jobs.json"
+    jf.write_text(json.dumps(jobs, ensure_ascii=False))
+    print(f"  Indic Parler: {len(jobs)} lines (slow on CPU, please wait)…")
+    p = subprocess.run([py, "-W", "ignore", str(config.ROOT / "tools" / "parler_worker.py"), str(jf)],
+                       capture_output=True, text=True)
+    for line in p.stdout.splitlines():
+        if line.startswith("[parler]"):
+            print("   ", line)
+    if p.returncode != 0:
+        print("  ! Indic Parler failed:", p.stderr.strip()[-600:])
+        return False
+    return True
+
+
+def gemini_tts(text: str, voice: str, style: str, out: Path) -> bool:
+    """One line with Gemini TTS (used for the 'foreigner' voice)."""
+    import base64
+    import wave
+
+    import httpx
+    if not config.GEMINI_API_KEY:
+        return False
+    try:
+        r = httpx.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{config.env('GEMINI_TTS_MODEL', 'gemini-2.5-flash-preview-tts')}:generateContent",
+            headers={"x-goog-api-key": config.GEMINI_API_KEY},
+            json={"contents": [{"parts": [{"text": f"{style}: {text}"}]}],
+                  "generationConfig": {"responseModalities": ["AUDIO"],
+                                       "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}},
+            timeout=120)
+        r.raise_for_status()
+        pcm = base64.b64decode(r.json()["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
+        with wave.open(str(out), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(24000)
+            w.writeframes(pcm)
+        return True
+    except Exception as e:
+        print(f"  ! gemini tts: {str(e)[:160]}")
+        return False
+
+
 def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
-    """Writes scene_N.mp3, returns [{audio, dur, words}] per scene."""
+    """Voices every scene. Engines per scene: "parler" (Indic Parler description), "gemini_voice", else edge-tts.
+    Writes scene_N.wav/mp3, returns [{audio, dur, words}] per scene."""
+    raw = {}
+    jobs = []
+    for i, sc in enumerate(scenes):
+        if sc.get("parler") and config.env("TTS_ENGINE", "parler") == "parler":
+            raw[i] = workdir / f"scene_{i}_raw.wav"
+            jobs.append({"text": sc["say"], "description": sc["parler"], "out": str(raw[i])})
+    if jobs and not parler_batch(jobs, workdir):
+        raw = {}
     out = []
     for i, sc in enumerate(scenes):
-        mp3 = workdir / f"scene_{i}.mp3"
-        for attempt in range(3):
-            try:
-                words = asyncio.run(_speak(sc["say"], mp3, sc.get("voice"), sc.get("rate"), sc.get("pitch")))
-                break
-            except Exception as e:
-                print(f"  ! tts attempt {attempt + 1}: {e}")
-                if attempt == 2:
-                    raise
-        dur = duration(mp3)
+        words = None
+        audio = workdir / f"scene_{i}.wav"
+        if i in raw and Path(raw[i]).exists():
+            _trim(raw[i], audio)
+        elif sc.get("gemini_voice") and gemini_tts(sc["say"], sc["gemini_voice"], sc.get("gemini_style", "Say"),
+                                                   workdir / f"scene_{i}_raw.wav"):
+            _trim(workdir / f"scene_{i}_raw.wav", audio)
+        else:
+            audio = workdir / f"scene_{i}.mp3"
+            for attempt in range(3):
+                try:
+                    words = asyncio.run(_speak(sc["say"], audio, sc.get("voice"), sc.get("rate"), sc.get("pitch")))
+                    break
+                except Exception as e:
+                    print(f"  ! tts attempt {attempt + 1}: {e}")
+                    if attempt == 2:
+                        raise
+        dur = duration(audio)
         words = attach_punctuation(sc["say"], words) if words else estimate_words(sc["say"], dur)
-        out.append({"audio": mp3, "dur": dur, "words": words})
+        out.append({"audio": audio, "dur": dur, "words": words})
         print(f"  scene {i}: {dur:.1f}s, {len(words)} words")
     return out

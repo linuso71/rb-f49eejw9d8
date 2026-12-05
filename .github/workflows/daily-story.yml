@@ -13,12 +13,19 @@ concurrency: daily-story
 jobs:
   story:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Cache Indic Parler voice model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-models-indic-parler-v1
+      - name: Install Indic Parler-TTS (CPU)
+        run: ./tools/setup_parler.sh
       - name: Cache generated images and music
         uses: actions/cache@v4
         with:

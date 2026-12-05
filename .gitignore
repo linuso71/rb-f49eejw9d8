@@ -4,3 +4,4 @@ __pycache__/
 out/
 assets/music/_synth_bed.wav
 assets/music/_cache/
+.parler/

@@ -15,18 +15,42 @@ from __future__ import annotations
 
 from . import config
 
-# voice archetypes -> edge-tts settings (Hindi-capable voices)
+# voice archetypes -> Indic Parler-TTS description (main engine) + edge-tts settings (fallback)
+_Q = " The recording is of very high quality, with the speaker's voice sounding clear and very close up."
 VOICES = {
-    "narrator": {},  # VOICE_HI default (Swara)
-    "female": {"voice": "hi-IN-SwaraNeural", "pitch": "-6Hz", "rate": "+2%"},
-    "female_young": {"voice": "en-US-AvaMultilingualNeural", "rate": "+4%"},
-    "male": {"voice": "hi-IN-MadhurNeural", "rate": "+2%"},
-    "male_young": {"voice": "en-US-BrianMultilingualNeural", "rate": "+4%"},
-    "male_old": {"voice": "hi-IN-MadhurNeural", "pitch": "-10Hz", "rate": "-8%"},
-    "male_deep": {"voice": "hi-IN-MadhurNeural", "pitch": "-16Hz", "rate": "-4%", "fx": "villain"},
-    "foreigner": {"voice": "en-US-AndrewMultilingualNeural", "rate": "+6%"},
+    "narrator": {"parler": "Divya's voice is warm and slightly expressive, narrating a story at a moderate pace."},
+    "female": {"parler": "Rani's voice is clear and expressive, speaking with emotion at a moderate pace.",
+               "voice": "hi-IN-SwaraNeural", "pitch": "-6Hz"},
+    "female_young": {"parler": "Rani speaks with a slightly higher pitch and a lively, youthful tone at a moderate pace.",
+                     "voice": "hi-IN-SwaraNeural", "pitch": "+8Hz", "rate": "+4%"},
+    "male": {"parler": "Aman's voice is clear and natural, speaking at a moderate pace with a slightly expressive tone.",
+             "voice": "hi-IN-MadhurNeural"},
+    "male_young": {"parler": "Rohit speaks with a slightly higher pitch and a fast pace, sounding young and energetic.",
+                   "voice": "hi-IN-MadhurNeural", "pitch": "+8Hz", "rate": "+6%"},
+    "male_old": {"parler": "Aman speaks slowly with a low pitch, sounding like a calm, wise old man.",
+                 "voice": "hi-IN-MadhurNeural", "pitch": "-10Hz", "rate": "-8%"},
+    "male_deep": {"parler": "Rohit speaks loudly with a low pitch, sounding stern and threatening.",
+                  "voice": "hi-IN-MadhurNeural", "pitch": "-16Hz", "rate": "-4%", "fx": "villain"},
+    "foreigner": {"gemini_voice": "Algenib", "gemini_style": "Say like a stern old British officer speaking Hindi",
+                  "voice": "en-US-AndrewMultilingualNeural", "rate": "+6%"},
+    # Indic Parler slips into English for child voices, so kids use edge-tts (pitched-up Swara)
     "kid": {"voice": "hi-IN-SwaraNeural", "pitch": "+35Hz", "rate": "+10%"},
 }
+EMOTION = {
+    "calm": "The tone is calm and gentle.", "excited": "The speaker sounds excited and animated.",
+    "sad": "The speaker sounds sad and emotional.", "angry": "The speaker sounds angry and forceful.",
+    "whisper": "The speaker speaks in a soft, hushed whisper.", "proud": "The speaker sounds proud and inspired.",
+    "fear": "The speaker sounds scared and tense.", "suspense": "The speaker speaks slowly, building suspense.",
+}
+
+
+def voice_for(kind: str, emotion: str | None) -> dict:
+    v = dict(VOICES.get(kind, VOICES["male"]))
+    if "parler" in v:
+        v["parler"] = v["parler"] + (" " + EMOTION[emotion] if emotion in EMOTION else "") + _Q
+    return v
+
+
 TAG_COLORS = ["orange", "blue", "red", "green", "purple", "pink"]
 MUSIC = {
     "mystery": "Eastern Thought", "tension": "Lightless Dawn", "thinking": "Thinking Music",
@@ -80,7 +104,7 @@ def build(story: dict) -> dict:
         if sc.get("banner"):
             items.append({"type": "label", "text": str(sc["banner"]).upper(), "x": 50, "y": 3, "on": 0.0,
                           "size": 40})
-        voice = VOICES.get(chars[spk].get("voice", "male") if spk in chars else "narrator", {})
+        voice = voice_for(chars[spk].get("voice", "male") if spk in chars else "narrator", sc.get("emotion"))
         scenes.append({"say": sc["say"], "sub": sc.get("sub"), "emphasis": [], "image": "history",
                        "image_prompt": "history", "diagram": {"items": items, "dark": bool(sc.get("dark"))},
                        **voice})
@@ -133,6 +157,8 @@ Each scene has exactly one speaker. "say" = Hindi in Devanagari (write numbers/y
 Photos: 5–8 English prompts for vintage storybook illustrations of places/objects/scenes (no gore, no text);
 each scene may reference one photo id. "banner": a short ALL CAPS place/date label or null.
 "music" per scene: mystery | tension | thinking | proud | sad | adventure (change it only when the mood changes).
+"emotion" per scene (how the line is spoken): calm | excited | sad | angry | whisper | proud | fear | suspense.
+Use simple, common Hindi words that are easy to pronounce; avoid rare Sanskrit-heavy words when a simpler one exists.
 "dark": true for night / war / sad scenes.
 
 Return ONLY JSON:
@@ -141,6 +167,6 @@ Return ONLY JSON:
  "characters": [{{"id": "...", "name": "Name", "look": "...", "voice": "..."}}],
  "photos": [{{"id": "...", "prompt": "...", "label": "SHORT CAPTION"}}],
  "scenes": [{{"speaker": "narrator", "say": "...", "sub": "...", "photo": "id or null", "banner": "... or null",
-              "show": ["character ids visible"], "dark": false, "music": "mystery"}}],
+              "show": ["character ids visible"], "dark": false, "music": "mystery", "emotion": "suspense"}}],
  "caption": "Instagram caption in Hindi/Hinglish, 2–3 lines, emojis, ends with a question",
  "hashtags": ["#indianhistory", "... 8–12 total"]}}"""

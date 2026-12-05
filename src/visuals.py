@@ -322,8 +322,9 @@ def frame_overlay(theme, source: str, label: str, out: Path) -> Path:
     if source:
         src = re.sub(r"\s*\(via Google News\)", "", source)
         d.text((x, y0 + 84), f"Source: {src}", font=sf, fill=(255, 255, 255, 190))
-    d.text((W / 2, 1545), config.HANDLE, font=font(config.FONT_SEMI, 34), fill=(255, 255, 255, 200),
-           anchor="mm")
+    if config.HANDLE and config.HANDLE != "@yourhandle":
+        d.text((W / 2, 1545), config.HANDLE, font=font(config.FONT_SEMI, 34), fill=(255, 255, 255, 200),
+               anchor="mm")
     img.save(out)
     return out
 
