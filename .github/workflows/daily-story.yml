@@ -48,12 +48,20 @@ jobs:
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
         run: |
           JOB=$(cat out/latest.txt)
+          STATUS=$(cat out/voice_status.txt 2>/dev/null || echo ok)
+          DIR="$JOB"
+          if [ "$STATUS" = "fallback" ]; then
+            DIR="${JOB}__FALLBACK_VOICES"
+            echo "::warning title=Fallback voices used::Indic Parler did not voice every line - see VOICE_REPORT.txt in Drive folder reels-bot/$DIR"
+          fi
+          { echo "### Voice report"; echo '```'; cat "out/$JOB/VOICE_REPORT.txt" 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
           mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
-          rclone copyto "out/$JOB/final.mp4"   "gdrive:reels-bot/$JOB/$JOB.mp4"
-          rclone copyto "out/$JOB/cover.jpg"   "gdrive:reels-bot/$JOB/cover.jpg"
-          rclone copyto "out/$JOB/caption.txt" "gdrive:reels-bot/$JOB/caption.txt"
-          echo "Uploaded to Drive: reels-bot/$JOB/"
+          rclone copyto "out/$JOB/final.mp4"   "gdrive:reels-bot/$DIR/$JOB.mp4"
+          rclone copyto "out/$JOB/cover.jpg"   "gdrive:reels-bot/$DIR/cover.jpg"
+          rclone copyto "out/$JOB/caption.txt" "gdrive:reels-bot/$DIR/caption.txt"
+          [ -f "out/$JOB/VOICE_REPORT.txt" ] && rclone copyto "out/$JOB/VOICE_REPORT.txt" "gdrive:reels-bot/$DIR/VOICE_REPORT.txt"
+          echo "Uploaded to Drive: reels-bot/$DIR/ (voices: $STATUS)"
       - name: Remember the topic (no repeats)
         run: |
           git config user.name "reels-bot"

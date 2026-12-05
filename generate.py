@@ -171,6 +171,11 @@ def main() -> None:
         )
         con.commit()
 
+    fallback, report = tts.voice_report(voice, sc["scenes"]) if not sc.get("song") else (False, "")
+    if report:
+        (wd / "VOICE_REPORT.txt").write_text(report)
+        (config.OUT / "voice_status.txt").write_text("fallback\n" if fallback else "ok\n")
+        print("\n" + report.split("\n\n")[0])
     if meta.get("story_spec") and not args.rerender:
         done = json.loads(STORIES.read_text()) if STORIES.exists() else []
         done.append({"topic": meta["story"]["title"], "job_id": job_id,

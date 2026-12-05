@@ -82,6 +82,7 @@ def parler_batch(jobs: list[dict], workdir: Path) -> bool:
     py = config.env("PARLER_PYTHON", str(config.ROOT / ".parler" / "bin" / "python"))
     if not Path(py).exists():
         print(f"  ! Indic Parler not installed ({py}); using edge-tts instead")
+        parler_batch.error = f"Indic Parler not installed ({py})"
         return False
     jf = workdir / "parler_jobs.json"
     jf.write_text(json.dumps(jobs, ensure_ascii=False))
@@ -93,8 +94,12 @@ def parler_batch(jobs: list[dict], workdir: Path) -> bool:
             print("   ", line)
     if p.returncode != 0:
         print("  ! Indic Parler failed:", p.stderr.strip()[-600:])
+        parler_batch.error = "Indic Parler crashed: " + p.stderr.strip()[-400:]
         return False
     return True
+
+
+parler_batch.error = ""
 
 
 def gemini_tts(text: str, voice: str, style: str, out: Path) -> bool:
@@ -141,12 +146,16 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
     for i, sc in enumerate(scenes):
         words = None
         audio = workdir / f"scene_{i}.wav"
+        wanted = "parler" if sc.get("parler") else ("gemini" if sc.get("gemini_voice") else "edge")
         if i in raw and Path(raw[i]).exists():
             _trim(raw[i], audio)
+            engine = "parler"
         elif sc.get("gemini_voice") and gemini_tts(sc["say"], sc["gemini_voice"], sc.get("gemini_style", "Say"),
                                                    workdir / f"scene_{i}_raw.wav"):
             _trim(workdir / f"scene_{i}_raw.wav", audio)
+            engine = "gemini"
         else:
+            engine = "edge"
             audio = workdir / f"scene_{i}.mp3"
             for attempt in range(3):
                 try:
@@ -158,6 +167,20 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
                         raise
         dur = duration(audio)
         words = attach_punctuation(sc["say"], words) if words else estimate_words(sc["say"], dur)
-        out.append({"audio": audio, "dur": dur, "words": words})
-        print(f"  scene {i}: {dur:.1f}s, {len(words)} words")
+        out.append({"audio": audio, "dur": dur, "words": words, "engine": engine, "wanted": wanted})
+        flag = "" if engine == wanted else f"  <-- FALLBACK (wanted {wanted})"
+        print(f"  scene {i}: {dur:.1f}s, {len(words)} words [{engine}]{flag}")
     return out
+
+
+def voice_report(voice: list[dict], scenes: list[dict]) -> tuple[bool, str]:
+    """(fallback_used, human-readable report) — which engine actually voiced each line."""
+    fb = [i for i, v in enumerate(voice) if v.get("engine") != v.get("wanted")]
+    lines = ["VOICE REPORT", "STATUS: " + ("FALLBACK VOICES USED on %d of %d lines" % (len(fb), len(voice))
+                                          if fb else "OK - all lines used the intended voices"), ""]
+    if fb and parler_batch.error:
+        lines += ["Why: " + parler_batch.error, ""]
+    for i, (v, sc) in enumerate(zip(voice, scenes)):
+        mark = "  <-- FALLBACK" if i in fb else ""
+        lines.append(f"scene {i + 1:2d}: wanted {v.get('wanted'):6s} used {v.get('engine'):6s}{mark} | {sc['say'][:60]}")
+    return bool(fb), "\n".join(lines) + "\n"
