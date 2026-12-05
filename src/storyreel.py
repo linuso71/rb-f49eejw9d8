@@ -41,7 +41,8 @@ ROW = {1: [50], 2: [27, 73], 3: [18, 50, 82], 4: [14, 38, 62, 86]}
 
 
 def build(story: dict) -> dict:
-    chars = {c["id"]: c for c in story.get("characters", [])}
+    chars = {c["id"]: c for c in story.get("characters", [])
+             if c.get("id", "").lower() != "narrator" and c.get("name", "").lower() != "narrator"}
     color = {cid: TAG_COLORS[k % len(TAG_COLORS)] for k, cid in enumerate(chars)}
     photos = {p["id"]: p for p in story.get("photos", [])}
     scenes, cues, last_music = [], [], None
@@ -82,7 +83,8 @@ def build(story: dict) -> dict:
                        "image_prompt": "history", "diagram": {"items": items, "dark": bool(sc.get("dark"))},
                        **voice})
         m = sc.get("music")
-        if m in MUSIC and m != last_music:
+        # at most 4 music sections, each at least 2 scenes long (frequent switching sounds choppy)
+        if m in MUSIC and m != last_music and len(cues) < 4 and (not cues or i - cues[-1]["scene"] >= 2):
             cues.append({"scene": i, "track": MUSIC[m]})
             last_music = m
     if not cues or cues[0]["scene"] != 0:

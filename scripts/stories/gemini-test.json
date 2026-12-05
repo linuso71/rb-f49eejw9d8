@@ -1,0 +1,219 @@
+{
+  "topic": "Radhanath Sickdar and the Discovery of Mount Everest",
+  "title": "Mount Everest की असली खोज किसने की? 🏔️",
+  "hook_text": "एवरेस्ट का असली खोजी!",
+  "label": "GUMNAAM BHARAT",
+  "characters": [
+    {
+      "id": "narrator",
+      "name": "Narrator",
+      "look": "A confident young Indian narrator in a modern brown bomber jacket, warm friendly smile, flat cartoon style",
+      "voice": "male"
+    },
+    {
+      "id": "radhanath",
+      "name": "Radhanath Sickdar",
+      "look": "A young 19th-century Bengali mathematician in an off-white cotton dhoti and kurta with round spectacles, intelligent expression, flat cartoon style",
+      "voice": "male_young"
+    },
+    {
+      "id": "waugh",
+      "name": "Andrew Waugh",
+      "look": "A stern 19th-century British surveyor general in colonial army officer uniform with mutton chop whiskers, flat cartoon style",
+      "voice": "foreigner"
+    }
+  ],
+  "photos": [
+    {
+      "id": "p1",
+      "prompt": "Vintage storybook illustration of a massive snow-covered Himalayan mountain peak glowing with golden sunlight above misty clouds",
+      "label": "PEAK XV"
+    },
+    {
+      "id": "p2",
+      "prompt": "Vintage storybook illustration of a 19th-century survey office in India with brass theodolites, large rolled maps, and leather notebooks",
+      "label": "DEHRADUN SURVEY OFFICE"
+    },
+    {
+      "id": "p3",
+      "prompt": "Vintage storybook illustration of an Indian scholar by candlelight writing complex mathematical formulas and geometric diagrams on parchment",
+      "label": "THE CALCULATION"
+    },
+    {
+      "id": "p4",
+      "prompt": "Vintage storybook illustration of a British military surveyor standing surprised behind a wooden map-covered desk",
+      "label": "SURVEYOR GENERAL"
+    },
+    {
+      "id": "p5",
+      "prompt": "Vintage storybook illustration of the towering Mount Everest with elevation markers and early trigonometric angle lines sketched over it",
+      "label": "THE ROOF OF THE WORLD"
+    },
+    {
+      "id": "p6",
+      "prompt": "Vintage storybook illustration of old archival survey documents with handwritten numbers and official red wax seal",
+      "label": "SURVEY RECORDS"
+    }
+  ],
+  "scenes": [
+    {
+      "speaker": "narrator",
+      "say": "दुनिया की सबसे ऊंची चोटी माउंट एवरेस्ट को किसने खोजा था? जॉर्ज एवरेस्ट ने? बिल्कुल नहीं!",
+      "sub": "Duniya ki sabse oonchi choti Mount Everest ko kisne khoja tha? George Everest ne? Bilkul nahi!",
+      "photo": "p1",
+      "banner": null,
+      "show": [
+        "narrator"
+      ],
+      "dark": false,
+      "music": "mystery"
+    },
+    {
+      "speaker": "narrator",
+      "say": "साल अठारह सौ बावन, देहरादून। ग्रेट ट्रिगोनोमेट्रिकल सर्वे के दफ्तर में आंकड़ों के ढेर लगे थे।",
+      "sub": "Saal 1852, Dehradun. Great Trigonometrical Survey ke daftar mein aakdon ke dher lage the.",
+      "photo": "p2",
+      "banner": "DEHRADUN, 1852",
+      "show": [
+        "narrator"
+      ],
+      "dark": false,
+      "music": "thinking"
+    },
+    {
+      "speaker": "narrator",
+      "say": "हवा में मुड़ने वाली रोशनी पहाड़ों की असली ऊंचाई छिपा लेती थी। अंग्रेजों के सबसे बड़े गणितज्ञ भी नाकाम हो चुके थे।",
+      "sub": "Hawa mein mudne wali roshni pahadon ki asli oonchai chhipa leti thi. Angrezon ke bade ganitagya bhi nakaam ho chuke the.",
+      "photo": "p3",
+      "banner": null,
+      "show": [
+        "narrator"
+      ],
+      "dark": true,
+      "music": "tension"
+    },
+    {
+      "speaker": "narrator",
+      "say": "तभी सामने आया कलकत्ता का एक असाधारण भारतीय गणितज्ञ—राधानाथ सिकदार।",
+      "sub": "Tabhi saamne aaya Calcutta ka ek asadharan Bhartiya ganitagya—Radhanath Sickdar.",
+      "photo": "p3",
+      "banner": null,
+      "show": [
+        "radhanath"
+      ],
+      "dark": false,
+      "music": "thinking"
+    },
+    {
+      "speaker": "radhanath",
+      "say": "मैंने गोलीय त्रिकोणमिति के नए समीकरणों से वायुमंडलीय अपवर्तन की पहेली सुलझा ली है!",
+      "sub": "Maine spherical trigonometry ke naye samikaranon se atmospheric refraction ki paheli suljha li hai!",
+      "photo": null,
+      "banner": null,
+      "show": [
+        "radhanath"
+      ],
+      "dark": false,
+      "music": "thinking"
+    },
+    {
+      "speaker": "narrator",
+      "say": "महीनों की दिन-रात की गणना के बाद, राधानाथ सर्वेयर जनरल एंड्रयू वॉ के कमरे में तेजी से घुसे।",
+      "sub": "Mahinon ki din-raat ki ganana ke baad, Radhanath Surveyor General Andrew Waugh ke kamre mein tezi se ghuse.",
+      "photo": "p4",
+      "banner": null,
+      "show": [
+        "radhanath",
+        "waugh"
+      ],
+      "dark": false,
+      "music": "adventure"
+    },
+    {
+      "speaker": "radhanath",
+      "say": "सर, मैंने दुनिया के सबसे ऊंचे पर्वत की खोज कर ली है—पीक पंद्रह!",
+      "sub": "Sir, maine duniya ke sabse oonche parvat ki khoj kar li hai—Peak 15!",
+      "photo": null,
+      "banner": null,
+      "show": [
+        "radhanath"
+      ],
+      "dark": false,
+      "music": "adventure"
+    },
+    {
+      "speaker": "waugh",
+      "say": "क्या? उनतीस हजार दो फीट? यह तो कंचनजंगा से भी बहुत ऊंचा है!",
+      "sub": "Kya? 29,002 feet? Yeh toh Kanchenjunga se bhi bahut ooncha hai!",
+      "photo": "p4",
+      "banner": null,
+      "show": [
+        "waugh"
+      ],
+      "dark": false,
+      "music": "mystery"
+    },
+    {
+      "speaker": "narrator",
+      "say": "राधानाथ की गणना इतनी सटीक थी कि आधुनिक सैटेलाइट भी उनकी नाप में केवल चंद फीट का फर्क ढूंढ पाए।",
+      "sub": "Radhanath ki ganana itni sateeq thi ki modern satellite bhi unki naap mein keval chand feet ka fark dhoondh paaye.",
+      "photo": "p5",
+      "banner": null,
+      "show": [
+        "narrator"
+      ],
+      "dark": false,
+      "music": "proud"
+    },
+    {
+      "speaker": "narrator",
+      "say": "मगर अंग्रेजों ने इस चोटी का नाम जॉर्ज एवरेस्ट पर रख दिया, जिन्होंने इस पहाड़ को कभी अपनी आंखों से देखा भी नहीं था।",
+      "sub": "Magar Angrezon ne is choti ka naam George Everest par rakh diya, jinhone is pahaad ko kabhi apni aankhon se dekha bhi nahi tha.",
+      "photo": "p5",
+      "banner": null,
+      "show": [
+        "narrator"
+      ],
+      "dark": true,
+      "music": "tension"
+    },
+    {
+      "speaker": "narrator",
+      "say": "ब्रिटिश सर्वे रिपोर्ट्स ने खुद माना था कि राधानाथ सिकदार के गणितीय हुनर के बिना यह खोज नामुमकिन थी।",
+      "sub": "British survey reports ne khud maana tha ki Radhanath Sickdar ke ganitiya hunar ke bina yeh khoj namumkin thi.",
+      "photo": "p6",
+      "banner": null,
+      "show": [
+        "narrator"
+      ],
+      "dark": false,
+      "music": "proud"
+    },
+    {
+      "speaker": "narrator",
+      "say": "दुनिया की सबसे ऊंची चोटी नापने वाला दिमाग एक हिंदुस्तानी था। ऐसी ही गुमनाम कहानियों के लिए फॉलो करो, अगली कहानी कमेंट में बताओ!",
+      "sub": "Duniya ki sabse oonchi choti naapne wala dimaag ek Hindustani tha. Aisi hi gumnaam kahaniyon ke liye follow karo, agli kahani comment mein batao!",
+      "photo": "p1",
+      "banner": null,
+      "show": [
+        "narrator"
+      ],
+      "dark": false,
+      "music": "proud"
+    }
+  ],
+  "caption": "माउंट एवरेस्ट का नाम तो सब जानते हैं, लेकिन इसे असल में किसने नापा था? 🏔️ 1852 में एक भारतीय गणितज्ञ राधानाथ सिकदार ने पूरी दुनिया को चौंका दिया था। क्या आप यह इतिहास पहले से जानते थे?",
+  "hashtags": [
+    "#indianhistory",
+    "#gumnaambharat",
+    "#radhanathsickdar",
+    "#mounteverest",
+    "#untoldhistory",
+    "#proudindian",
+    "#incredibleindia",
+    "#indianmathematician",
+    "#realheroes",
+    "#historyfacts"
+  ],
+  "_provider": "gemini"
+}

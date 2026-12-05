@@ -53,7 +53,7 @@ MAX_AGE_HOURS = int(env("MAX_AGE_HOURS", "36"))
 
 # ---- script / LLM ------------------------------------------------------
 GEMINI_API_KEY = env("GEMINI_API_KEY")
-GEMINI_MODEL = env("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = env("GEMINI_MODEL", "gemini-flash-latest")
 GROQ_API_KEY = env("GROQ_API_KEY")
 GROQ_MODEL = env("GROQ_MODEL", "llama-3.3-70b-versatile")
 # Order to try. "template" is an offline, no-LLM fallback so a run never dies.
