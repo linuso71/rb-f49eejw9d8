@@ -1,0 +1,68 @@
+name: daily-story
+
+on:
+  schedule:
+    - cron: "30 0 * * *"   # 06:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: daily-story
+
+jobs:
+  story:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Cache generated images and music
+        uses: actions/cache@v4
+        with:
+          path: |
+            out/_cache
+            assets/music/_cache
+          key: reels-cache-${{ github.run_id }}
+          restore-keys: reels-cache-
+      - name: Write and render today's story
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HANDLE: ${{ vars.HANDLE }}
+        run: uv run python -W ignore generate.py --story --lang hi
+      - name: Upload to Google Drive
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          JOB=$(cat out/latest.txt)
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+          mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          rclone copyto "out/$JOB/final.mp4"   "gdrive:reels-bot/$JOB/$JOB.mp4"
+          rclone copyto "out/$JOB/cover.jpg"   "gdrive:reels-bot/$JOB/cover.jpg"
+          rclone copyto "out/$JOB/caption.txt" "gdrive:reels-bot/$JOB/caption.txt"
+          echo "Uploaded to Drive: reels-bot/$JOB/"
+      - name: Keep a copy on GitHub (3 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: story-${{ github.run_id }}
+          path: |
+            out/*/final.mp4
+            out/*/cover.jpg
+            out/*/caption.txt
+          retention-days: 3
+      - name: Remember the topic (no repeats)
+        run: |
+          git config user.name "reels-bot"
+          git config user.email "reels-bot@users.noreply.github.com"
+          git add data/stories.json
+          if ! git diff --cached --quiet; then
+            git commit -m "story: $(cat out/latest.txt)"
+            git push
+          fi

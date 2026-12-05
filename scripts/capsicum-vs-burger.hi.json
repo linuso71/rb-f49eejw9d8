@@ -1,0 +1,382 @@
+{
+  "topic": "Captain Capsicum vs Burger Boss (Hindi)",
+  "style": "cartoon",
+  "label": "CAPTAIN CAPSICUM",
+  "mood": "fun",
+  "title": "Captain Capsicum vs Burger Boss 🫑🍔 | बच्चों की मज़ेदार कहानी",
+  "hook_text": "चुपके से कौन आया?",
+  "stickers": {
+    "hero": "a cute red cartoon capsicum vegetable (bell pepper) with a green stem on top, big shiny eyes, tiny arms and legs, happy smile, wearing a small blue superhero cape",
+    "kid": "a cute happy cartoon toddler in a yellow t-shirt, cheering with both arms up",
+    "green": "a cute green cartoon capsicum vegetable (bell pepper) with a green stem on top, big shiny eyes, tiny arms and legs, laughing",
+    "yellow": "a cute yellow cartoon capsicum vegetable (bell pepper) with a green stem on top, big shiny eyes, tiny arms and legs, waving hello, big smile",
+    "villain": "a funny grumpy cartoon burger monster villain with angry eyebrows, a small black eye mask, tiny arms and legs, mischievous grin, cheese dripping"
+  },
+  "soundtrack": [
+    {
+      "scene": 0,
+      "track": "Sneaky Snitch"
+    },
+    {
+      "scene": 1,
+      "track": "Scheming Weasel slower"
+    },
+    {
+      "scene": 2,
+      "track": "Heroic Age"
+    },
+    {
+      "scene": 3,
+      "track": "Monkeys Spinning Monkeys"
+    },
+    {
+      "scene": 6,
+      "track": "Winner Winner"
+    },
+    {
+      "scene": 7,
+      "track": "Celebration"
+    }
+  ],
+  "scenes": [
+    {
+      "say": "रात का समय था… और कोई चुपके-चुपके आ रहा था।",
+      "emphasis": [
+        "चुपके-चुपके"
+      ],
+      "image": "cartoon",
+      "image_prompt": "cartoon",
+      "diagram": {
+        "items": [
+          {
+            "id": "kid",
+            "type": "sticker",
+            "sticker": "kid",
+            "x": 80,
+            "y": 76,
+            "w": 28,
+            "on": 0.0,
+            "motion": "float"
+          },
+          {
+            "id": "boss",
+            "type": "sticker",
+            "sticker": "villain",
+            "x": 22,
+            "y": 48,
+            "w": 40,
+            "on": "कोई",
+            "enter": "left",
+            "motion": "wobble"
+          }
+        ]
+      }
+    },
+    {
+      "say": "हा हा हा! मैं हूँ बर्गर बॉस! आज ये बच्चा सब्ज़ी नहीं, सिर्फ़ जंक फ़ूड खाएगा!",
+      "emphasis": [
+        "बर्गर",
+        "जंक"
+      ],
+      "image": "cartoon",
+      "image_prompt": "cartoon",
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "type": "text",
+            "text": "बर्गर बॉस",
+            "x": 50,
+            "y": 7,
+            "size": "l",
+            "color": "red",
+            "on": "बर्गर",
+            "id": "t1"
+          },
+          {
+            "id": "boss",
+            "move_on": "बर्गर",
+            "move_to": [
+              55,
+              46
+            ],
+            "motion": "bounce"
+          },
+          {
+            "id": "kid",
+            "motion": "shake"
+          }
+        ]
+      },
+      "voice": "hi-IN-MadhurNeural",
+      "pitch": "-14Hz",
+      "rate": "+6%",
+      "fx": "villain"
+    },
+    {
+      "say": "रुको! Captain Capsicum आ गया!",
+      "emphasis": [
+        "Captain",
+        "Capsicum"
+      ],
+      "image": "cartoon",
+      "image_prompt": "cartoon",
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "id": "hero",
+            "type": "sticker",
+            "sticker": "hero",
+            "x": 21,
+            "y": 44,
+            "w": 36,
+            "on": "Captain",
+            "enter": "top",
+            "motion": "pulse"
+          },
+          {
+            "type": "burst",
+            "x": 21,
+            "y": 40,
+            "on": "Captain",
+            "kind": "sparkle",
+            "color": "yellow"
+          },
+          {
+            "type": "text",
+            "text": "CAPTAIN CAPSICUM!",
+            "x": 50,
+            "y": 7,
+            "size": "l",
+            "color": "white",
+            "on": "Captain",
+            "id": "t2"
+          },
+          {
+            "id": "boss",
+            "motion": "shake"
+          },
+          {
+            "id": "t1",
+            "hide_on": "रुको!"
+          }
+        ]
+      },
+      "voice": "en-US-AndrewMultilingualNeural",
+      "rate": "+8%",
+      "fx": "hero"
+    },
+    {
+      "say": "तुम? एक छोटी सी शिमला मिर्च? हा हा हा!",
+      "emphasis": [
+        "शिमला"
+      ],
+      "image": "cartoon",
+      "image_prompt": "cartoon",
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "id": "boss",
+            "motion": "bounce"
+          }
+        ]
+      },
+      "voice": "hi-IN-MadhurNeural",
+      "pitch": "-14Hz",
+      "rate": "+6%",
+      "fx": "villain"
+    },
+    {
+      "say": "छोटी हूँ, पर मुझमें orange से भी ज़्यादा vitamin C है!",
+      "emphasis": [
+        "vitamin"
+      ],
+      "image": "cartoon",
+      "image_prompt": "cartoon",
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "type": "text",
+            "text": "VITAMIN C POWER!",
+            "x": 50,
+            "y": 7,
+            "size": "l",
+            "color": "yellow",
+            "on": "vitamin",
+            "id": "t3"
+          },
+          {
+            "type": "burst",
+            "x": 21,
+            "y": 40,
+            "on": "vitamin",
+            "kind": "sparkle",
+            "color": "white"
+          },
+          {
+            "id": "hero",
+            "motion": "bounce"
+          },
+          {
+            "id": "boss",
+            "motion": "shake"
+          },
+          {
+            "id": "t2",
+            "hide_on": "छोटी"
+          }
+        ]
+      },
+      "voice": "en-US-AndrewMultilingualNeural",
+      "rate": "+8%",
+      "fx": "hero"
+    },
+    {
+      "say": "वाह! सच में?",
+      "emphasis": [
+        "वाह!"
+      ],
+      "image": "cartoon",
+      "image_prompt": "cartoon",
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "id": "kid",
+            "motion": "bounce"
+          }
+        ]
+      },
+      "voice": "hi-IN-SwaraNeural",
+      "pitch": "+40Hz",
+      "rate": "+12%"
+    },
+    {
+      "say": "नहीं! मेरी ताक़त ख़त्म हो रही है!",
+      "emphasis": [
+        "ख़त्म"
+      ],
+      "image": "cartoon",
+      "image_prompt": "cartoon",
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "id": "boss",
+            "motion": "spin",
+            "move_on": "ख़त्म",
+            "move_to": [
+              140,
+              -30
+            ]
+          },
+          {
+            "type": "burst",
+            "x": 55,
+            "y": 46,
+            "on": "ख़त्म",
+            "kind": "confetti",
+            "color": "white"
+          }
+        ]
+      },
+      "voice": "hi-IN-MadhurNeural",
+      "pitch": "-14Hz",
+      "rate": "+6%",
+      "fx": "villain"
+    },
+    {
+      "say": "सब्ज़ियाँ खाओ, सुपरहीरो बन जाओ! ऐसी और कहानियों के लिए follow करो।",
+      "emphasis": [
+        "सुपरहीरो"
+      ],
+      "image": "cartoon",
+      "image_prompt": "cartoon",
+      "diagram": {
+        "items": [
+          {
+            "type": "text",
+            "text": "सब्ज़ी = सुपरपावर!",
+            "x": 50,
+            "y": 7,
+            "size": "l",
+            "color": "white",
+            "on": 0.0
+          },
+          {
+            "id": "hero2",
+            "type": "sticker",
+            "sticker": "hero",
+            "x": 32,
+            "y": 46,
+            "w": 40,
+            "on": 0.0,
+            "motion": "bounce"
+          },
+          {
+            "id": "kid2",
+            "type": "sticker",
+            "sticker": "kid",
+            "x": 72,
+            "y": 50,
+            "w": 32,
+            "on": 0.0,
+            "motion": "bounce"
+          },
+          {
+            "id": "g",
+            "type": "sticker",
+            "sticker": "green",
+            "x": 16,
+            "y": 82,
+            "w": 22,
+            "on": "सुपरहीरो",
+            "motion": "bounce"
+          },
+          {
+            "id": "y",
+            "type": "sticker",
+            "sticker": "yellow",
+            "x": 84,
+            "y": 82,
+            "w": 22,
+            "on": "सुपरहीरो",
+            "motion": "bounce"
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 40,
+            "on": "सुपरहीरो",
+            "kind": "confetti",
+            "color": "white"
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 30,
+            "on": "follow",
+            "kind": "confetti",
+            "color": "white"
+          }
+        ]
+      }
+    }
+  ],
+  "caption": "बर्गर बॉस आया… पर Captain Capsicum ने बचा लिया! 🫑🦸\nसब्ज़ियाँ खाओ, सुपरहीरो बन जाओ 💪\nआपके बच्चे की favourite सब्ज़ी कौन सी है? 👇",
+  "hashtags": [
+    "#kidsstory",
+    "#hindistory",
+    "#captaincapsicum",
+    "#healthykids",
+    "#cartoon",
+    "#kidsvideo",
+    "#parenting",
+    "#bachchonkikahani",
+    "#superhero",
+    "#funnyvideo"
+  ]
+}

@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+.env
+out/
+assets/music/_synth_bed.wav
+assets/music/_cache/

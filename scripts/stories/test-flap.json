@@ -1,0 +1,222 @@
+{
+  "topic": "TEST layout: Indian flap",
+  "title": "1794: एक कुम्हार ने दुनिया को प्लास्टिक सर्जरी सिखाई 🇮🇳",
+  "hook_text": "प्लास्टिक सर्जरी भारत की देन?",
+  "label": "GUMNAAM BHARAT",
+  "characters": [
+    {
+      "id": "cowasjee",
+      "name": "Cowasjee",
+      "look": "an 18th century Indian bullock cart driver, young man with a simple white turban, white kurta and dhoti, kind face",
+      "voice": "male_young"
+    },
+    {
+      "id": "healer",
+      "name": "Kumhaar Vaidya",
+      "look": "an old wise Indian village healer with a short white beard, orange turban, white kurta, holding a small clay bowl",
+      "voice": "male_old"
+    },
+    {
+      "id": "surgeon",
+      "name": "British Surgeon",
+      "look": "an 18th century British army surgeon in a red coat and white powdered wig, surprised expression",
+      "voice": "foreigner"
+    }
+  ],
+  "photos": [
+    {
+      "id": "magazine",
+      "prompt": "an old 18th century London magazine lying open on a wooden desk next to a candle and a quill pen",
+      "label": "MAGAZINE"
+    },
+    {
+      "id": "cart",
+      "prompt": "an Indian bullock cart with two oxen on a dusty road in 18th century India, army tents in the distance",
+      "label": "CART"
+    },
+    {
+      "id": "war",
+      "prompt": "an 18th century Indian battlefield with cannon smoke, soldiers and horses under a stormy sky",
+      "label": "WAR"
+    },
+    {
+      "id": "pune",
+      "prompt": "an old Indian city street in 1793 with wooden houses, a temple and people walking",
+      "label": "PUNE"
+    },
+    {
+      "id": "tools",
+      "prompt": "an old Indian healer's workspace with clay pots, herbs, cotton bandages and simple metal tools on a cloth",
+      "label": "TOOLS"
+    },
+    {
+      "id": "leaf",
+      "prompt": "a green leaf placed on parchment next to a simple anatomical sketch of a human face",
+      "label": "LEAF"
+    },
+    {
+      "id": "london",
+      "prompt": "a London operating theatre in 1814 with surgeons in dark coats around a wooden table, students watching",
+      "label": "LONDON"
+    },
+    {
+      "id": "sushruta",
+      "prompt": "an ancient Indian sage surgeon writing on palm leaf manuscripts in a forest ashram",
+      "label": "SUSHRUTA"
+    }
+  ],
+  "scenes": [
+    {
+      "speaker": "narrator",
+      "say": "आज की मॉडर्न प्लास्टिक सर्जरी... असल में भारत के एक गुमनाम कुम्हार की देन है। यकीन नहीं होता?",
+      "sub": "Aaj ki modern plastic surgery... asal mein Bharat ke ek gumnaam kumhaar ki den hai. Yakeen nahi hota?",
+      "photo": "magazine",
+      "banner": "SACHCHI KAHANI",
+      "show": [],
+      "dark": false,
+      "music": "mystery"
+    },
+    {
+      "speaker": "narrator",
+      "say": "साल सत्रह सौ बानवे। अंग्रेज़ी सेना के लिए काम करने वाला एक बैलगाड़ी चालक था, कावसजी।",
+      "sub": "Saal 1792. Angrezi sena ke liye kaam karne wala ek bailgaadi chaalak tha, Cowasjee.",
+      "photo": "cart",
+      "banner": "1792",
+      "show": [
+        "cowasjee"
+      ],
+      "dark": false,
+      "music": null
+    },
+    {
+      "speaker": "narrator",
+      "say": "युद्ध के दौरान दुश्मन सैनिकों ने उसे पकड़ लिया... और सज़ा के तौर पर उसकी नाक काट दी।",
+      "sub": "Yuddh ke dauraan dushman sainikon ne use pakad liya... aur saza ke taur par uski naak kaat di.",
+      "photo": "war",
+      "banner": "ANGLO-MYSORE YUDDH",
+      "show": [
+        "cowasjee"
+      ],
+      "dark": true,
+      "music": "tension"
+    },
+    {
+      "speaker": "cowasjee",
+      "say": "बिना नाक के मैं कैसे जियूँगा? लोग मुझ पर हँसेंगे।",
+      "sub": "Bina naak ke main kaise jiyunga? Log mujh par hasenge.",
+      "photo": null,
+      "banner": null,
+      "show": [
+        "cowasjee"
+      ],
+      "dark": true,
+      "music": null
+    },
+    {
+      "speaker": "narrator",
+      "say": "एक साल बाद, पुणे में उसकी मुलाक़ात हुई एक कुम्हार से, जो सदियों पुरानी एक कला जानता था।",
+      "sub": "Ek saal baad, Pune mein uski mulaqaat hui ek kumhaar se, jo sadiyon puraani ek kala jaanta tha.",
+      "photo": "pune",
+      "banner": "PUNE, 1793",
+      "show": [
+        "cowasjee",
+        "healer"
+      ],
+      "dark": false,
+      "music": "thinking"
+    },
+    {
+      "speaker": "healer",
+      "say": "डरो मत बेटा। माथे की त्वचा से तुम्हारी नई नाक बनेगी।",
+      "sub": "Daro mat beta. Maathe ki tvacha se tumhaari nayi naak banegi.",
+      "photo": null,
+      "banner": null,
+      "show": [
+        "healer",
+        "cowasjee"
+      ],
+      "dark": false,
+      "music": null
+    },
+    {
+      "speaker": "narrator",
+      "say": "उसने माथे से पत्ते के आकार की त्वचा काटी, उसे घुमाकर नाक पर सिल दिया। बिना किसी आधुनिक मशीन के।",
+      "sub": "Usne maathe se patte ke aakaar ki tvacha kaati, use ghumaakar naak par sil diya. Bina kisi aadhunik machine ke.",
+      "photo": "tools",
+      "banner": "PATTE JAISA FLAP",
+      "show": [],
+      "dark": false,
+      "music": null
+    },
+    {
+      "speaker": "surgeon",
+      "say": "Unbelievable! यह तो हमारी किसी किताब में भी नहीं लिखा!",
+      "sub": "Unbelievable! Yeh toh hamaari kisi kitaab mein bhi nahi likha!",
+      "photo": null,
+      "banner": null,
+      "show": [
+        "surgeon"
+      ],
+      "dark": false,
+      "music": null
+    },
+    {
+      "speaker": "narrator",
+      "say": "दो अंग्रेज़ डॉक्टरों ने यह ऑपरेशन अपनी आँखों से देखा, और अक्टूबर सत्रह सौ चौरानवे में यह लंदन की जेंटलमैन्स मैगज़ीन में छपा।",
+      "sub": "Do angrez doctoron ne yeh operation apni aankhon se dekha, aur October 1794 mein yeh London ki Gentleman's Magazine mein chhapa.",
+      "photo": "magazine",
+      "banner": "OCTOBER 1794",
+      "show": [],
+      "dark": false,
+      "music": "proud"
+    },
+    {
+      "speaker": "narrator",
+      "say": "बीस साल बाद, अठारह सौ चौदह में, सर्जन जोसेफ कार्प्यू ने इंग्लैंड में यही इंडियन मेथड अपनाया।",
+      "sub": "Bees saal baad, 1814 mein, surgeon Joseph Carpue ne England mein yahi Indian Method apnaaya.",
+      "photo": "london",
+      "banner": "LONDON, 1814",
+      "show": [
+        "surgeon"
+      ],
+      "dark": false,
+      "music": null
+    },
+    {
+      "speaker": "narrator",
+      "say": "आज भी दुनिया भर में यह तकनीक इंडियन फ्लैप के नाम से जानी जाती है। और यह कला सुश्रुत की परंपरा से आई थी।",
+      "sub": "Aaj bhi duniya bhar mein yeh technique Indian Flap ke naam se jaani jaati hai. Aur yeh kala Sushrut ki parampara se aayi thi.",
+      "photo": "sushruta",
+      "banner": "INDIAN FLAP",
+      "show": [],
+      "dark": false,
+      "music": null
+    },
+    {
+      "speaker": "narrator",
+      "say": "ऐसी ही गुमनाम भारतीय कहानियों के लिए फॉलो करो। अगली कहानी किस पर हो, कमेंट में बताओ!",
+      "sub": "Aisi hi gumnaam Bharatiya kahaaniyon ke liye follow karo. Agli kahaani kis par ho, comment mein batao!",
+      "photo": null,
+      "banner": "GUMNAAM BHARAT",
+      "show": [
+        "healer",
+        "cowasjee"
+      ],
+      "dark": false,
+      "music": null
+    }
+  ],
+  "caption": "1794 में पुणे के एक कुम्हार ने वो कर दिखाया जिसे दुनिया आज 'Indian Flap' कहती है 🇮🇳\nModern plastic surgery की जड़ें भारत में हैं!\nऐसी और कौन सी गुमनाम कहानी आप जानते हैं? 👇",
+  "hashtags": [
+    "#indianhistory",
+    "#gumnaambharat",
+    "#history",
+    "#proudindian",
+    "#plasticsurgery",
+    "#sushruta",
+    "#unknownhistory",
+    "#bharat",
+    "#historyfacts",
+    "#storytelling"
+  ]
+}

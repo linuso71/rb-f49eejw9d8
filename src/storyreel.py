@@ -1,0 +1,142 @@
+"""Story / history reels: a simple story spec (what an LLM can reliably write) -> full scrapbook script.
+
+Story spec:
+{
+  "title", "hook_text", "caption", "hashtags": [...], "label": "GUMNAAM BHARAT", "topic": "...",
+  "characters": [{"id": "cow", "name": "Cowasjee", "look": "18th century cart driver ...", "voice": "male_young"}],
+  "photos":     [{"id": "pune", "prompt": "old Pune street in 1793 ...", "label": "PUNE, 1793"}],
+  "scenes": [{"speaker": "narrator" | "<character id>", "say": "<Devanagari>", "sub": "<Roman Hinglish>",
+              "photo": "<photo id or null>", "banner": "PUNE, 1793" | null, "show": ["cow", ...],
+              "dark": false, "music": "mystery|tension|thinking|proud|sad|adventure" | null}]
+}
+Layout (positions, sizes, bubbles, name tags, voices, soundtrack) is decided here, not by the LLM.
+"""
+from __future__ import annotations
+
+from . import config
+
+# voice archetypes -> edge-tts settings (Hindi-capable voices)
+VOICES = {
+    "narrator": {},  # VOICE_HI default (Swara)
+    "female": {"voice": "hi-IN-SwaraNeural", "pitch": "-6Hz", "rate": "+2%"},
+    "female_young": {"voice": "en-US-AvaMultilingualNeural", "rate": "+4%"},
+    "male": {"voice": "hi-IN-MadhurNeural", "rate": "+2%"},
+    "male_young": {"voice": "en-US-BrianMultilingualNeural", "rate": "+4%"},
+    "male_old": {"voice": "hi-IN-MadhurNeural", "pitch": "-10Hz", "rate": "-8%"},
+    "male_deep": {"voice": "hi-IN-MadhurNeural", "pitch": "-16Hz", "rate": "-4%", "fx": "villain"},
+    "foreigner": {"voice": "en-US-AndrewMultilingualNeural", "rate": "+6%"},
+    "kid": {"voice": "hi-IN-SwaraNeural", "pitch": "+35Hz", "rate": "+10%"},
+}
+TAG_COLORS = ["orange", "blue", "red", "green", "purple", "pink"]
+MUSIC = {
+    "mystery": "Eastern Thought", "tension": "Lightless Dawn", "thinking": "Thinking Music",
+    "proud": "Dreams Become Real", "sad": "Heartbreaking", "adventure": "Hero Theme",
+}
+PHOTO_STYLE = ("vintage hand-painted storybook illustration, warm sepia tones, soft paper texture, "
+               "no text, no letters, no watermark")
+STICKER_STYLE = ("flat 2D vector cartoon character, simple clean shapes, bold outlines, full body, centered, "
+                 "plain pure white background, no shadow, no text")
+
+ROW = {1: [50], 2: [27, 73], 3: [18, 50, 82], 4: [14, 38, 62, 86]}
+
+
+def build(story: dict) -> dict:
+    chars = {c["id"]: c for c in story.get("characters", [])}
+    color = {cid: TAG_COLORS[k % len(TAG_COLORS)] for k, cid in enumerate(chars)}
+    photos = {p["id"]: p for p in story.get("photos", [])}
+    scenes, cues, last_music = [], [], None
+    for i, sc in enumerate(story["scenes"]):
+        spk = sc.get("speaker", "narrator")
+        show = [c for c in sc.get("show", []) if c in chars]
+        items = []
+        if spk in chars:  # dialogue layout: speaker big with a bubble, others small
+            others = [c for c in show if c != spk]
+            items.append({"id": spk, "type": "sticker", "sticker": spk, "x": 50 if not others else 64,
+                          "y": 60, "w": 50, "on": 0.0, "motion": "float", "talk": True,
+                          "name": chars[spk]["name"], "tag_color": color[spk]})
+            for k, o in enumerate(others[:2]):
+                items.append({"id": o, "type": "sticker", "sticker": o, "x": 20, "y": 64 - 0 * k, "w": 30,
+                              "on": 0.0, "motion": "float", "name": chars[o]["name"], "tag_color": color[o]})
+            items.append({"type": "bubble", "text": sc.get("sub", ""), "speaker": chars[spk]["name"],
+                          "x": 50, "y": 24, "target": spk, "on": 0.2, "tag_color": color[spk]})
+        else:  # narration layout: polaroid on top, characters along the bottom
+            ph = sc.get("photo")
+            if ph in photos:
+                full = not show
+                items.append({"type": "photo", "image": ph, "x": 50 if full else 46, "y": 44 if full else 32,
+                              "w": 74 if full else 60, "label": photos[ph].get("label", ""), "on": 0.0,
+                              "rot": (-3, 2, -2, 3)[i % 4]})
+            xs = ROW.get(len(show[:4]), [50])
+            if len(show) == 1 and ph in photos:
+                xs = [76]  # keep a lone character off the polaroid's caption
+            for k, c in enumerate(show[:4]):
+                items.append({"id": c, "type": "sticker", "sticker": c, "x": xs[k],
+                              "y": 64 if ph in photos else 52, "w": 34 if len(show) < 3 else 26,
+                              "on": round(0.15 * k, 2), "motion": "float", "name": chars[c]["name"],
+                              "tag_color": color[c]})
+        if sc.get("banner"):
+            items.append({"type": "label", "text": str(sc["banner"]).upper(), "x": 50, "y": 3, "on": 0.0,
+                          "size": 40})
+        voice = VOICES.get(chars[spk].get("voice", "male") if spk in chars else "narrator", {})
+        scenes.append({"say": sc["say"], "sub": sc.get("sub"), "emphasis": [], "image": "history",
+                       "image_prompt": "history", "diagram": {"items": items, "dark": bool(sc.get("dark"))},
+                       **voice})
+        m = sc.get("music")
+        if m in MUSIC and m != last_music:
+            cues.append({"scene": i, "track": MUSIC[m]})
+            last_music = m
+    if not cues or cues[0]["scene"] != 0:
+        cues.insert(0, {"scene": 0, "track": MUSIC["mystery"]})
+    return {
+        "topic": story.get("topic", story.get("title", "story")), "style": "scrapbook", "mood": "history",
+        "label": story.get("label", "GUMNAAM BHARAT"), "title": story.get("title", ""),
+        "hook_text": story.get("hook_text", ""), "caption": story.get("caption", ""),
+        "hashtags": story.get("hashtags", []), "target_seconds": 95,
+        "sticker_suffix": STICKER_STYLE, "photo_style": PHOTO_STYLE,
+        "stickers": {cid: c["look"] for cid, c in chars.items()},
+        "photos": {pid: p["prompt"] for pid, p in photos.items()},
+        "soundtrack": cues, "scenes": scenes,
+    }
+
+
+def story_prompt(done_topics: list[str]) -> str:
+    avoid = "\n".join(f"- {t}" for t in done_topics[-60:]) or "- (none yet)"
+    return f"""You write 60–90 second Instagram Reels for an Indian channel "Gumnaam Bharat": TRUE, lesser-known stories
+from Indian history that make Indians proud. Audience: Indian youth. Narration in conversational Hindi.
+
+Pick ONE story that is real, well documented, and NOT widely known (avoid the famous ones everyone has heard:
+Bhagat Singh, Rani Laxmibai, Shivaji's main battles, Taj Mahal, zero, Aryabhata, etc.). Good areas: forgotten
+scientists, healers, traders, navies, women warriors, inventors, kingdoms, engineering feats, everyday heroes.
+Do NOT repeat any of these already-made topics:
+{avoid}
+
+FACTS: use only facts you are confident are historically documented. No invented names, quotes, numbers or dates.
+Dialogue lines may be dramatised but must fit the documented events. If unsure about a detail, leave it out.
+
+STRUCTURE (10–13 scenes, 170–220 spoken words total):
+1. Hook (scene 1): a surprising claim or question in one line.
+2. Setting: year + place + main character.
+3. Problem / conflict.
+4. 2–3 short dialogue scenes spoken BY characters (speaker = character id), each one line.
+5. The turning point / achievement.
+6. Proof / legacy (what the world got from it, what it is called today).
+7. Final scene: one proud line, then "ऐसी ही गुमनाम कहानियों के लिए फॉलो करो, अगली कहानी कमेंट में बताओ!"
+
+Each scene has exactly one speaker. "say" = Hindi in Devanagari (write numbers/years in Hindi words, e.g.
+"सत्रह सौ बानवे"; English names in Devanagari). "sub" = the same line in Roman Hinglish for subtitles (years as digits).
+2–4 characters. voice: one of female, female_young, male, male_young, male_old, male_deep, foreigner, kid.
+"look": English description for a flat cartoon (clothes, era, age) — no real photos, no text.
+Photos: 5–8 English prompts for vintage storybook illustrations of places/objects/scenes (no gore, no text);
+each scene may reference one photo id. "banner": a short ALL CAPS place/date label or null.
+"music" per scene: mystery | tension | thinking | proud | sad | adventure (change it only when the mood changes).
+"dark": true for night / war / sad scenes.
+
+Return ONLY JSON:
+{{"topic": "short English topic name", "title": "Hindi/Hinglish reel title with an emoji, max 70 chars",
+ "hook_text": "2–5 word Hindi on-screen hook", "label": "GUMNAAM BHARAT",
+ "characters": [{{"id": "...", "name": "Name", "look": "...", "voice": "..."}}],
+ "photos": [{{"id": "...", "prompt": "...", "label": "SHORT CAPTION"}}],
+ "scenes": [{{"speaker": "narrator", "say": "...", "sub": "...", "photo": "id or null", "banner": "... or null",
+              "show": ["character ids visible"], "dark": false, "music": "mystery"}}],
+ "caption": "Instagram caption in Hindi/Hinglish, 2–3 lines, emojis, ends with a question",
+ "hashtags": ["#indianhistory", "... 8–12 total"]}}"""

@@ -1,0 +1,534 @@
+{
+  "topic": "Indian flap rhinoplasty 1794",
+  "style": "scrapbook",
+  "label": "GUMNAAM BHARAT",
+  "mood": "history",
+  "title": "1794: एक कुम्हार ने दुनिया को प्लास्टिक सर्जरी सिखाई 🇮🇳",
+  "hook_text": "प्लास्टिक सर्जरी भारत की देन?",
+  "sticker_suffix": "flat 2D vector cartoon character, simple clean shapes, bold outlines, full body, centered, plain pure white background, no shadow, no text",
+  "stickers": {
+    "cowasjee": "an 18th century Indian bullock cart driver, young man with a simple white turban, white kurta and dhoti, kind face",
+    "healer": "an old wise Indian village healer with a short white beard, orange turban, white kurta, holding a small clay bowl",
+    "surgeon": "an 18th century British army surgeon in a red coat and white powdered wig, surprised expression"
+  },
+  "photo_style": "vintage hand-painted storybook illustration, warm sepia tones, soft paper texture, no text, no letters, no watermark",
+  "photos": {
+    "magazine": "an old 18th century London magazine lying open on a wooden desk next to a candle and a quill pen",
+    "cart": "an Indian bullock cart with two oxen on a dusty road in 18th century India, army tents in the distance",
+    "war": "an 18th century Indian battlefield with cannon smoke, soldiers and horses under a stormy sky",
+    "pune": "an old Indian city street in 1793 with wooden houses, a temple and people walking",
+    "tools": "an old Indian healer's workspace with clay pots, herbs, cotton bandages and simple metal tools on a cloth",
+    "leaf": "a green leaf placed on parchment next to a simple anatomical sketch of a human face",
+    "london": "a London operating theatre in 1814 with surgeons in dark coats around a wooden table, students watching",
+    "sushruta": "an ancient Indian sage surgeon writing on palm leaf manuscripts in a forest ashram"
+  },
+  "soundtrack": [
+    {
+      "scene": 0,
+      "track": "Eastern Thought"
+    },
+    {
+      "scene": 2,
+      "track": "Lightless Dawn"
+    },
+    {
+      "scene": 4,
+      "track": "Thinking Music"
+    },
+    {
+      "scene": 8,
+      "track": "Dreams Become Real"
+    }
+  ],
+  "scenes": [
+    {
+      "say": "आज की मॉडर्न प्लास्टिक सर्जरी... असल में भारत के एक गुमनाम कुम्हार की देन है। यकीन नहीं होता?",
+      "sub": "Aaj ki modern plastic surgery... asal mein Bharat ke ek gumnaam kumhaar ki den hai. Yakeen nahi hota?",
+      "emphasis": [],
+      "image": "history",
+      "image_prompt": "history",
+      "diagram": {
+        "items": [
+          {
+            "type": "label",
+            "text": "SACHCHI KAHANI",
+            "x": 50,
+            "y": 3,
+            "on": 0.0,
+            "size": 40
+          },
+          {
+            "type": "photo",
+            "image": "magazine",
+            "x": 50,
+            "y": 46,
+            "w": 76,
+            "label": "LONDON, 1794",
+            "on": 0.0,
+            "rot": -2
+          }
+        ]
+      }
+    },
+    {
+      "say": "साल सत्रह सौ बानवे। अंग्रेज़ी सेना के लिए काम करने वाला एक बैलगाड़ी चालक था, कावसजी।",
+      "sub": "Saal 1792. Angrezi sena ke liye kaam karne wala ek bailgaadi chaalak tha, Cowasjee.",
+      "emphasis": [],
+      "image": "history",
+      "image_prompt": "history",
+      "diagram": {
+        "items": [
+          {
+            "type": "label",
+            "text": "1792",
+            "x": 50,
+            "y": 3,
+            "on": 0.0,
+            "size": 40
+          },
+          {
+            "type": "photo",
+            "image": "cart",
+            "x": 42,
+            "y": 34,
+            "w": 60,
+            "label": "COWASJEE KI GAADI",
+            "on": 0.0,
+            "rot": -4
+          },
+          {
+            "id": "cow",
+            "type": "sticker",
+            "sticker": "cowasjee",
+            "x": 72,
+            "y": 64,
+            "w": 44,
+            "on": "चालक",
+            "motion": "float",
+            "name": "Cowasjee"
+          }
+        ]
+      }
+    },
+    {
+      "say": "युद्ध के दौरान दुश्मन सैनिकों ने उसे पकड़ लिया... और सज़ा के तौर पर उसकी नाक काट दी।",
+      "sub": "Yuddh ke dauraan dushman sainikon ne use pakad liya... aur saza ke taur par uski naak kaat di.",
+      "emphasis": [],
+      "image": "history",
+      "image_prompt": "history",
+      "diagram": {
+        "dark": true,
+        "items": [
+          {
+            "type": "label",
+            "text": "ANGLO-MYSORE YUDDH",
+            "x": 50,
+            "y": 3,
+            "on": 0.0,
+            "size": 40
+          },
+          {
+            "type": "photo",
+            "image": "war",
+            "x": 50,
+            "y": 36,
+            "w": 64,
+            "label": "1792",
+            "on": 0.0,
+            "rot": 3
+          },
+          {
+            "id": "cow",
+            "type": "sticker",
+            "sticker": "cowasjee",
+            "x": 50,
+            "y": 64,
+            "w": 39,
+            "on": "नाक",
+            "motion": "shake",
+            "name": "Cowasjee"
+          }
+        ]
+      }
+    },
+    {
+      "say": "बिना नाक के मैं कैसे जियूँगा? लोग मुझ पर हँसेंगे।",
+      "sub": "Bina naak ke main kaise jiyunga? Log mujh par hasenge.",
+      "emphasis": [],
+      "image": "history",
+      "image_prompt": "history",
+      "diagram": {
+        "dark": true,
+        "items": [
+          {
+            "id": "cow",
+            "type": "sticker",
+            "sticker": "cowasjee",
+            "x": 50,
+            "y": 60,
+            "w": 52,
+            "on": 0.0,
+            "motion": "float",
+            "name": "Cowasjee",
+            "talk": true
+          },
+          {
+            "type": "bubble",
+            "text": "Bina naak ke main kaise jiyunga? Log mujh par hasenge.",
+            "speaker": "Cowasjee",
+            "x": 50,
+            "y": 30,
+            "target": "cow",
+            "on": 0.2,
+            "tag_color": "blue"
+          }
+        ]
+      },
+      "voice": "en-US-BrianMultilingualNeural",
+      "rate": "+4%"
+    },
+    {
+      "say": "एक साल बाद, पुणे में उसकी मुलाक़ात हुई एक कुम्हार से, जो सदियों पुरानी एक कला जानता था।",
+      "sub": "Ek saal baad, Pune mein uski mulaqaat hui ek kumhaar se, jo sadiyon puraani ek kala jaanta tha.",
+      "emphasis": [],
+      "image": "history",
+      "image_prompt": "history",
+      "diagram": {
+        "items": [
+          {
+            "type": "label",
+            "text": "PUNE, 1793",
+            "x": 50,
+            "y": 3,
+            "on": 0.0,
+            "size": 40
+          },
+          {
+            "type": "photo",
+            "image": "pune",
+            "x": 50,
+            "y": 32,
+            "w": 58,
+            "label": "PUNE",
+            "on": 0.0,
+            "rot": -3
+          },
+          {
+            "id": "cow",
+            "type": "sticker",
+            "sticker": "cowasjee",
+            "x": 24,
+            "y": 64,
+            "w": 36,
+            "on": 0.0,
+            "motion": "float",
+            "name": "Cowasjee"
+          },
+          {
+            "id": "vaid",
+            "type": "sticker",
+            "sticker": "healer",
+            "x": 74,
+            "y": 64,
+            "w": 42,
+            "on": "कुम्हार",
+            "motion": "float",
+            "name": "Kumhaar Vaidya"
+          }
+        ]
+      }
+    },
+    {
+      "say": "डरो मत बेटा। माथे की त्वचा से तुम्हारी नई नाक बनेगी।",
+      "sub": "Daro mat beta. Maathe ki tvacha se tumhaari nayi naak banegi.",
+      "emphasis": [],
+      "image": "history",
+      "image_prompt": "history",
+      "diagram": {
+        "items": [
+          {
+            "id": "cow",
+            "type": "sticker",
+            "sticker": "cowasjee",
+            "x": 24,
+            "y": 64,
+            "w": 36,
+            "on": 0.0,
+            "motion": "float",
+            "name": "Cowasjee"
+          },
+          {
+            "id": "vaid",
+            "type": "sticker",
+            "sticker": "healer",
+            "x": 72,
+            "y": 60,
+            "w": 47,
+            "on": 0.0,
+            "motion": "float",
+            "name": "Kumhaar Vaidya",
+            "talk": true
+          },
+          {
+            "type": "bubble",
+            "text": "Daro mat beta. Maathe ki tvacha se tumhaari nayi naak banegi.",
+            "speaker": "Kumhaar Vaidya",
+            "x": 50,
+            "y": 28,
+            "target": "vaid",
+            "on": 0.2,
+            "tag_color": "orange"
+          }
+        ]
+      },
+      "voice": "hi-IN-MadhurNeural",
+      "pitch": "-10Hz",
+      "rate": "-8%"
+    },
+    {
+      "say": "उसने माथे से पत्ते के आकार की त्वचा काटी, उसे घुमाकर नाक पर सिल दिया। बिना किसी आधुनिक मशीन के।",
+      "sub": "Usne maathe se patte ke aakaar ki tvacha kaati, use ghumaakar naak par sil diya. Bina kisi aadhunik machine ke.",
+      "emphasis": [],
+      "image": "history",
+      "image_prompt": "history",
+      "diagram": {
+        "items": [
+          {
+            "type": "label",
+            "text": "PATTE JAISA FLAP",
+            "x": 50,
+            "y": 3,
+            "on": 0.0,
+            "size": 40
+          },
+          {
+            "type": "photo",
+            "image": "tools",
+            "x": 36,
+            "y": 40,
+            "w": 64,
+            "label": "KUMHAAR KA HUNAR",
+            "on": 0.0,
+            "rot": -5
+          },
+          {
+            "type": "photo",
+            "image": "leaf",
+            "x": 72,
+            "y": 68,
+            "w": 46,
+            "label": "MAATHE SE NAAK TAK",
+            "on": "त्वचा",
+            "rot": 6
+          }
+        ]
+      }
+    },
+    {
+      "say": "Unbelievable! यह तो हमारी किसी किताब में भी नहीं लिखा!",
+      "sub": "Unbelievable! Yeh toh hamaari kisi kitaab mein bhi nahi likha!",
+      "emphasis": [],
+      "image": "history",
+      "image_prompt": "history",
+      "diagram": {
+        "items": [
+          {
+            "id": "surg",
+            "type": "sticker",
+            "sticker": "surgeon",
+            "x": 50,
+            "y": 60,
+            "w": 52,
+            "on": 0.0,
+            "motion": "float",
+            "name": "British Surgeon",
+            "talk": true,
+            "tag_color": "red"
+          },
+          {
+            "type": "bubble",
+            "text": "Unbelievable! Yeh toh hamaari kisi kitaab mein bhi nahi likha!",
+            "speaker": "British Surgeon",
+            "x": 50,
+            "y": 28,
+            "target": "surg",
+            "on": 0.2,
+            "tag_color": "red"
+          }
+        ]
+      },
+      "voice": "en-US-AndrewMultilingualNeural",
+      "rate": "+6%"
+    },
+    {
+      "say": "दो अंग्रेज़ डॉक्टरों ने यह ऑपरेशन अपनी आँखों से देखा, और अक्टूबर सत्रह सौ चौरानवे में यह लंदन की जेंटलमैन्स मैगज़ीन में छपा।",
+      "sub": "Do angrez doctoron ne yeh operation apni aankhon se dekha, aur October 1794 mein yeh London ki Gentleman's Magazine mein chhapa.",
+      "emphasis": [],
+      "image": "history",
+      "image_prompt": "history",
+      "diagram": {
+        "items": [
+          {
+            "type": "label",
+            "text": "OCTOBER 1794",
+            "x": 50,
+            "y": 3,
+            "on": 0.0,
+            "size": 40
+          },
+          {
+            "type": "photo",
+            "image": "magazine",
+            "x": 50,
+            "y": 46,
+            "w": 74,
+            "label": "GENTLEMAN'S MAGAZINE",
+            "on": 0.0,
+            "rot": 2
+          }
+        ]
+      }
+    },
+    {
+      "say": "बीस साल बाद, अठारह सौ चौदह में, सर्जन जोसेफ कार्प्यू ने इंग्लैंड में यही इंडियन मेथड अपनाया।",
+      "sub": "Bees saal baad, 1814 mein, surgeon Joseph Carpue ne England mein yahi Indian Method apnaaya.",
+      "emphasis": [],
+      "image": "history",
+      "image_prompt": "history",
+      "diagram": {
+        "items": [
+          {
+            "type": "label",
+            "text": "LONDON, 1814",
+            "x": 50,
+            "y": 3,
+            "on": 0.0,
+            "size": 40
+          },
+          {
+            "type": "photo",
+            "image": "london",
+            "x": 44,
+            "y": 36,
+            "w": 60,
+            "label": "INDIAN METHOD",
+            "on": 0.0,
+            "rot": -3
+          },
+          {
+            "id": "surg",
+            "type": "sticker",
+            "sticker": "surgeon",
+            "x": 76,
+            "y": 64,
+            "w": 36,
+            "on": 0.0,
+            "motion": "float",
+            "name": "Surgeon",
+            "tag_color": "red"
+          }
+        ]
+      }
+    },
+    {
+      "say": "आज भी दुनिया भर में यह तकनीक इंडियन फ्लैप के नाम से जानी जाती है। और यह कला सुश्रुत की परंपरा से आई थी।",
+      "sub": "Aaj bhi duniya bhar mein yeh technique Indian Flap ke naam se jaani jaati hai. Aur yeh kala Sushrut ki parampara se aayi thi.",
+      "emphasis": [],
+      "image": "history",
+      "image_prompt": "history",
+      "diagram": {
+        "items": [
+          {
+            "type": "label",
+            "text": "INDIAN FLAP",
+            "x": 50,
+            "y": 3,
+            "on": 0.0,
+            "size": 40
+          },
+          {
+            "type": "photo",
+            "image": "sushruta",
+            "x": 50,
+            "y": 44,
+            "w": 71,
+            "label": "SUSHRUT KI PARAMPARA",
+            "on": 0.0,
+            "rot": -2
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 38,
+            "on": "इंडियन",
+            "kind": "sparkle",
+            "color": "yellow"
+          }
+        ]
+      }
+    },
+    {
+      "say": "ऐसी ही गुमनाम भारतीय कहानियों के लिए फॉलो करो। अगली कहानी किस पर हो, कमेंट में बताओ!",
+      "sub": "Aisi hi gumnaam Bharatiya kahaaniyon ke liye follow karo. Agli kahaani kis par ho, comment mein batao!",
+      "emphasis": [],
+      "image": "history",
+      "image_prompt": "history",
+      "diagram": {
+        "items": [
+          {
+            "type": "label",
+            "text": "GUMNAAM BHARAT",
+            "x": 50,
+            "y": 3,
+            "on": 0.0,
+            "size": 40
+          },
+          {
+            "id": "vaid",
+            "type": "sticker",
+            "sticker": "healer",
+            "x": 28,
+            "y": 52,
+            "w": 44,
+            "on": 0.0,
+            "motion": "bounce",
+            "name": "Kumhaar Vaidya"
+          },
+          {
+            "id": "cow",
+            "type": "sticker",
+            "sticker": "cowasjee",
+            "x": 72,
+            "y": 54,
+            "w": 39,
+            "on": 0.0,
+            "motion": "bounce",
+            "name": "Cowasjee"
+          },
+          {
+            "type": "label",
+            "text": "FOLLOW KARO!",
+            "x": 50,
+            "y": 86,
+            "on": "फॉलो",
+            "size": 40
+          }
+        ]
+      }
+    }
+  ],
+  "caption": "1794 में पुणे के एक कुम्हार ने वो कर दिखाया जिसे दुनिया आज 'Indian Flap' कहती है 🇮🇳\nModern plastic surgery की जड़ें भारत में हैं!\nऐसी और कौन सी गुमनाम कहानी आप जानते हैं? 👇",
+  "hashtags": [
+    "#indianhistory",
+    "#gumnaambharat",
+    "#history",
+    "#proudindian",
+    "#plasticsurgery",
+    "#sushruta",
+    "#unknownhistory",
+    "#bharat",
+    "#historyfacts",
+    "#storytelling"
+  ],
+  "target_seconds": 80
+}

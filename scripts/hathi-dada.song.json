@@ -1,0 +1,322 @@
+{
+  "audio": "out/song_tests/hathi_dada_hi_take1.wav",
+  "lang": "hi",
+  "bpm_hint": 112,
+  "title": "हाथी दादा झूम झूम झूम 🐘 | Hindi Kids Song",
+  "label": "KIDS SONG",
+  "hook_text": "हाथी दादा!",
+  "lyrics": "हाथी दादा झूम झूम झूम,\nसूंड घुमाए घूम घूम घूम!\nचूहा बोला चूँ चूँ चूँ,\nबिल्ली पूछे म्याऊँ क्यूँ?\nबंदर नाचे छम छम छम,\nभालू बजाए ढम ढम ढम!\nहाथी दादा झूम झूम झूम,\nसूंड घुमाए घूम घूम घूम!",
+  "characters": {
+    "elephant": "cute cartoon baby elephant with big pink ears",
+    "mouse": "cute cartoon little grey mouse with big round ears",
+    "cat": "cute cartoon orange kitten with big eyes",
+    "monkey": "cute cartoon little brown monkey with a long curly tail",
+    "bear": "cute cartoon brown teddy bear cub holding drumsticks"
+  },
+  "backgrounds": {
+    "jungle": "a sunny jungle clearing with big leafy trees, colourful flowers and a blue sky",
+    "river": "a jungle riverbank with smooth rocks, palm trees and a small waterfall",
+    "stage": "a wooden jungle party stage with lanterns, bunting and balloons at sunset"
+  },
+  "lines": [
+    {
+      "bg": "jungle",
+      "ambient": "notes",
+      "cast": [
+        {
+          "char": "elephant",
+          "x": 50,
+          "y": 46,
+          "w": 58
+        }
+      ],
+      "pop": [
+        {
+          "match": "झूम",
+          "text": "झूम!",
+          "burst": "confetti"
+        }
+      ]
+    },
+    {
+      "bg": "jungle",
+      "ambient": "stars",
+      "cast": [
+        {
+          "char": "elephant",
+          "x": 50,
+          "y": 46,
+          "w": 58,
+          "motion": "wobble"
+        }
+      ],
+      "pop": [
+        {
+          "match": "घूम",
+          "text": "घूम!",
+          "burst": "sparkle"
+        }
+      ]
+    },
+    {
+      "bg": "river",
+      "ambient": "bubbles",
+      "cast": [
+        {
+          "char": "elephant",
+          "x": 24,
+          "y": 50,
+          "w": 36
+        },
+        {
+          "char": "mouse",
+          "x": 72,
+          "y": 58,
+          "w": 30,
+          "enter": "right"
+        }
+      ],
+      "pop": [
+        {
+          "match": "चूँ",
+          "text": "चूँ!"
+        }
+      ]
+    },
+    {
+      "bg": "river",
+      "ambient": "bubbles",
+      "cast": [
+        {
+          "char": "mouse",
+          "x": 74,
+          "y": 58,
+          "w": 28,
+          "motion": "shake",
+          "dance": false
+        },
+        {
+          "char": "cat",
+          "x": 30,
+          "y": 52,
+          "w": 40,
+          "enter": "left"
+        }
+      ],
+      "pop": [
+        {
+          "match": "म्याऊँ",
+          "text": "म्याऊँ?"
+        },
+        {
+          "match": "क्यूँ",
+          "text": "क्यूँ?"
+        }
+      ]
+    },
+    {
+      "bg": "jungle",
+      "ambient": "hearts",
+      "cast": [
+        {
+          "char": "monkey",
+          "x": 50,
+          "y": 46,
+          "w": 52,
+          "dance_speed": 2
+        }
+      ],
+      "pop": [
+        {
+          "match": "छम",
+          "text": "छम!",
+          "burst": "confetti"
+        }
+      ]
+    },
+    {
+      "bg": "stage",
+      "ambient": "notes",
+      "cast": [
+        {
+          "char": "bear",
+          "x": 50,
+          "y": 46,
+          "w": 54
+        }
+      ],
+      "pop": [
+        {
+          "match": "ढम",
+          "text": "ढम!",
+          "burst": "sparkle"
+        }
+      ]
+    },
+    {
+      "bg": "stage",
+      "ambient": "mix",
+      "cast": [
+        {
+          "char": "elephant",
+          "x": 50,
+          "y": 40,
+          "w": 40
+        },
+        {
+          "char": "monkey",
+          "x": 17,
+          "y": 60,
+          "w": 26
+        },
+        {
+          "char": "bear",
+          "x": 83,
+          "y": 60,
+          "w": 26
+        },
+        {
+          "char": "mouse",
+          "x": 33,
+          "y": 74,
+          "w": 18
+        },
+        {
+          "char": "cat",
+          "x": 67,
+          "y": 74,
+          "w": 20
+        }
+      ],
+      "pop": [
+        {
+          "match": "झूम",
+          "text": "झूम!",
+          "burst": "confetti"
+        }
+      ]
+    },
+    {
+      "bg": "stage",
+      "ambient": "mix",
+      "cast": [
+        {
+          "char": "elephant",
+          "x": 50,
+          "y": 40,
+          "w": 40,
+          "motion": "wobble"
+        },
+        {
+          "char": "monkey",
+          "x": 17,
+          "y": 60,
+          "w": 26
+        },
+        {
+          "char": "bear",
+          "x": 83,
+          "y": 60,
+          "w": 26
+        },
+        {
+          "char": "mouse",
+          "x": 33,
+          "y": 74,
+          "w": 18
+        },
+        {
+          "char": "cat",
+          "x": 67,
+          "y": 74,
+          "w": 20
+        }
+      ],
+      "pop": [
+        {
+          "match": "घूम",
+          "text": "घूम!",
+          "burst": "confetti"
+        }
+      ]
+    }
+  ],
+  "outro": {
+    "bg": "stage",
+    "ambient": "mix",
+    "cast": [
+      {
+        "char": "elephant",
+        "x": 50,
+        "y": 40,
+        "w": 40
+      },
+      {
+        "char": "monkey",
+        "x": 17,
+        "y": 60,
+        "w": 26
+      },
+      {
+        "char": "bear",
+        "x": 83,
+        "y": 60,
+        "w": 26
+      },
+      {
+        "char": "mouse",
+        "x": 33,
+        "y": 74,
+        "w": 18
+      },
+      {
+        "char": "cat",
+        "x": 67,
+        "y": 74,
+        "w": 20
+      }
+    ],
+    "items": [
+      {
+        "type": "text",
+        "text": "FOLLOW करो!",
+        "x": 50,
+        "y": 90,
+        "size": "l",
+        "color": "white",
+        "on": 0.3
+      },
+      {
+        "type": "burst",
+        "x": 50,
+        "y": 30,
+        "on": 0.3
+      },
+      {
+        "type": "burst",
+        "x": 30,
+        "y": 40,
+        "on": 1.5
+      },
+      {
+        "type": "burst",
+        "x": 70,
+        "y": 40,
+        "on": 2.7
+      }
+    ]
+  },
+  "caption": "हाथी दादा झूम झूम झूम! 🐘🎶\nबच्चों के साथ गाओ और नाचो 💃\nआपके बच्चे का favourite जानवर कौन सा है? 👇",
+  "hashtags": [
+    "#hindirhymes",
+    "#kidssong",
+    "#balgeet",
+    "#hathi",
+    "#nurseryrhymes",
+    "#bachchonkegaane",
+    "#kidsvideo",
+    "#toddlers",
+    "#cartoon",
+    "#animalsong"
+  ]
+}

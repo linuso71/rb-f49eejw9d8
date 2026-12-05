@@ -1,0 +1,88 @@
+"""Central settings. Everything can be overridden with env vars (or a local .env file)."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT / ".env")
+
+
+def env(name: str, default: str = "") -> str:
+    return os.environ.get(name, default).strip()
+
+
+# ---- paths -------------------------------------------------------------
+ASSETS = ROOT / "assets"
+FONTS = ASSETS / "fonts"
+MUSIC_DIR = ASSETS / "music"
+DATA = ROOT / "data"
+DB_PATH = DATA / "posted.db"
+OUT = ROOT / "out"
+
+FONT_DISPLAY = FONTS / "Anton-Regular.ttf"        # big headline text
+FONT_BOLD = FONTS / "Montserrat-ExtraBold.ttf"    # captions
+FONT_SEMI = FONTS / "Montserrat-SemiBold.ttf"     # labels, handle
+FONT_HINDI = FONTS / "Mukta-ExtraBold.ttf"        # Devanagari + Latin (captions & hook in Hindi)
+
+# ---- channel / niche ---------------------------------------------------
+NICHE = env("NICHE", "AI & tech news")
+LANG = env("LANG_MODE", "en").lower()          # "en" (Indian English) or "hi" (Hindi); generate.py --lang overrides
+HANDLE = env("HANDLE", "@yourhandle")
+BRAND_LABEL = env("BRAND_LABEL", "AI NEWS")
+
+# RSS sources: "name|url" separated by newlines or commas.
+DEFAULT_FEEDS = """
+TechCrunch AI|https://techcrunch.com/category/artificial-intelligence/feed/
+The Verge AI|https://www.theverge.com/rss/ai-artificial-intelligence/index.xml
+The Decoder|https://the-decoder.com/feed/
+Ars Technica|https://feeds.arstechnica.com/arstechnica/index
+Wired AI|https://www.wired.com/feed/tag/ai/latest/rss
+MIT Tech Review|https://www.technologyreview.com/topic/artificial-intelligence/feed
+Google News AI|https://news.google.com/rss/search?q=artificial+intelligence+when:1d&hl=en-IN&gl=IN&ceid=IN:en
+Hacker News|https://hnrss.org/frontpage?points=150
+"""
+FEEDS = [
+    tuple(x.split("|", 1))
+    for x in (env("FEEDS") or DEFAULT_FEEDS).replace(",", "\n").splitlines()
+    if "|" in x
+]
+MAX_AGE_HOURS = int(env("MAX_AGE_HOURS", "36"))
+
+# ---- script / LLM ------------------------------------------------------
+GEMINI_API_KEY = env("GEMINI_API_KEY")
+GEMINI_MODEL = env("GEMINI_MODEL", "gemini-2.5-flash")
+GROQ_API_KEY = env("GROQ_API_KEY")
+GROQ_MODEL = env("GROQ_MODEL", "llama-3.3-70b-versatile")
+# Order to try. "template" is an offline, no-LLM fallback so a run never dies.
+LLM_ORDER = [p.strip() for p in env("LLM_ORDER", "gemini,groq,template").split(",") if p.strip()]
+TARGET_SECONDS = int(env("TARGET_SECONDS", "40"))
+
+# ---- voice ---------------------------------------------------------------
+# Per-language defaults; samples of the options are in out/voice_samples/.
+VOICES = {
+    "en": env("VOICE_EN", "en-US-AndrewMultilingualNeural"),
+    "hi": env("VOICE_HI", "hi-IN-SwaraNeural"),
+}
+TTS_RATE = env("TTS_RATE", "+10%")
+TTS_PITCH = env("TTS_PITCH", "+0Hz")
+
+# ---- visuals -------------------------------------------------------------
+PEXELS_API_KEY = env("PEXELS_API_KEY")
+POLLINATIONS_API_KEY = env("POLLINATIONS_API_KEY")
+CF_ACCOUNT_ID = env("CF_ACCOUNT_ID")
+CF_API_TOKEN = env("CF_API_TOKEN")
+CF_IMAGE_MODEL = env("CF_IMAGE_MODEL", "@cf/black-forest-labs/flux-1-schnell")
+# Where scene images come from, tried in order (gradient background if all fail):
+#   article = the story's own header image (hook scene only; it's the publisher's copyright!)
+#   pexels  = free stock photos (needs PEXELS_API_KEY)
+#   ai      = AI-generated via Pollinations (free, no key)
+IMAGE_SOURCES = [x.strip() for x in env("IMAGE_SOURCES", "pexels,ai").split(",") if x.strip()]
+HOOK_LABEL = env("HOOK_LABEL", "")   # optional pill above the hook text, e.g. "BREAKING"
+SFX = env("SFX", "off").lower() == "on"   # whoosh at cuts + impact on the hook (off by default)
+SFX_DB = float(env("SFX_DB", "-14"))
+
+W, H, FPS = 1080, 1920, 30
+MUSIC_LUFS = float(env("MUSIC_LUFS", "-32"))   # music bed loudness (voice ends up ~-14)

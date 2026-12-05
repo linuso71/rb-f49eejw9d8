@@ -1,0 +1,1214 @@
+{
+  "topic": "Shimla Mirch song (Hindi kids song)",
+  "style": "cartoon",
+  "label": "KIDS SONG",
+  "mood": "fun",
+  "song": {
+    "bpm": 120,
+    "voice": "hi-IN-SwaraNeural",
+    "backing_db": -7
+  },
+  "title": "शिमला मिर्च गाना 🫑 कच कच कच! | Kids Song",
+  "hook_text": "शिमला मिर्च गाना!",
+  "stickers": {
+    "hero": "a cute red cartoon capsicum vegetable (bell pepper) with a green stem on top, big shiny eyes, tiny arms and legs, happy smile, wearing a small blue superhero cape",
+    "kid": "a cute happy cartoon toddler in a yellow t-shirt, cheering with both arms up",
+    "green": "a cute green cartoon capsicum vegetable (bell pepper) with a green stem on top, big shiny eyes, tiny arms and legs, laughing",
+    "yellow": "a cute yellow cartoon capsicum vegetable (bell pepper) with a green stem on top, big shiny eyes, tiny arms and legs, waving hello, big smile",
+    "cool": "a cute red cartoon capsicum vegetable (bell pepper) with a green stem on top, big shiny eyes, tiny arms and legs, wearing black sunglasses, giving a thumbs up"
+  },
+  "scenes": [
+    {
+      "instrumental": true,
+      "bars": 2,
+      "chords": [
+        "C",
+        "G"
+      ],
+      "bell": "E4 G4|A4|C5 C5|G4|E4 G4|A4|C5 D5|C5",
+      "diagram": {
+        "items": [
+          {
+            "id": "hero",
+            "type": "sticker",
+            "sticker": "hero",
+            "x": 50,
+            "y": 46,
+            "w": 52,
+            "on": 2.0,
+            "motion": "beat"
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 44,
+            "on": 2.0,
+            "kind": "confetti",
+            "color": "white"
+          }
+        ],
+        "bg": "stage",
+        "ambient": "notes"
+      },
+      "say": ""
+    },
+    {
+      "tokens": [
+        [
+          "शिमला",
+          1,
+          "E4 G4"
+        ],
+        [
+          "मिर्च,",
+          1,
+          "A4"
+        ],
+        [
+          "कच",
+          0.5,
+          "C5"
+        ],
+        [
+          "कच",
+          0.5,
+          "C5"
+        ],
+        [
+          "कच!",
+          1,
+          "G4"
+        ]
+      ],
+      "chords": [
+        "C"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "id": "hero",
+            "type": "sticker",
+            "sticker": "hero",
+            "x": 50,
+            "y": 44,
+            "w": 48,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 22,
+            "y": 86,
+            "size": "xl",
+            "color": "red",
+            "on": 1.0
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 50,
+            "y": 86,
+            "size": "xl",
+            "color": "yellow",
+            "on": 1.25
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 78,
+            "y": 86,
+            "size": "xl",
+            "color": "green",
+            "on": 1.5
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 44,
+            "on": 1.5,
+            "kind": "confetti",
+            "color": "yellow"
+          }
+        ],
+        "bg": "garden",
+        "ambient": "notes"
+      },
+      "say": "शिमला मिर्च, कच कच कच!"
+    },
+    {
+      "tokens": [
+        [
+          "शिमला",
+          1,
+          "E4 G4"
+        ],
+        [
+          "मिर्च,",
+          1,
+          "A4"
+        ],
+        [
+          "कच",
+          0.5,
+          "C5"
+        ],
+        [
+          "कच",
+          0.5,
+          "D5"
+        ],
+        [
+          "कच!",
+          1,
+          "C5"
+        ]
+      ],
+      "chords": [
+        "F"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "id": "kid",
+            "type": "sticker",
+            "sticker": "kid",
+            "x": 50,
+            "y": 44,
+            "w": 40,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 22,
+            "y": 86,
+            "size": "xl",
+            "color": "red",
+            "on": 1.0
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 50,
+            "y": 86,
+            "size": "xl",
+            "color": "yellow",
+            "on": 1.25
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 78,
+            "y": 86,
+            "size": "xl",
+            "color": "green",
+            "on": 1.5
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 44,
+            "on": 1.5,
+            "kind": "confetti",
+            "color": "yellow"
+          }
+        ],
+        "bg": "garden",
+        "ambient": "notes"
+      },
+      "say": "शिमला मिर्च, कच कच कच!"
+    },
+    {
+      "tokens": [
+        [
+          "लाल",
+          0.5,
+          "G4"
+        ],
+        [
+          "पीली",
+          0.5,
+          "A4 G4"
+        ],
+        [
+          "हरी,",
+          1,
+          "A4 C5"
+        ],
+        [
+          "कच",
+          0.5,
+          "D5"
+        ],
+        [
+          "कच",
+          0.5,
+          "C5"
+        ],
+        [
+          "कच!",
+          1,
+          "A4"
+        ]
+      ],
+      "chords": [
+        "Am"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "id": "r",
+            "type": "sticker",
+            "sticker": "hero",
+            "x": 20,
+            "y": 44,
+            "w": 28,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "id": "y",
+            "type": "sticker",
+            "sticker": "yellow",
+            "x": 50,
+            "y": 44,
+            "w": 28,
+            "on": 0.25,
+            "motion": "beat"
+          },
+          {
+            "id": "g",
+            "type": "sticker",
+            "sticker": "green",
+            "x": 80,
+            "y": 44,
+            "w": 28,
+            "on": 0.5,
+            "motion": "beat"
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 22,
+            "y": 86,
+            "size": "xl",
+            "color": "red",
+            "on": 1.0
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 50,
+            "y": 86,
+            "size": "xl",
+            "color": "yellow",
+            "on": 1.25
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 78,
+            "y": 86,
+            "size": "xl",
+            "color": "green",
+            "on": 1.5
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 44,
+            "on": 1.5,
+            "kind": "confetti",
+            "color": "yellow"
+          }
+        ],
+        "bg": "garden",
+        "ambient": "notes"
+      },
+      "say": "लाल पीली हरी, कच कच कच!"
+    },
+    {
+      "tokens": [
+        [
+          "शिमला",
+          1,
+          "E4 G4"
+        ],
+        [
+          "मिर्च,",
+          1,
+          "A4"
+        ],
+        [
+          "कच",
+          0.5,
+          "G4"
+        ],
+        [
+          "कच",
+          0.5,
+          "A4"
+        ],
+        [
+          "कच!",
+          1,
+          "B4"
+        ]
+      ],
+      "chords": [
+        "G"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "id": "cool",
+            "type": "sticker",
+            "sticker": "cool",
+            "x": 50,
+            "y": 44,
+            "w": 46,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 22,
+            "y": 86,
+            "size": "xl",
+            "color": "red",
+            "on": 1.0
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 50,
+            "y": 86,
+            "size": "xl",
+            "color": "yellow",
+            "on": 1.25
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 78,
+            "y": 86,
+            "size": "xl",
+            "color": "green",
+            "on": 1.5
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 44,
+            "on": 1.5,
+            "kind": "confetti",
+            "color": "yellow"
+          }
+        ],
+        "bg": "garden",
+        "ambient": "notes"
+      },
+      "say": "शिमला मिर्च, कच कच कच!"
+    },
+    {
+      "tokens": [
+        [
+          "विटामिन",
+          1,
+          "G4 A4 G4"
+        ],
+        [
+          "सी,",
+          1,
+          "E4"
+        ],
+        [
+          "भर",
+          0.5,
+          "C5"
+        ],
+        [
+          "भर",
+          0.5,
+          "C5"
+        ],
+        [
+          "भर!",
+          1,
+          "G4"
+        ]
+      ],
+      "chords": [
+        "C"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "type": "text",
+            "text": "VITAMIN C",
+            "x": 50,
+            "y": 8,
+            "size": "l",
+            "color": "white",
+            "on": 0.0
+          },
+          {
+            "id": "hero",
+            "type": "sticker",
+            "sticker": "hero",
+            "x": 50,
+            "y": 46,
+            "w": 44,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "type": "text",
+            "text": "भर!",
+            "x": 22,
+            "y": 86,
+            "size": "xl",
+            "color": "red",
+            "on": 1.0
+          },
+          {
+            "type": "text",
+            "text": "भर!",
+            "x": 50,
+            "y": 86,
+            "size": "xl",
+            "color": "yellow",
+            "on": 1.25
+          },
+          {
+            "type": "text",
+            "text": "भर!",
+            "x": 78,
+            "y": 86,
+            "size": "xl",
+            "color": "green",
+            "on": 1.5
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 44,
+            "on": 1.5,
+            "kind": "sparkle",
+            "color": "yellow"
+          }
+        ],
+        "bg": "kitchen",
+        "ambient": "stars"
+      },
+      "say": "विटामिन सी, भर भर भर!"
+    },
+    {
+      "tokens": [
+        [
+          "आँखें",
+          1,
+          "A4 G4"
+        ],
+        [
+          "चमकें,",
+          1,
+          "A4 B4"
+        ],
+        [
+          "चम",
+          0.5,
+          "D5"
+        ],
+        [
+          "चम",
+          0.5,
+          "D5"
+        ],
+        [
+          "चम!",
+          1,
+          "B4"
+        ]
+      ],
+      "chords": [
+        "G"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "id": "cool",
+            "type": "sticker",
+            "sticker": "cool",
+            "x": 50,
+            "y": 46,
+            "w": 46,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "type": "text",
+            "text": "चम!",
+            "x": 22,
+            "y": 86,
+            "size": "xl",
+            "color": "red",
+            "on": 1.0
+          },
+          {
+            "type": "text",
+            "text": "चम!",
+            "x": 50,
+            "y": 86,
+            "size": "xl",
+            "color": "yellow",
+            "on": 1.25
+          },
+          {
+            "type": "text",
+            "text": "चम!",
+            "x": 78,
+            "y": 86,
+            "size": "xl",
+            "color": "green",
+            "on": 1.5
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 44,
+            "on": 1.5,
+            "kind": "sparkle",
+            "color": "yellow"
+          }
+        ],
+        "bg": "kitchen",
+        "ambient": "stars"
+      },
+      "say": "आँखें चमकें, चम चम चम!"
+    },
+    {
+      "tokens": [
+        [
+          "पेट",
+          0.5,
+          "A4"
+        ],
+        [
+          "बजाए,",
+          1.5,
+          "C5 A4 E4"
+        ],
+        [
+          "ढम",
+          0.5,
+          "E4"
+        ],
+        [
+          "ढम",
+          0.5,
+          "E4"
+        ],
+        [
+          "ढम!",
+          1,
+          "A4"
+        ]
+      ],
+      "chords": [
+        "Am"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "id": "kid",
+            "type": "sticker",
+            "sticker": "kid",
+            "x": 50,
+            "y": 46,
+            "w": 40,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "type": "text",
+            "text": "ढम!",
+            "x": 22,
+            "y": 86,
+            "size": "xl",
+            "color": "red",
+            "on": 1.0
+          },
+          {
+            "type": "text",
+            "text": "ढम!",
+            "x": 50,
+            "y": 86,
+            "size": "xl",
+            "color": "yellow",
+            "on": 1.25
+          },
+          {
+            "type": "text",
+            "text": "ढम!",
+            "x": 78,
+            "y": 86,
+            "size": "xl",
+            "color": "green",
+            "on": 1.5
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 44,
+            "on": 1.5,
+            "kind": "confetti",
+            "color": "yellow"
+          }
+        ],
+        "bg": "park",
+        "ambient": "hearts"
+      },
+      "say": "पेट बजाए, ढम ढम ढम!"
+    },
+    {
+      "tokens": [
+        [
+          "सुपर",
+          1,
+          "G4 B4"
+        ],
+        [
+          "पावर,",
+          1,
+          "D5 B4"
+        ],
+        [
+          "दम",
+          0.5,
+          "D5"
+        ],
+        [
+          "दम",
+          0.5,
+          "D5"
+        ],
+        [
+          "दम!",
+          1,
+          "D5"
+        ]
+      ],
+      "chords": [
+        "G"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "id": "r",
+            "type": "sticker",
+            "sticker": "hero",
+            "x": 20,
+            "y": 44,
+            "w": 28,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "id": "y",
+            "type": "sticker",
+            "sticker": "yellow",
+            "x": 50,
+            "y": 44,
+            "w": 28,
+            "on": 0.25,
+            "motion": "beat"
+          },
+          {
+            "id": "g",
+            "type": "sticker",
+            "sticker": "green",
+            "x": 80,
+            "y": 44,
+            "w": 28,
+            "on": 0.5,
+            "motion": "beat"
+          },
+          {
+            "type": "text",
+            "text": "दम!",
+            "x": 22,
+            "y": 86,
+            "size": "xl",
+            "color": "red",
+            "on": 1.0
+          },
+          {
+            "type": "text",
+            "text": "दम!",
+            "x": 50,
+            "y": 86,
+            "size": "xl",
+            "color": "yellow",
+            "on": 1.25
+          },
+          {
+            "type": "text",
+            "text": "दम!",
+            "x": 78,
+            "y": 86,
+            "size": "xl",
+            "color": "green",
+            "on": 1.5
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 44,
+            "on": 1.5,
+            "kind": "confetti",
+            "color": "yellow"
+          }
+        ],
+        "bg": "park",
+        "ambient": "hearts"
+      },
+      "say": "सुपर पावर, दम दम दम!"
+    },
+    {
+      "tokens": [
+        [
+          "शिमला",
+          1,
+          "E4 G4"
+        ],
+        [
+          "मिर्च,",
+          1,
+          "A4"
+        ],
+        [
+          "कच",
+          0.5,
+          "C5"
+        ],
+        [
+          "कच",
+          0.5,
+          "C5"
+        ],
+        [
+          "कच!",
+          1,
+          "G4"
+        ]
+      ],
+      "chords": [
+        "C"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "id": "g",
+            "type": "sticker",
+            "sticker": "green",
+            "x": 50,
+            "y": 44,
+            "w": 44,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 22,
+            "y": 86,
+            "size": "xl",
+            "color": "red",
+            "on": 1.0
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 50,
+            "y": 86,
+            "size": "xl",
+            "color": "yellow",
+            "on": 1.25
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 78,
+            "y": 86,
+            "size": "xl",
+            "color": "green",
+            "on": 1.5
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 44,
+            "on": 1.5,
+            "kind": "confetti",
+            "color": "yellow"
+          }
+        ],
+        "bg": "garden",
+        "ambient": "notes"
+      },
+      "say": "शिमला मिर्च, कच कच कच!"
+    },
+    {
+      "tokens": [
+        [
+          "शिमला",
+          1,
+          "E4 G4"
+        ],
+        [
+          "मिर्च,",
+          1,
+          "A4"
+        ],
+        [
+          "कच",
+          0.5,
+          "C5"
+        ],
+        [
+          "कच",
+          0.5,
+          "D5"
+        ],
+        [
+          "कच!",
+          1,
+          "C5"
+        ]
+      ],
+      "chords": [
+        "F"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "id": "y",
+            "type": "sticker",
+            "sticker": "yellow",
+            "x": 50,
+            "y": 44,
+            "w": 44,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 22,
+            "y": 86,
+            "size": "xl",
+            "color": "red",
+            "on": 1.0
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 50,
+            "y": 86,
+            "size": "xl",
+            "color": "yellow",
+            "on": 1.25
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 78,
+            "y": 86,
+            "size": "xl",
+            "color": "green",
+            "on": 1.5
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 44,
+            "on": 1.5,
+            "kind": "confetti",
+            "color": "yellow"
+          }
+        ],
+        "bg": "garden",
+        "ambient": "notes"
+      },
+      "say": "शिमला मिर्च, कच कच कच!"
+    },
+    {
+      "tokens": [
+        [
+          "लाल",
+          0.5,
+          "G4"
+        ],
+        [
+          "पीली",
+          0.5,
+          "A4 G4"
+        ],
+        [
+          "हरी,",
+          1,
+          "A4 C5"
+        ],
+        [
+          "कच",
+          0.5,
+          "D5"
+        ],
+        [
+          "कच",
+          0.5,
+          "C5"
+        ],
+        [
+          "कच!",
+          1,
+          "A4"
+        ]
+      ],
+      "chords": [
+        "Am"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "id": "r",
+            "type": "sticker",
+            "sticker": "hero",
+            "x": 20,
+            "y": 44,
+            "w": 28,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "id": "y",
+            "type": "sticker",
+            "sticker": "yellow",
+            "x": 50,
+            "y": 44,
+            "w": 28,
+            "on": 0.25,
+            "motion": "beat"
+          },
+          {
+            "id": "g",
+            "type": "sticker",
+            "sticker": "green",
+            "x": 80,
+            "y": 44,
+            "w": 28,
+            "on": 0.5,
+            "motion": "beat"
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 22,
+            "y": 86,
+            "size": "xl",
+            "color": "red",
+            "on": 1.0
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 50,
+            "y": 86,
+            "size": "xl",
+            "color": "yellow",
+            "on": 1.25
+          },
+          {
+            "type": "text",
+            "text": "कच!",
+            "x": 78,
+            "y": 86,
+            "size": "xl",
+            "color": "green",
+            "on": 1.5
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 44,
+            "on": 1.5,
+            "kind": "confetti",
+            "color": "yellow"
+          }
+        ],
+        "bg": "garden",
+        "ambient": "notes"
+      },
+      "say": "लाल पीली हरी, कच कच कच!"
+    },
+    {
+      "tokens": [
+        [
+          "शिमला",
+          1,
+          "E4 G4"
+        ],
+        [
+          "मिर्च!",
+          1,
+          "C5"
+        ],
+        [
+          "YEAH!",
+          2,
+          "speak"
+        ]
+      ],
+      "chords": [
+        "C"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "id": "hero",
+            "type": "sticker",
+            "sticker": "hero",
+            "x": 32,
+            "y": 44,
+            "w": 40,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "id": "kid",
+            "type": "sticker",
+            "sticker": "kid",
+            "x": 70,
+            "y": 48,
+            "w": 32,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "type": "text",
+            "text": "YEAH!",
+            "x": 50,
+            "y": 86,
+            "size": "xl",
+            "color": "yellow",
+            "on": 1.0
+          },
+          {
+            "type": "burst",
+            "x": 50,
+            "y": 40,
+            "on": 1.0,
+            "kind": "confetti",
+            "color": "white"
+          },
+          {
+            "type": "burst",
+            "x": 30,
+            "y": 30,
+            "on": 1.5,
+            "kind": "confetti",
+            "color": "white"
+          },
+          {
+            "type": "burst",
+            "x": 70,
+            "y": 30,
+            "on": 1.5,
+            "kind": "confetti",
+            "color": "white"
+          }
+        ],
+        "bg": "stage",
+        "ambient": "mix"
+      },
+      "say": "शिमला मिर्च! YEAH!"
+    },
+    {
+      "instrumental": true,
+      "bars": 1,
+      "chords": [
+        "C"
+      ],
+      "bell": "C5|G4|E4|C5",
+      "diagram": {
+        "items": [
+          {
+            "id": "r",
+            "type": "sticker",
+            "sticker": "hero",
+            "x": 20,
+            "y": 44,
+            "w": 28,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "id": "y",
+            "type": "sticker",
+            "sticker": "yellow",
+            "x": 50,
+            "y": 44,
+            "w": 28,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "id": "g",
+            "type": "sticker",
+            "sticker": "green",
+            "x": 80,
+            "y": 44,
+            "w": 28,
+            "on": 0.0,
+            "motion": "beat"
+          },
+          {
+            "type": "text",
+            "text": "FOLLOW करो!",
+            "x": 50,
+            "y": 86,
+            "size": "l",
+            "color": "white",
+            "on": 0.0
+          }
+        ],
+        "bg": "stage",
+        "ambient": "mix"
+      },
+      "say": ""
+    }
+  ],
+  "caption": "शिमला मिर्च, कच कच कच! 🫑🎶\nबच्चों के साथ गाओ और सब्ज़ी खाओ 😄\nआपके बच्चे को कौन सा रंग पसंद है — लाल, पीली या हरी? 👇",
+  "hashtags": [
+    "#kidssong",
+    "#hindirhymes",
+    "#bachchonkegaane",
+    "#nurseryrhymes",
+    "#healthykids",
+    "#captaincapsicum",
+    "#kidsvideo",
+    "#toddlers",
+    "#parenting",
+    "#cartoon"
+  ],
+  "backgrounds": {
+    "stage": "a colourful kids concert stage with red curtains, spotlights and balloons",
+    "garden": "a sunny vegetable garden with a wooden fence, flowers, green hills and blue sky",
+    "kitchen": "a bright cheerful kitchen with a big window, plants and colourful shelves",
+    "park": "a sunny playground park with trees, a slide and a rainbow"
+  }
+}

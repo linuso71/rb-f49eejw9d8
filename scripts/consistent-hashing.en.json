@@ -1,0 +1,839 @@
+{
+  "topic": "Consistent hashing",
+  "title": "Why adding ONE server can crash your cache 🤯 #systemdesign",
+  "hook_text": "ONE SERVER BROKE EVERYTHING",
+  "scenes": [
+    {
+      "say": "Add one server to your cache, and almost every key moves. Your database melts.",
+      "image": "server room red alert",
+      "image_prompt": "a dark data center aisle with server racks glowing red warning lights, thin smoke, dramatic chaos, cinematic",
+      "emphasis": [
+        "every",
+        "melts."
+      ],
+      "diagram": {
+        "items": [
+          {
+            "id": "s1",
+            "type": "server",
+            "label": "S1",
+            "x": 17,
+            "y": 22,
+            "color": "blue"
+          },
+          {
+            "id": "s2",
+            "type": "server",
+            "label": "S2",
+            "x": 39,
+            "y": 22,
+            "color": "blue"
+          },
+          {
+            "id": "s3",
+            "type": "server",
+            "label": "S3",
+            "x": 61,
+            "y": 22,
+            "color": "blue"
+          },
+          {
+            "id": "s4",
+            "type": "server",
+            "label": "S4",
+            "x": 83,
+            "y": 22,
+            "color": "blue"
+          },
+          {
+            "id": "db",
+            "type": "db",
+            "label": "Database",
+            "x": 50,
+            "y": 76,
+            "color": "blue",
+            "color_on": "melts",
+            "color_to": "red"
+          },
+          {
+            "type": "arrow",
+            "from": "s1",
+            "to": "db",
+            "color": "red",
+            "style": "dashed",
+            "on": "every"
+          },
+          {
+            "type": "arrow",
+            "from": "s2",
+            "to": "db",
+            "color": "red",
+            "style": "dashed",
+            "on": "every"
+          },
+          {
+            "type": "arrow",
+            "from": "s3",
+            "to": "db",
+            "color": "red",
+            "style": "dashed",
+            "on": "every"
+          },
+          {
+            "type": "arrow",
+            "from": "s4",
+            "to": "db",
+            "color": "red",
+            "style": "dashed",
+            "on": "every"
+          },
+          {
+            "type": "text",
+            "text": "CACHE MISS!",
+            "x": 50,
+            "y": 52,
+            "size": "l",
+            "color": "red",
+            "on": "melts"
+          }
+        ]
+      }
+    },
+    {
+      "say": "The usual trick: hash the key, mod N. Works fine, until N changes.",
+      "image": "circuit board closeup",
+      "image_prompt": "glowing blue circuit board macro shot with light trails flowing into a few server boxes, shallow depth of field",
+      "emphasis": [
+        "mod"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "type": "text",
+            "text": "hash(key) % N",
+            "x": 50,
+            "y": 14,
+            "size": "l",
+            "color": "yellow",
+            "on": "hash"
+          },
+          {
+            "id": "k",
+            "type": "dot",
+            "label": "key",
+            "x": 12,
+            "y": 52,
+            "color": "yellow",
+            "on": "key"
+          },
+          {
+            "id": "h",
+            "type": "box",
+            "label": "% N",
+            "x": 47,
+            "y": 52,
+            "color": "purple",
+            "on": "mod"
+          },
+          {
+            "id": "s",
+            "type": "server",
+            "label": "S2",
+            "x": 84,
+            "y": 50,
+            "color": "green",
+            "on": "mod"
+          },
+          {
+            "type": "arrow",
+            "from": "k",
+            "to": "h",
+            "on": "mod"
+          },
+          {
+            "type": "arrow",
+            "from": "h",
+            "to": "s",
+            "on": "Works"
+          },
+          {
+            "type": "text",
+            "text": "N = 4 → 5 ?",
+            "x": 50,
+            "y": 88,
+            "size": "l",
+            "color": "red",
+            "on": "changes"
+          }
+        ]
+      }
+    },
+    {
+      "say": "Four servers to five? About eighty percent of keys move. Cache misses everywhere.",
+      "image": "data network chaos",
+      "image_prompt": "thousands of glowing data particles scattering in every direction in a dark digital void, motion blur, chaos",
+      "emphasis": [
+        "eighty",
+        "percent"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "type": "text",
+            "text": "4 → 5 SERVERS",
+            "x": 50,
+            "y": 8,
+            "size": "m",
+            "color": "white",
+            "on": 0.0
+          },
+          {
+            "id": "d00",
+            "type": "dot",
+            "x": 18,
+            "y": 26,
+            "color": "green",
+            "on": 0.15
+          },
+          {
+            "id": "d01",
+            "type": "dot",
+            "x": 34,
+            "y": 26,
+            "color": "green",
+            "on": 0.21,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d02",
+            "type": "dot",
+            "x": 50,
+            "y": 26,
+            "color": "green",
+            "on": 0.27,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d03",
+            "type": "dot",
+            "x": 66,
+            "y": 26,
+            "color": "green",
+            "on": 0.32999999999999996,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d04",
+            "type": "dot",
+            "x": 82,
+            "y": 26,
+            "color": "green",
+            "on": 0.39,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d10",
+            "type": "dot",
+            "x": 18,
+            "y": 41,
+            "color": "green",
+            "on": 0.44999999999999996,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d11",
+            "type": "dot",
+            "x": 34,
+            "y": 41,
+            "color": "green",
+            "on": 0.51,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d12",
+            "type": "dot",
+            "x": 50,
+            "y": 41,
+            "color": "green",
+            "on": 0.57
+          },
+          {
+            "id": "d13",
+            "type": "dot",
+            "x": 66,
+            "y": 41,
+            "color": "green",
+            "on": 0.63,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d14",
+            "type": "dot",
+            "x": 82,
+            "y": 41,
+            "color": "green",
+            "on": 0.6900000000000001,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d20",
+            "type": "dot",
+            "x": 18,
+            "y": 56,
+            "color": "green",
+            "on": 0.75,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d21",
+            "type": "dot",
+            "x": 34,
+            "y": 56,
+            "color": "green",
+            "on": 0.8099999999999999,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d22",
+            "type": "dot",
+            "x": 50,
+            "y": 56,
+            "color": "green",
+            "on": 0.87,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d23",
+            "type": "dot",
+            "x": 66,
+            "y": 56,
+            "color": "green",
+            "on": 0.93
+          },
+          {
+            "id": "d24",
+            "type": "dot",
+            "x": 82,
+            "y": 56,
+            "color": "green",
+            "on": 0.99,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d30",
+            "type": "dot",
+            "x": 18,
+            "y": 71,
+            "color": "green",
+            "on": 1.0499999999999998,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d31",
+            "type": "dot",
+            "x": 34,
+            "y": 71,
+            "color": "green",
+            "on": 1.1099999999999999,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d32",
+            "type": "dot",
+            "x": 50,
+            "y": 71,
+            "color": "green",
+            "on": 1.17,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d33",
+            "type": "dot",
+            "x": 66,
+            "y": 71,
+            "color": "green",
+            "on": 1.23,
+            "color_on": "eighty",
+            "color_to": "red"
+          },
+          {
+            "id": "d34",
+            "type": "dot",
+            "x": 82,
+            "y": 71,
+            "color": "green",
+            "on": 1.2899999999999998
+          },
+          {
+            "type": "text",
+            "text": "80% MOVED",
+            "x": 50,
+            "y": 90,
+            "size": "xl",
+            "color": "red",
+            "on": "percent"
+          }
+        ]
+      }
+    },
+    {
+      "say": "Consistent hashing fixes this. Servers and keys sit on one circle, like a clock.",
+      "image": "glowing ring light",
+      "image_prompt": "a huge glowing neon ring floating in a dark futuristic room, small glowing server cubes placed around the ring, symmetrical, cinematic",
+      "emphasis": [
+        "circle,"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "type": "text",
+            "text": "CONSISTENT HASHING",
+            "x": 50,
+            "y": 5,
+            "size": "m",
+            "color": "yellow",
+            "on": "Consistent"
+          },
+          {
+            "id": "ring",
+            "type": "ring",
+            "x": 50,
+            "y": 54,
+            "r": 33,
+            "on": "Consistent"
+          },
+          {
+            "id": "S1",
+            "type": "server",
+            "label": "S1",
+            "ring": "ring",
+            "angle": 30,
+            "color": "blue",
+            "on": "Servers"
+          },
+          {
+            "id": "S2",
+            "type": "server",
+            "label": "S2",
+            "ring": "ring",
+            "angle": 120,
+            "color": "green",
+            "on": "Servers"
+          },
+          {
+            "id": "S3",
+            "type": "server",
+            "label": "S3",
+            "ring": "ring",
+            "angle": 210,
+            "color": "purple",
+            "on": "Servers"
+          },
+          {
+            "id": "S4",
+            "type": "server",
+            "label": "S4",
+            "ring": "ring",
+            "angle": 300,
+            "color": "orange",
+            "on": "Servers"
+          },
+          {
+            "id": "K1",
+            "type": "dot",
+            "label": "K1",
+            "ring": "ring",
+            "angle": 70,
+            "color": "white",
+            "on": "keys"
+          },
+          {
+            "id": "K2",
+            "type": "dot",
+            "label": "K2",
+            "ring": "ring",
+            "angle": 160,
+            "color": "white",
+            "on": "keys"
+          },
+          {
+            "id": "K3",
+            "type": "dot",
+            "label": "K3",
+            "ring": "ring",
+            "angle": 250,
+            "color": "white",
+            "on": "keys"
+          },
+          {
+            "id": "K4",
+            "type": "dot",
+            "label": "K4",
+            "ring": "ring",
+            "angle": 340,
+            "color": "white",
+            "on": "keys"
+          },
+          {
+            "type": "text",
+            "text": "like a clock",
+            "x": 50,
+            "y": 54,
+            "size": "m",
+            "color": "gray",
+            "on": "clock"
+          }
+        ]
+      }
+    },
+    {
+      "say": "Each key walks clockwise to the first server it meets.",
+      "image": "neon circle track",
+      "image_prompt": "top view of a neon circular track with a bright glowing orb travelling clockwise toward a glowing server cube, light trail",
+      "emphasis": [
+        "clockwise"
+      ],
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "id": "gK1",
+            "type": "dot",
+            "ring": "ring",
+            "angle": 70,
+            "color": "green",
+            "on": "walks",
+            "move_on": "walks",
+            "move_angle": 106,
+            "hide_on": "meets"
+          },
+          {
+            "id": "gK2",
+            "type": "dot",
+            "ring": "ring",
+            "angle": 160,
+            "color": "purple",
+            "on": "walks",
+            "move_on": "walks",
+            "move_angle": 196,
+            "hide_on": "meets"
+          },
+          {
+            "id": "gK3",
+            "type": "dot",
+            "ring": "ring",
+            "angle": 250,
+            "color": "orange",
+            "on": "walks",
+            "move_on": "walks",
+            "move_angle": 286,
+            "hide_on": "meets"
+          },
+          {
+            "id": "gK4",
+            "type": "dot",
+            "ring": "ring",
+            "angle": 340,
+            "color": "blue",
+            "on": "walks",
+            "move_on": "walks",
+            "move_angle": 16,
+            "hide_on": "meets"
+          },
+          {
+            "id": "K1",
+            "color_on": "meets",
+            "color_to": "green"
+          },
+          {
+            "id": "K2",
+            "color_on": "meets",
+            "color_to": "purple"
+          },
+          {
+            "id": "K3",
+            "color_on": "meets",
+            "color_to": "orange"
+          },
+          {
+            "id": "K4",
+            "color_on": "meets",
+            "color_to": "blue"
+          }
+        ]
+      }
+    },
+    {
+      "say": "Add a server, and only its neighbour's keys move. Not almost all.",
+      "image": "network nodes connection",
+      "image_prompt": "a new glowing server cube being placed onto a neon ring, only the few light particles next to it shifting over, calm and orderly",
+      "emphasis": [
+        "only"
+      ],
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "id": "S5",
+            "type": "server",
+            "label": "S5",
+            "ring": "ring",
+            "angle": 84,
+            "color": "pink",
+            "on": "Add"
+          },
+          {
+            "id": "K1",
+            "color_on": "only",
+            "color_to": "pink"
+          },
+          {
+            "type": "text",
+            "text": "ONLY K1 MOVED",
+            "x": 50,
+            "y": 5,
+            "size": "m",
+            "color": "pink",
+            "on": "Not"
+          }
+        ]
+      }
+    },
+    {
+      "say": "Virtual nodes keep the load even. Amazon's Dynamo and Cassandra use this.",
+      "image": "data center aerial",
+      "image_prompt": "many small glowing nodes evenly spaced around a large neon ring, perfectly balanced, futuristic, clean 3D render",
+      "emphasis": [
+        "Virtual",
+        "Cassandra"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "type": "text",
+            "text": "VIRTUAL NODES",
+            "x": 50,
+            "y": 5,
+            "size": "m",
+            "color": "yellow",
+            "on": "Virtual"
+          },
+          {
+            "id": "r2",
+            "type": "ring",
+            "x": 50,
+            "y": 42,
+            "r": 28,
+            "on": "Virtual"
+          },
+          {
+            "type": "dot",
+            "ring": "r2",
+            "angle": 0,
+            "color": "blue",
+            "on": 0.3
+          },
+          {
+            "type": "dot",
+            "ring": "r2",
+            "angle": 30,
+            "color": "green",
+            "on": 0.42
+          },
+          {
+            "type": "dot",
+            "ring": "r2",
+            "angle": 60,
+            "color": "purple",
+            "on": 0.54
+          },
+          {
+            "type": "dot",
+            "ring": "r2",
+            "angle": 90,
+            "color": "orange",
+            "on": 0.6599999999999999
+          },
+          {
+            "type": "dot",
+            "ring": "r2",
+            "angle": 120,
+            "color": "blue",
+            "on": 0.78
+          },
+          {
+            "type": "dot",
+            "ring": "r2",
+            "angle": 150,
+            "color": "green",
+            "on": 0.8999999999999999
+          },
+          {
+            "type": "dot",
+            "ring": "r2",
+            "angle": 180,
+            "color": "purple",
+            "on": 1.02
+          },
+          {
+            "type": "dot",
+            "ring": "r2",
+            "angle": 210,
+            "color": "orange",
+            "on": 1.14
+          },
+          {
+            "type": "dot",
+            "ring": "r2",
+            "angle": 240,
+            "color": "blue",
+            "on": 1.26
+          },
+          {
+            "type": "dot",
+            "ring": "r2",
+            "angle": 270,
+            "color": "green",
+            "on": 1.3800000000000001
+          },
+          {
+            "type": "dot",
+            "ring": "r2",
+            "angle": 300,
+            "color": "purple",
+            "on": 1.5
+          },
+          {
+            "type": "dot",
+            "ring": "r2",
+            "angle": 330,
+            "color": "orange",
+            "on": 1.6199999999999999
+          },
+          {
+            "type": "text",
+            "text": "even load",
+            "x": 50,
+            "y": 44,
+            "size": "m",
+            "color": "green",
+            "on": "even"
+          },
+          {
+            "id": "dyn",
+            "type": "box",
+            "label": "Dynamo",
+            "x": 27,
+            "y": 88,
+            "color": "orange",
+            "on": "Amazon's"
+          },
+          {
+            "id": "cas",
+            "type": "box",
+            "label": "Cassandra",
+            "x": 73,
+            "y": 88,
+            "color": "cyan",
+            "on": "Cassandra"
+          }
+        ]
+      }
+    },
+    {
+      "say": "Ring, virtual nodes, minimal movement. Follow for daily system design.",
+      "image": "developer night monitor",
+      "image_prompt": "silhouette of a developer from behind at a desk at night, monitor showing a glowing ring diagram, moody blue light",
+      "emphasis": [
+        "Ring,",
+        "minimal"
+      ],
+      "diagram": {
+        "items": [
+          {
+            "type": "text",
+            "text": "REMEMBER",
+            "x": 50,
+            "y": 8,
+            "size": "m",
+            "color": "yellow",
+            "on": 0.0
+          },
+          {
+            "type": "check",
+            "x": 14,
+            "y": 30,
+            "on": "Ring"
+          },
+          {
+            "type": "text",
+            "text": "Ring",
+            "x": 61,
+            "y": 30,
+            "size": "l",
+            "color": "white",
+            "on": "Ring"
+          },
+          {
+            "type": "check",
+            "x": 14,
+            "y": 50,
+            "on": "virtual"
+          },
+          {
+            "type": "text",
+            "text": "Virtual nodes",
+            "x": 61,
+            "y": 50,
+            "size": "l",
+            "color": "white",
+            "on": "virtual"
+          },
+          {
+            "type": "check",
+            "x": 14,
+            "y": 70,
+            "on": "minimal"
+          },
+          {
+            "type": "text",
+            "text": "Minimal movement",
+            "x": 61,
+            "y": 70,
+            "size": "l",
+            "color": "white",
+            "on": "minimal"
+          }
+        ]
+      }
+    }
+  ],
+  "caption": "Adding a server shouldn't move 80% of your data 😅\nConsistent hashing = the reason caches and databases scale smoothly.\nHave you been asked this in an interview? 👇",
+  "hashtags": [
+    "#systemdesign",
+    "#consistenthashing",
+    "#softwareengineering",
+    "#backend",
+    "#coding",
+    "#programming",
+    "#techinterview",
+    "#distributedsystems",
+    "#developer",
+    "#learncoding"
+  ]
+}

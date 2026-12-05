@@ -1,0 +1,91 @@
+{
+  "topic": "Capsicum benefits for kids",
+  "label": "KIDS HEALTH",
+  "mood": "fun",
+  "title": "Captain Capsicum beats oranges?! 🫑 Benefits for kids",
+  "hook_text": "MORE VITAMIN C THAN ORANGES",
+  "scenes": [
+    {
+      "say": "This crunchy veggie has more vitamin C than an orange. And your kid just threw it on the floor.",
+      "image": "bell pepper",
+      "image_prompt": "a cute red bell pepper character with big expressive eyes lying on a kitchen floor looking offended, a toddler high chair behind, 3D Pixar-style cartoon, cute, bright vibrant colours, soft studio lighting",
+      "emphasis": [
+        "orange."
+      ]
+    },
+    {
+      "say": "Meet Captain Capsicum! Red, yellow, or green. And zero spicy, promise.",
+      "image": "bell pepper",
+      "image_prompt": "three cute bell pepper superhero characters, red, yellow and green, wearing capes, heroic pose on a kitchen counter, 3D Pixar-style cartoon, cute, bright vibrant colours, soft studio lighting",
+      "emphasis": [
+        "Captain",
+        "zero"
+      ]
+    },
+    {
+      "say": "Its vitamin C helps your kid's immune system fight off germs. Sorry, sniffles. Not invited.",
+      "image": "bell pepper",
+      "image_prompt": "a cute red bell pepper superhero character punching away tiny funny green germ monsters, action pose, 3D Pixar-style cartoon, cute, bright vibrant colours, soft studio lighting",
+      "emphasis": [
+        "germs."
+      ]
+    },
+    {
+      "say": "Red capsicum is loaded with vitamin A, which helps keep little eyes healthy. Superhero vision, on!",
+      "image": "bell pepper",
+      "image_prompt": "a cute red bell pepper character wearing glowing superhero goggles with sparkles around its eyes, 3D Pixar-style cartoon, cute, bright vibrant colours, soft studio lighting",
+      "emphasis": [
+        "eyes",
+        "vision,"
+      ]
+    },
+    {
+      "say": "It's over ninety percent water. Juicy, crunchy, and perfect for hot Indian summers.",
+      "image": "bell pepper",
+      "image_prompt": "cute bell pepper characters wearing sunglasses relaxing in a small swimming pool on a hot sunny day, water splashes, 3D Pixar-style cartoon, cute, bright vibrant colours, soft studio lighting",
+      "emphasis": [
+        "ninety",
+        "water."
+      ]
+    },
+    {
+      "say": "Plus fibre for happy tummies. Which means fewer bathroom negotiations.",
+      "image": "bell pepper",
+      "image_prompt": "a happy cartoon toddler giving a thumbs up while hugging a smiling green bell pepper character, cozy bright kitchen, 3D Pixar-style cartoon, cute, bright vibrant colours, soft studio lighting",
+      "emphasis": [
+        "fibre",
+        "tummies."
+      ]
+    },
+    {
+      "say": "Pro tip: slice it into strips, call them veggie fries, and watch them disappear.",
+      "image": "bell pepper",
+      "image_prompt": "colourful red, yellow and green bell pepper strips standing in a red french fries box on a kitchen table, playful bright food photography",
+      "emphasis": [
+        "veggie",
+        "fries,"
+      ]
+    },
+    {
+      "say": "Which colour does your kid love most? Comment below, and follow for more parenting hacks.",
+      "image": "bell pepper",
+      "image_prompt": "red, yellow and green bell pepper characters waving goodbye happily, confetti, 3D Pixar-style cartoon, cute, bright vibrant colours, soft studio lighting",
+      "emphasis": [
+        "colour"
+      ]
+    }
+  ],
+  "caption": "Captain Capsicum to the rescue! 🫑🦸\nMore vitamin C than an orange, great for little eyes, and not spicy at all.\nWhich colour does your little one like: red, yellow or green? 👇",
+  "hashtags": [
+    "#parentingtips",
+    "#kidsfood",
+    "#healthykids",
+    "#capsicum",
+    "#bellpepper",
+    "#nutrition",
+    "#toddlerfood",
+    "#momlife",
+    "#indianmoms",
+    "#healthyeating"
+  ]
+}

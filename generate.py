@@ -1,0 +1,186 @@
+"""Make a 9:16 Reel/Short in out/<job_id>/.
+
+  uv run generate.py                         # news mode: newest hot AI story not posted yet
+  uv run generate.py --lang hi               # …in Hindi
+  uv run generate.py --topic "consistent hashing"     # explainer (LLM writes the script)
+  uv run generate.py --script scripts/x.json          # explainer from a hand-written script
+  uv run generate.py --skip 2 | --dry | --rerender JOB_ID
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from src import config, news, render, script, tts
+
+
+def slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40] or "reel"
+
+
+STORIES = config.DATA / "stories.json"
+
+
+def write_story() -> dict:
+    """Ask the LLM for a new, not-yet-made history story (spec format of src/storyreel.py)."""
+    from src import storyreel
+    done = json.loads(STORIES.read_text()) if STORIES.exists() else []
+    prompt = storyreel.story_prompt([d["topic"] for d in done])
+    for name in [p for p in config.LLM_ORDER if p in script.PROVIDERS]:
+        for attempt in range(3):
+            try:
+                raw = script.PROVIDERS[name](prompt)
+                raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M)
+                story = json.loads(raw)
+                assert 6 <= len(story["scenes"]) <= 16 and story.get("characters") and story.get("photos")
+                for sc in story["scenes"]:
+                    assert sc.get("say") and sc.get("sub")
+                story["_provider"] = name
+                print(f"  story by {name}: {story.get('topic')} ({len(story['scenes'])} scenes)")
+                return story
+            except Exception as e:
+                print(f"  ! {name} attempt {attempt + 1}: {str(e)[:200]}")
+                if "not set" in str(e):
+                    break
+    raise RuntimeError("no LLM could write a story (set GEMINI_API_KEY or GROQ_API_KEY)")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--lang", choices=["en", "hi"], help="narration language (default from LANG_MODE)")
+    ap.add_argument("--topic", help="explainer topic instead of news, e.g. 'rate limiting'")
+    ap.add_argument("--script", type=Path, help="use a ready script JSON (same schema the LLM returns)")
+    ap.add_argument("--label", help="top-left pill text (default: AI NEWS / SYSTEM DESIGN)")
+    ap.add_argument("--skip", type=int, default=0, help="news mode: skip the N top-ranked stories")
+    ap.add_argument("--dry", action="store_true", help="don't record the job in posted.db")
+    ap.add_argument("--rerender", metavar="JOB_ID", help="re-render out/JOB_ID from its meta.json")
+    ap.add_argument("--song-spec", type=Path, help="music-video reel from a finished song + choreography spec")
+    ap.add_argument("--story", action="store_true", help="history story reel; Gemini/Groq picks a new topic")
+    ap.add_argument("--story-file", type=Path, help="history story reel from a story spec JSON")
+    args = ap.parse_args()
+    t0 = time.time()
+    con = news.db()
+    stamp = datetime.now().strftime("%Y%m%d-%H%M")
+
+    if args.song_spec:
+        from src import songreel
+        spec = json.loads(args.song_spec.read_text())
+        config.LANG = args.lang or spec.get("lang", config.LANG)
+        job_id = f"{stamp}-{config.LANG}-{slug(spec.get('title', 'song'))}"
+        wd = config.OUT / job_id
+        wd.mkdir(parents=True, exist_ok=True)
+        sc, voice = songreel.build(spec, wd)
+        print("\nRendering…")
+        video, credit = render.render(sc, voice, "", wd, seed=job_id, label=sc["label"], mood="fun")
+        caption = f"{sc['caption'].strip()}\n\n{' '.join(sc['hashtags'])}"
+        (wd / "caption.txt").write_text(caption + "\n")
+        (wd / "meta.json").write_text(json.dumps({"job_id": job_id, "mode": "song", "spec": spec, "script": sc},
+                                                 indent=2, ensure_ascii=False, default=str))
+        for p in wd.iterdir():
+            if p.name.startswith("seg_") or p.name in {"video.mp4", "segs.txt", "sfx.wav", "silence.wav"}:
+                p.unlink()
+        print(f"\n✅ {video}  (built in {time.time() - t0:.0f}s)")
+        return
+
+    if args.rerender:
+        wd = config.OUT / args.rerender
+        meta = json.loads((wd / "meta.json").read_text())
+        config.LANG = args.lang or meta.get("lang", config.LANG)
+        job_id = args.rerender
+    else:
+        if args.lang:
+            config.LANG = args.lang
+        if args.story or args.story_file:
+            from src import storyreel
+            if args.story_file:
+                story = json.loads(args.story_file.read_text())
+            else:
+                story = write_story()
+            sc = script.validate(storyreel.build(story))
+            sc["provider"] = story.get("_provider", "file")
+            meta = {"mode": "topic", "story": {"title": sc["topic"], "url": "", "source": "", "image": ""},
+                    "label": args.label or sc["label"], "mood": "history", "story_spec": story}
+        elif args.script or args.topic:
+            if args.script:
+                sc = json.loads(args.script.read_text())
+                if "song" not in sc:
+                    sc = script.validate(sc)
+                sc.setdefault("hashtags", [])
+                sc["provider"] = "file"
+                topic = sc.get("topic") or sc["title"]
+            else:
+                print(f"Writing explainer: {args.topic}")
+                sc = script.write_topic_script(args.topic)
+                topic = args.topic
+            meta = {"mode": "topic", "story": {"title": topic, "url": "", "source": "", "image": ""},
+                    "label": args.label or sc.get("label") or config.env("TOPIC_LABEL", "SYSTEM DESIGN"),
+                    "mood": sc.get("mood", "topic")}
+        else:
+            story = news.pick_story(con, skip=args.skip)
+            if not story:
+                print("No fresh stories. Nothing to do.")
+                return
+            print(f"\nStory: {story.title}\n  {story.source} — {story.url}\n  also in: {story.also_in}")
+            print("\nWriting script…")
+            sc = script.write_script(story)
+            meta = {"mode": "news",
+                    "story": {"title": story.title, "url": story.url, "source": story.source,
+                              "also_in": story.also_in, "image": story.image},
+                    "label": args.label or config.BRAND_LABEL}
+        job_id = f"{stamp}-{config.LANG}-{slug(meta['story']['title'])}"
+        wd = config.OUT / job_id
+        wd.mkdir(parents=True, exist_ok=True)
+        meta |= {"job_id": job_id, "lang": config.LANG, "script": sc,
+                 "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        (wd / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
+
+    sc = meta["script"]
+    print(f"\nVoicing ({config.VOICES[config.LANG]})…")
+    if sc.get("song"):
+        from src import sing
+        voice = sing.make(sc, wd)
+    else:
+        voice = tts.synth_scenes(sc["scenes"], wd)
+    print("\nRendering…")
+    video, credit = render.render(sc, voice, meta["story"]["source"], wd, seed=job_id,
+                                  label=args.label or meta["label"], article_img=meta["story"].get("image", ""),
+                                  mood=meta.get("mood") or ("topic" if meta["mode"] == "topic" else "news"))
+
+    caption = f"{sc['caption'].strip()}\n\n{' '.join(sc['hashtags'])}"
+    if credit:
+        caption += f"\n\n{credit}"
+    (wd / "caption.txt").write_text(caption + "\n")
+    meta["duration"] = round(sum(v["dur"] for v in voice), 2)
+    meta["video"] = str(video.relative_to(config.ROOT))
+    (wd / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
+
+    for p in wd.iterdir():  # tidy intermediates (keep image_N.jpg for re-renders)
+        if p.name.startswith(("seg_", "scene_")) or p.name in {"video.mp4", "segs.txt", "sfx.wav"}:
+            p.unlink()
+
+    if meta["mode"] == "news" and not args.dry and not args.rerender:
+        con.execute(
+            "INSERT OR REPLACE INTO jobs (job_id, created_at, title, url, title_key, source, status, video) "
+            "VALUES (?, datetime('now'), ?, ?, ?, ?, 'rendered', ?)",
+            (job_id, meta["story"]["title"], meta["story"]["url"], news.title_key(meta["story"]["title"]),
+             meta["story"]["source"], meta["video"]),
+        )
+        con.commit()
+
+    if meta.get("story_spec") and not args.rerender:
+        done = json.loads(STORIES.read_text()) if STORIES.exists() else []
+        done.append({"topic": meta["story"]["title"], "job_id": job_id,
+                     "date": datetime.now(timezone.utc).date().isoformat()})
+        config.DATA.mkdir(exist_ok=True)
+        STORIES.write_text(json.dumps(done, indent=2, ensure_ascii=False))
+        (config.OUT / "latest.txt").write_text(job_id + "\n")
+    print(f"\n✅ {video}  ({meta['duration']}s, built in {time.time() - t0:.0f}s)")
+    print(f"Title: {sc['title']}\n\n{caption}")
+
+
+if __name__ == "__main__":
+    main()
