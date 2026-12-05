@@ -49,6 +49,8 @@ def build(story: dict) -> dict:
     for i, sc in enumerate(story["scenes"]):
         spk = sc.get("speaker", "narrator")
         show = [c for c in sc.get("show", []) if c in chars]
+        if spk not in chars and not show and sc.get("photo") not in photos:
+            show = list(chars)[:3]  # never leave a scene empty: bring the cast back
         items = []
         if spk in chars:  # dialogue layout: speaker big with a bubble, others small
             others = [c for c in show if c != spk]
