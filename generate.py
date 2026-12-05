@@ -61,6 +61,7 @@ def main() -> None:
     ap.add_argument("--song-spec", type=Path, help="music-video reel from a finished song + choreography spec")
     ap.add_argument("--story", action="store_true", help="history story reel; Gemini/Groq picks a new topic")
     ap.add_argument("--story-file", type=Path, help="history story reel from a story spec JSON")
+    ap.add_argument("--bubble-style", choices=["side", "top"], help="dialogue bubbles beside or above the speaker")
     args = ap.parse_args()
     t0 = time.time()
     con = news.db()
@@ -102,7 +103,7 @@ def main() -> None:
                 story = write_story()
             done = json.loads(STORIES.read_text()) if STORIES.exists() else []
             recent = {t for d in done[-3:] for t in d.get("music", [])}   # don't reuse the last 3 videos' music
-            sc = script.validate(storyreel.build(story, recent))
+            sc = script.validate(storyreel.build(story, recent, args.bubble_style))
             sc["provider"] = story.get("_provider", "file")
             meta = {"mode": "topic", "story": {"title": sc["topic"], "url": "", "source": "", "image": ""},
                     "label": args.label or sc["label"], "mood": "history", "story_spec": story}

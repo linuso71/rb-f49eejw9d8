@@ -80,12 +80,13 @@ STICKER_STYLE = ("flat 2D vector cartoon character, simple clean shapes, bold ou
 ROW = {1: [50], 2: [27, 73], 3: [18, 50, 82], 4: [14, 38, 62, 86]}
 
 
-def build(story: dict, avoid_tracks: set | None = None) -> dict:
+def build(story: dict, avoid_tracks: set | None = None, bubble_style: str | None = None) -> dict:
     """avoid_tracks: music used in the last few videos, so consecutive stories don't sound the same."""
     chars = {c["id"]: c for c in story.get("characters", [])
              if c.get("id", "").lower() != "narrator" and c.get("name", "").lower() != "narrator"}
     color = {cid: TAG_COLORS[k % len(TAG_COLORS)] for k, cid in enumerate(chars)}
     photos = {p["id"]: p for p in story.get("photos", [])}
+    bubble_style = bubble_style or story.get("bubble_style") or config.env("BUBBLE_STYLE", "side")
     scenes, cues, last_music = [], [], None
     topic = story.get("topic", story.get("title", ""))
     for i, sc in enumerate(story["scenes"]):
@@ -94,16 +95,30 @@ def build(story: dict, avoid_tracks: set | None = None) -> dict:
         if spk not in chars and sc.get("photo") not in photos and not show:
             show = list(chars)[:3]  # never leave a scene empty: bring the cast back
         items = []
-        if spk in chars:  # dialogue layout: speaker big with a bubble, others small
+        if spk in chars and bubble_style == "top":  # dialogue layout: speaker centred, bubble above the head
             others = [c for c in show if c != spk]
             items.append({"id": spk, "type": "sticker", "sticker": spk, "x": 50 if not others else 64,
                           "y": 72, "w": 30, "on": 0.0, "motion": "float", "talk": True,
                           "name": chars[spk]["name"], "tag_color": color[spk]})
-            for k, o in enumerate(others[:2]):
+            for o in others[:2]:
                 items.append({"id": o, "type": "sticker", "sticker": o, "x": 20, "y": 74, "w": 22,
                               "on": 0.0, "motion": "float", "name": chars[o]["name"], "tag_color": color[o]})
             items.append({"type": "bubble", "text": sc.get("sub", ""), "speaker": chars[spk]["name"],
                           "x": 50, "y": 13, "target": spk, "on": 0.2, "tag_color": color[spk]})
+        elif spk in chars:  # dialogue layout (comic style): speaker on one side, bubble beside the head
+            others = [c for c in show if c != spk]
+            left = list(chars).index(spk) % 2 == 0          # each character keeps "their" side
+            sx, bx = (30, 69) if left else (70, 31)
+            items.append({"id": spk, "type": "sticker", "sticker": spk, "x": sx, "y": 66, "w": 34,
+                          "on": 0.0, "motion": "float", "talk": True,
+                          "name": chars[spk]["name"], "tag_color": color[spk]})
+            for o in others[:1]:  # a listener, smaller, under the bubble
+                items.append({"id": o, "type": "sticker", "sticker": o, "x": bx + (8 if left else -8), "y": 78,
+                              "w": 20, "on": 0.0, "motion": "float", "name": chars[o]["name"],
+                              "tag_color": color[o], "flip": not left})
+            items.append({"type": "bubble", "text": sc.get("sub", ""), "speaker": chars[spk]["name"],
+                          "x": bx, "y": 34, "target": spk, "on": 0.2, "tag_color": color[spk],
+                          "side": True, "maxw": 390})
         else:  # narration layout: polaroid on top, characters along the bottom
             ph = sc.get("photo")
             if ph not in photos and not show:  # unknown photo id from the LLM: show the cast, never an empty page

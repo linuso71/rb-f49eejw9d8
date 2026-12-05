@@ -397,6 +397,8 @@ def render_layer(items: list[dict], t: float, accent) -> tuple[Image.Image | Non
             draw_burst(d, it, cx, cy, t, c)
         elif it["type"] == "bubble":
             if s > 0.05:
+                t_it = by_id.get(it.get("target"))
+                it["_anchor"] = px(t_it.get("x", 50), t_it.get("y", 50)) if t_it else None
                 draw_bubble(d, it, cx, cy, s, positions)
         elif it["type"] == "photo":
             if s > 0.05:
@@ -455,6 +457,7 @@ def sticker_motion(it: dict, pos, t: float):
 
 
 _sticker_cache: dict = {}
+_TOPS: dict = {}   # sticker id -> (x, y of the head top) as drawn in the current frame
 
 
 def draw_sticker(canvas: Image.Image, it: dict, cx, cy, s: float):
@@ -487,6 +490,7 @@ def draw_sticker(canvas: Image.Image, it: dict, cx, cy, s: float):
     cy = max(cy, im.height / 2)
     cx = min(max(cx, im.width / 2), canvas.width - im.width / 2)
     canvas.alpha_composite(im, (int(cx - im.width / 2), int(cy - im.height / 2)))
+    _TOPS[it.get("id", "")] = (cx, cy - im.height / 2 + 24 * S)  # top of the figure (inside the sticker outline)
     if it.get("name") and s > 0.6:  # name tag pill under the character
         d = ImageDraw.Draw(canvas)
         f = font(int(38 * S))
@@ -505,7 +509,7 @@ def draw_bubble(d, it, cx, cy, s, positions):
     text = str(it.get("text", ""))
     size = int(44 * S * s)
     f = font(size)
-    maxw = 520 * S * s
+    maxw = it.get("maxw", 520) * S * s
     words, lines, cur = text.split(), [], ""
     for w in words:
         trial = (cur + " " + w).strip()
@@ -522,19 +526,28 @@ def draw_bubble(d, it, cx, cy, s, positions):
     cx = min(max(cx, w / 2 + 8 * S), AW * S - w / 2 - 8 * S)          # keep the bubble inside the frame
     cy = min(max(cy, h / 2 + 30 * S), AH * S - h / 2 - 8 * S)
     x0, y0 = cx - w / 2, cy - h / 2
-    tgt = positions.get(it.get("target"))
-    if tgt:  # tail towards the speaker
-        tx, ty = tgt
-        bx = min(max(tx, x0 + 50 * S), x0 + w - 50 * S)
-        by = y0 + h if ty > cy else y0
-        tip = (lerp(bx, tx, 0.45), lerp(by, ty, 0.45))
-        d.polygon([(bx - 28 * S * s, by), (bx + 28 * S * s, by), tip], fill=(255, 255, 255), outline=(20, 20, 20))
-        d.line([(bx - 28 * S * s, by), tip, (bx + 28 * S * s, by)], fill=(20, 20, 20), width=int(5 * S * s))
+    # FIXED tail: worked out from where the speaker is placed in the layout (not where it sways each frame),
+    # so it never wobbles or flips sides
+    anchor = it.get("_anchor")            # (x, y) of the speaker's layout position, set in render_layer
+    tail = None
+    if anchor:
+        ax, ay = anchor
+        if it.get("side"):                # bubble beside the speaker: tail on the edge facing them
+            to_left = ax < cx
+            ex = x0 if to_left else x0 + w
+            ey = y0 + h * 0.62
+            reach = 58 * S * s
+            tail = [(ex, ey - 20 * S * s), (ex, ey + 20 * S * s), (ex - reach if to_left else ex + reach, ey + 30 * S * s)]
+        else:                             # bubble above the speaker: short tail down, leaning towards them
+            bx = min(max(ax, x0 + 60 * S), x0 + w - 60 * S)
+            by = y0 + h
+            tail = [(bx - 24 * S * s, by), (bx + 24 * S * s, by), (bx + (ax - bx) * 0.15, by + 52 * S * s)]
+        d.polygon(tail, fill=(255, 255, 255), outline=(20, 20, 20))
+        d.line([tail[0], tail[2], tail[1]], fill=(20, 20, 20), width=int(5 * S * s))
     d.rounded_rectangle([x0, y0, x0 + w, y0 + h], radius=int(36 * S * s), fill=(255, 255, 255),
                         outline=(20, 20, 20), width=int(5 * S * s))
-    if tgt:  # hide the tail's base line inside the bubble
-        by_in = y0 + h - 3 * S if tgt[1] > cy else y0 + 3 * S
-        d.line([(bx - 24 * S * s, by_in), (bx + 24 * S * s, by_in)], fill=(255, 255, 255), width=int(8 * S * s))
+    if tail:  # hide the tail's base line inside the bubble
+        d.line([tail[0], tail[1]], fill=(255, 255, 255), width=int(9 * S * s))
     for k, line in enumerate(lines):
         d.text((cx, y0 + 22 * S * s + lh * (k + 0.5)), line, font=f, fill=(20, 20, 20), anchor="mm")
     if it.get("speaker"):
