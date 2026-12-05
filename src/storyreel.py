@@ -91,21 +91,23 @@ def build(story: dict, avoid_tracks: set | None = None) -> dict:
     for i, sc in enumerate(story["scenes"]):
         spk = sc.get("speaker", "narrator")
         show = [c for c in sc.get("show", []) if c in chars]
-        if spk not in chars and not show and sc.get("photo") not in photos:
+        if spk not in chars and sc.get("photo") not in photos and not show:
             show = list(chars)[:3]  # never leave a scene empty: bring the cast back
         items = []
         if spk in chars:  # dialogue layout: speaker big with a bubble, others small
             others = [c for c in show if c != spk]
             items.append({"id": spk, "type": "sticker", "sticker": spk, "x": 50 if not others else 64,
-                          "y": 70, "w": 40, "on": 0.0, "motion": "float", "talk": True,
+                          "y": 72, "w": 30, "on": 0.0, "motion": "float", "talk": True,
                           "name": chars[spk]["name"], "tag_color": color[spk]})
             for k, o in enumerate(others[:2]):
-                items.append({"id": o, "type": "sticker", "sticker": o, "x": 20, "y": 72, "w": 28,
+                items.append({"id": o, "type": "sticker", "sticker": o, "x": 20, "y": 74, "w": 22,
                               "on": 0.0, "motion": "float", "name": chars[o]["name"], "tag_color": color[o]})
             items.append({"type": "bubble", "text": sc.get("sub", ""), "speaker": chars[spk]["name"],
                           "x": 50, "y": 13, "target": spk, "on": 0.2, "tag_color": color[spk]})
         else:  # narration layout: polaroid on top, characters along the bottom
             ph = sc.get("photo")
+            if ph not in photos and not show:  # unknown photo id from the LLM: show the cast, never an empty page
+                show = list(chars)[:3]
             if ph in photos:
                 full = not show
                 items.append({"type": "photo", "image": ph, "x": 50 if full else 46, "y": 44 if full else 32,
@@ -171,7 +173,9 @@ STRUCTURE (10–13 scenes, 170–220 spoken words total):
 7. Final scene: one proud line, then "ऐसी ही गुमनाम कहानियों के लिए फॉलो करो, अगली कहानी कमेंट में बताओ!"
 
 Each scene has exactly one speaker. "say" = Hindi in Devanagari (write numbers/years in Hindi words, e.g.
-"सत्रह सौ बानवे"; English names in Devanagari). "sub" = the same line in Roman Hinglish for subtitles (years as digits).
+"सत्रह सौ बानवे"; English names in Devanagari). "sub" = the SAME words as "say", just written in Roman letters (years as digits) — a transliteration,
+NOT a translation: write "Purtgaali", "Angrez", "Arab Sagar", never "Portuguese", "British", "Arabian Sea",
+so the subtitles match exactly what the viewer hears.
 2–4 characters. voice: one of female, female_young, male, male_young, male_old, male_deep, foreigner, kid.
 "look": English description for a flat cartoon (clothes, era, age) — no real photos, no text.
 Photos: 5–8 English prompts for vintage storybook illustrations of places/objects/scenes (no gore, no text);

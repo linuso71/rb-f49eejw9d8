@@ -463,7 +463,12 @@ def draw_sticker(canvas: Image.Image, it: dict, cx, cy, s: float):
         return
     if isinstance(img, list):  # pose set: change pose on every beat when dancing
         img = img[(it.get("_pose", 0)) % len(img)]
-    w = int(AW * S * it.get("w", 40) / 100 * s * it.get("_sc", 1.0))
+    target = AW * S * it.get("w", 40) / 100 * s * it.get("_sc", 1.0)
+    w = int(target)
+    if isinstance(STICKERS.get(it.get("sticker", "")), list):
+        # pose sets share one canvas as wide as the widest pose (arms out), so size them by HEIGHT:
+        # "w" means the figure stands about 1.7x that tall, whatever pose it is in
+        w = int(min(target * 2.1 * img.width / max(1, img.height), target * 2.2))
     if w < 4:
         return
     key = (id(img), w, bool(it.get("flip")))
@@ -476,6 +481,11 @@ def draw_sticker(canvas: Image.Image, it: dict, cx, cy, s: float):
     rot = it.get("_rot", 0.0)
     if abs(rot) > 0.3:
         im = im.rotate(rot, resample=Image.BILINEAR, expand=True)
+    # never let the figure (plus its name tag) run off the frame
+    tag_h = 64 * S if it.get("name") else 0
+    cy = min(cy, canvas.height - im.height / 2 - tag_h - 4 * S)
+    cy = max(cy, im.height / 2)
+    cx = min(max(cx, im.width / 2), canvas.width - im.width / 2)
     canvas.alpha_composite(im, (int(cx - im.width / 2), int(cy - im.height / 2)))
     if it.get("name") and s > 0.6:  # name tag pill under the character
         d = ImageDraw.Draw(canvas)
@@ -509,6 +519,8 @@ def draw_bubble(d, it, cx, cy, s, positions):
     lh = size * 1.25
     tw = max(f.getlength(l) for l in lines) if lines else 0
     w, h = tw + 64 * S * s, lh * len(lines) + 44 * S * s
+    cx = min(max(cx, w / 2 + 8 * S), AW * S - w / 2 - 8 * S)          # keep the bubble inside the frame
+    cy = min(max(cy, h / 2 + 30 * S), AH * S - h / 2 - 8 * S)
     x0, y0 = cx - w / 2, cy - h / 2
     tgt = positions.get(it.get("target"))
     if tgt:  # tail towards the speaker

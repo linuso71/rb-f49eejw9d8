@@ -462,6 +462,36 @@ POSE_ACTIONS = {
 }
 
 
+def _figure_boxes(img: Image.Image, n: int) -> list[tuple[int, int, int, int]]:
+    """Find the n separate figures on a character sheet (instead of cutting fixed quadrants, which beheads any
+    pose whose head crosses the middle line). Falls back to quadrants if the figures can't be separated."""
+    w, h = img.size
+    sw, sh = 256, max(1, round(h * 256 / w))
+    a = np.asarray(img.convert("RGB").resize((sw, sh), Image.BILINEAR)).astype(np.int16)
+    fg = np.abs(a - a[[0, 0, -1, -1], [0, -1, 0, -1]].mean(0)).max(-1) > 28   # differs from the paper colour
+    m = Image.fromarray((fg * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))  # join a figure's parts
+    lab = np.array(m)
+    comps = []
+    val = 1
+    for y in range(sh):
+        for x in range(sw):
+            if lab[y, x] == 255 and val < 250:
+                im = Image.fromarray(lab).copy()  # fromarray images are read-only views
+                ImageDraw.floodfill(im, (x, y), val)
+                lab = np.array(im)
+                ys, xs = np.nonzero(lab == val)
+                comps.append((len(ys), xs.min(), ys.min(), xs.max(), ys.max()))
+                val += 1
+    comps = sorted(comps, reverse=True)[:n]
+    if len(comps) < n or comps[-1][0] < 0.03 * sw * sh:
+        return [(qx * w // 2, qy * h // 2, (qx + 1) * w // 2, (qy + 1) * h // 2) for qy in range(2) for qx in range(2)]
+    comps.sort(key=lambda c: (round(c[2] / (sh / 2)), c[1]))  # reading order: top row first, left to right
+    k = w / sw
+    pad = 10
+    return [(max(0, int(x0 * k) - pad), max(0, int(y0 * k) - pad), min(w, int((x1 + 1) * k) + pad),
+             min(h, int((y1 + 1) * k) + pad)) for _, x0, y0, x1, y1 in comps]
+
+
 def pose_sheet(desc: str, seed: int, style: str | None = None, action: str = "dance") -> list[Image.Image] | None:
     """One image with the same character in 4 poses (2x2) -> 4 cut-out stickers of equal canvas size,
     bottom-aligned so swapping poses looks like movement, not jumping. Pose 0 is the idle/first pose."""
@@ -472,12 +502,14 @@ def pose_sheet(desc: str, seed: int, style: str | None = None, action: str = "da
     img = ai_image(prompt, seed, size=(1024, 1024), suffix="full body, consistent character design")
     if img is None:
         return None
-    w, h = img.size
-    poses = []
-    for qy in range(2):
-        for qx in range(2):
-            q = img.crop((qx * w // 2, qy * h // 2, (qx + 1) * w // 2, (qy + 1) * h // 2))
-            poses.append(cutout(q))
+    poses = [cutout(img.crop(b)) for b in _figure_boxes(img, 4)]
+    # drop bad drawings: a pose much shorter than the tallest (e.g. a headless armour stand) or much wider than a
+    # standing person (two figures merged). Keep at least one.
+    tallest = max(p.height for p in poses)
+    good = [p for p in poses if p.height >= 0.8 * tallest and p.width <= 0.9 * p.height]
+    if good and len(good) < len(poses):
+        print(f"    (dropped {len(poses) - len(good)} bad pose(s) from the character sheet)")
+    poses = good or poses
     H_ = max(p.height for p in poses)
     W_ = max(p.width for p in poses)
     out = []

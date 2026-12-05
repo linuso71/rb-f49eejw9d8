@@ -1,0 +1,224 @@
+{
+  "topic": "Rani Abbakka Chowta's Naval Defeat of the Portuguese",
+  "title": "पुर्तगालियों को समुद्र में डुबोने वाली रानी! ⚔️🌊",
+  "hook_text": "पुर्तगालियों को किसने हराया?",
+  "label": "GUMNAAM BHARAT",
+  "characters": [
+    {
+      "id": "narrator",
+      "name": "Narrator",
+      "look": "Young Indian storyteller in a casual jacket against a warm studio background.",
+      "voice": "male_deep"
+    },
+    {
+      "id": "rani_abbakka",
+      "name": "Rani Abbakka",
+      "look": "Fierce sixteenth century Indian queen in red warrior saree, golden ornaments, carrying a curved sword.",
+      "voice": "female"
+    },
+    {
+      "id": "portuguese_commander",
+      "name": "Portuguese Commander",
+      "look": "Sixteenth century Portuguese naval officer in iron breastplate and morion helmet, holding a rapier.",
+      "voice": "foreigner"
+    }
+  ],
+  "photos": [
+    {
+      "id": "p1_arabian_sea",
+      "prompt": "Sixteenth century wooden warships sailing aggressively on stormy Arabian sea waters near the Indian coastline, dramatic clouds, vintage storybook painting style.",
+      "label": "ULLAL COAST 1567"
+    },
+    {
+      "id": "p2_abbakka_court",
+      "prompt": "A courageous coastal Indian queen addressing her council of Hindu and Muslim warriors in a wooden palace durbar, vintage storybook style.",
+      "label": "PALACE OF ULLAL"
+    },
+    {
+      "id": "p3_night_battle",
+      "prompt": "Night battle on the beach with flaming arrows and fireballs hitting European wooden galleons, fiery reflections on sea waves, vintage storybook style.",
+      "label": "MIDNIGHT COUNTERATTACK"
+    },
+    {
+      "id": "p4_portuguese_retreat",
+      "prompt": "Defeated sixteenth century Portuguese soldiers retreating into small rowboats as coastal warriors advance on the beach, vintage storybook style.",
+      "label": "PORTUGUESE FLEE"
+    },
+    {
+      "id": "p5_coast_guard_ship",
+      "prompt": "Modern white Indian Coast Guard patrol vessel cutting through blue ocean waters under bright sunshine, vintage storybook style.",
+      "label": "ICGS RANI ABBAKKA"
+    }
+  ],
+  "scenes": [
+    {
+      "speaker": "narrator",
+      "say": "क्या आप जानते हैं कि अंग्रेजों से तीन सौ साल पहले पुर्तगालियों को किसने धूल चटाई थी?",
+      "sub": "Kya aap jaante hain ki Angrezon se 300 saal pehle Purtgaali ko kisne dhul chatai thi?",
+      "photo": null,
+      "banner": null,
+      "show": [
+        "narrator"
+      ],
+      "dark": false,
+      "music": "mystery",
+      "emotion": "suspense"
+    },
+    {
+      "speaker": "narrator",
+      "say": "साल पंद्रह सौ सड़सठ, कर्नाटक का तटीय शहर उल्लाल। यहाँ राज था रानी अब्बक्का चौटा का।",
+      "sub": "Saal 1567, Karnataka ka tatiya shahar Ullal. Yahan raaj tha Rani Abbakka Chowta ka.",
+      "photo": "p1_arabian_sea",
+      "banner": "ULLAL, 1567",
+      "show": [
+        "rani_abbakka"
+      ],
+      "dark": false,
+      "music": "mystery",
+      "emotion": "calm"
+    },
+    {
+      "speaker": "narrator",
+      "say": "पुर्तगाली पूरे अरब सागर पर कब्जा चाहते थे और उन्होंने रानी से भारी टैक्स माँगा।",
+      "sub": "Purtgaali pure Arab Sagar par kabza chahte the aur unhone Rani se bhari tax maanga.",
+      "photo": "p2_abbakka_court",
+      "banner": "ARABIAN SEA TRADE",
+      "show": [
+        "portuguese_commander"
+      ],
+      "dark": false,
+      "music": "tension",
+      "emotion": "suspense"
+    },
+    {
+      "speaker": "portuguese_commander",
+      "say": "अगर व्यापार करना है, तो हमें टैक्स देना ही होगा!",
+      "sub": "Agar vyapar karna hai, toh humein tax dena hi hoga!",
+      "photo": null,
+      "banner": null,
+      "show": [
+        "portuguese_commander"
+      ],
+      "dark": false,
+      "music": "tension",
+      "emotion": "angry"
+    },
+    {
+      "speaker": "rani_abbakka",
+      "say": "यह मेरा समुद्र है, विदेशी लुटेरों को एक फूटी कौड़ी भी नहीं मिलेगी!",
+      "sub": "Yeh mera samudra hai, videshi luteron ko ek phooti kaudi bhi nahi milegi!",
+      "photo": "p2_abbakka_court",
+      "banner": null,
+      "show": [
+        "rani_abbakka"
+      ],
+      "dark": false,
+      "music": "tension",
+      "emotion": "proud"
+    },
+    {
+      "speaker": "narrator",
+      "say": "गुस्साए पुर्तगालियों ने भारी तोपों और जहाजों के साथ उल्लाल पर अचानक हमला बोल दिया।",
+      "sub": "Gussaaye Purtgaali ne bhari topon aur jahazon ke saath Ullal par achanak hamla bol diya.",
+      "photo": "p1_arabian_sea",
+      "banner": "NAVAL INVASION",
+      "show": [
+        "portuguese_commander"
+      ],
+      "dark": true,
+      "music": "tension",
+      "emotion": "fear"
+    },
+    {
+      "speaker": "narrator",
+      "say": "रानी पीछे नहीं हटीं। उन्होंने हिंदू और मुस्लिम मछुआरों की एक जांबाज सेना तैयार की।",
+      "sub": "Rani peeche nahi hateen. Unhone Hindu aur Muslim machhuaron ki ek jaanbaaz sena taiyar ki.",
+      "photo": "p3_night_battle",
+      "banner": "MIDNIGHT ATTACK",
+      "show": [
+        "rani_abbakka"
+      ],
+      "dark": true,
+      "music": "adventure",
+      "emotion": "excited"
+    },
+    {
+      "speaker": "rani_abbakka",
+      "say": "हर नाव पर आग के तीर चलाओ, दुश्मन का एक भी जहाज वापस नहीं जाना चाहिए!",
+      "sub": "Har naav par aag ke teer chalao, dushman ka ek bhi jahaz wapas nahi jaana chahiye!",
+      "photo": "p3_night_battle",
+      "banner": null,
+      "show": [
+        "rani_abbakka"
+      ],
+      "dark": true,
+      "music": "adventure",
+      "emotion": "proud"
+    },
+    {
+      "speaker": "narrator",
+      "say": "अँधेरी रात में रानी के सैनिकों ने पुर्तगाली बेड़े पर जलते तीरों से हमला कर दिया।",
+      "sub": "Andheri raat mein Rani ke sainikon ne Purtgaali bede par jalte teeron se hamla kar diya.",
+      "photo": "p3_night_battle",
+      "banner": null,
+      "show": [
+        "rani_abbakka"
+      ],
+      "dark": true,
+      "music": "adventure",
+      "emotion": "excited"
+    },
+    {
+      "speaker": "narrator",
+      "say": "पुर्तगाली जनरल मारा गया और यूरोपीय सेना जान बचाकर समुद्र में भाग खड़ी हुई।",
+      "sub": "Purtgaali General maara gaya aur Europeeya sena jaan bachakar samudra mein bhaag khadi hui.",
+      "photo": "p4_portuguese_retreat",
+      "banner": "PORTUGUESE ROUTED",
+      "show": [
+        "portuguese_commander"
+      ],
+      "dark": false,
+      "music": "proud",
+      "emotion": "proud"
+    },
+    {
+      "speaker": "narrator",
+      "say": "इतिहासकार उन्हें पहली महिला स्वतंत्रता सेनानी मानते हैं, और भारतीय कोस्ट गार्ड ने अपने युद्धपोत का नाम उनके नाम पर रखा है।",
+      "sub": "Itihaskar unhein pehli mahila swatantrata senani maante hain, aur Indian Coast Guard ne apne yuddhpot ka naam unke naam par rakha hai.",
+      "photo": "p5_coast_guard_ship",
+      "banner": "ICGS RANI ABBAKKA",
+      "show": [
+        "narrator"
+      ],
+      "dark": false,
+      "music": "proud",
+      "emotion": "proud"
+    },
+    {
+      "speaker": "narrator",
+      "say": "यह है भारत की जांबाज वीरांगना रानी अब्बक्का का अदम्य साहस! ऐसी ही गुमनाम कहानियों के लिए फॉलो करो, अगली कहानी कमेंट में बताओ!",
+      "sub": "Yeh hai Bharat ki jaanbaaz veerangana Rani Abbakka ka adamya saahas! Aisi hi gumnaam kahaniyon ke liye follow karo, agli kahani comment mein batao!",
+      "photo": null,
+      "banner": null,
+      "show": [
+        "narrator"
+      ],
+      "dark": false,
+      "music": "proud",
+      "emotion": "proud"
+    }
+  ],
+  "caption": "अंग्रेजों से सदियों पहले पुर्तगाली नौसेना को पानी पिलाने वाली रानी अब्बक्का चौटा की अनसुनी दास्तान! ⚔️🌊 क्या आपने पहले कभी इनके बारे में सुना था?",
+  "hashtags": [
+    "#raniabbakka",
+    "#indianhistory",
+    "#gumnaambharat",
+    "#untoldhistory",
+    "#karnatakahistory",
+    "#indianheroes",
+    "#womenwarriors",
+    "#proudindian",
+    "#bharatkeveer"
+  ],
+  "_provider": "gemini"
+}
