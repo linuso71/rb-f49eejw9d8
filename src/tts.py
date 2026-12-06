@@ -75,6 +75,9 @@ def _trim(src: Path, dst: Path) -> None:
                     "-ac", "1", "-ar", "24000", str(dst)], check=True)
 
 
+USED: set = set()   # voice cache files used by this render (for the job's re-render bundle)
+
+
 def parler_batch(jobs: list[dict], workdir: Path) -> bool:
     """Voice lines with Indic Parler-TTS via tools/parler_worker.py in its own venv. Returns success."""
     if not jobs:
@@ -147,6 +150,7 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
                 jobs.append({"text": sc["say"], "description": sc["parler"], "out": str(raw[i])})
     if jobs and not parler_batch(jobs, workdir):
         raw = {}
+    USED.update(p for p in raw.values() if Path(p).exists())
     out = []
     for i, sc in enumerate(scenes):
         words = None

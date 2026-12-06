@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "17 0 * * *"   # 05:47 IST (off-peak minute: GitHub drops fewer runs than on :00/:30)
   workflow_dispatch:
+    inputs:
+      rerender:
+        description: "Re-render a previous video: its Drive folder name under reels-bot/ (leave empty for a new story)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -42,7 +47,17 @@ jobs:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HANDLE: ${{ vars.HANDLE }}
-        run: uv run python -W ignore generate.py --story --lang hi
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+          RERENDER: ${{ github.event.inputs.rerender }}
+        run: |
+          if [ -n "$RERENDER" ]; then
+            curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+            mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+            rclone copy "gdrive:reels-bot/$RERENDER/bundle" out/_resume/bundle
+            uv run python -W ignore generate.py --from-job out/_resume --lang hi
+          else
+            uv run python -W ignore generate.py --story --lang hi
+          fi
       - name: Upload to Google Drive
         env:
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
@@ -61,6 +76,7 @@ jobs:
           rclone copyto "out/$JOB/cover.jpg"   "gdrive:reels-bot/$DIR/cover.jpg"
           rclone copyto "out/$JOB/caption.txt" "gdrive:reels-bot/$DIR/caption.txt"
           [ -f "out/$JOB/VOICE_REPORT.txt" ] && rclone copyto "out/$JOB/VOICE_REPORT.txt" "gdrive:reels-bot/$DIR/VOICE_REPORT.txt"
+          [ -d "out/$JOB/bundle" ] && rclone copy "out/$JOB/bundle" "gdrive:reels-bot/$DIR/bundle"
           echo "Uploaded to Drive: reels-bot/$DIR/ (voices: $STATUS)"
       - name: Remember the topic (no repeats)
         run: |

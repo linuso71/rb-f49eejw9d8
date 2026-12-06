@@ -94,6 +94,9 @@ def _strip_mark(im: Image.Image) -> Image.Image:
     return im.crop((0, 0, im.width, int(im.height * 0.95)))
 
 
+USED: set = set()   # cache files used by this render (for the job's re-render bundle)
+
+
 def cloudflare_image(prompt: str, seed: int) -> Image.Image | None:
     """Cloudflare Workers AI (FLUX.1 schnell): ~3 s, free daily allowance. Returns a 1024x1024 image."""
     if not (config.CF_ACCOUNT_ID and config.CF_API_TOKEN):
@@ -129,13 +132,16 @@ def ai_image(prompt: str, seed: int, size: tuple[int, int] = (1080, 1920),
     cache = config.OUT / "_cache" / "ai" / (hashlib.sha1(key.encode()).hexdigest()[:16] + ".jpg")
     cache_cf = cache.with_name(cache.stem + "-cf.jpg")  # Cloudflare images carry no watermark
     if cache_cf.exists():
+        USED.add(cache_cf)
         return Image.open(cache_cf).convert("RGB")
     if cache.exists():
+        USED.add(cache)
         return _strip_mark(Image.open(cache).convert("RGB"))
     im = cloudflare_image(full, seed)
     if im is not None:
         cache.parent.mkdir(parents=True, exist_ok=True)
         im.save(cache_cf, quality=92)
+        USED.add(cache_cf)
         return im
     url = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(full)
     params = {"width": size[0], "height": size[1], "seed": seed, "nologo": "true", "model": "flux"}
@@ -159,6 +165,7 @@ def ai_image(prompt: str, seed: int, size: tuple[int, int] = (1080, 1920),
             if (im := _load(r.content)):
                 cache.parent.mkdir(parents=True, exist_ok=True)
                 im.save(cache, quality=92)
+                USED.add(cache)
                 return _strip_mark(im)
         except Exception as e:
             print(f"  ! ai image attempt {attempt + 1}: {str(e)[:120]}")

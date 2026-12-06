@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -61,6 +62,8 @@ def main() -> None:
     ap.add_argument("--story", action="store_true", help="history story reel; Gemini/Groq picks a new topic")
     ap.add_argument("--story-file", type=Path, help="history story reel from a story spec JSON")
     ap.add_argument("--bubble-style", choices=["side", "top"], help="dialogue bubbles beside or above the speaker")
+    ap.add_argument("--from-job", type=Path, help="re-render a story from a saved job folder (uses its bundle/: "
+                                                  "story + images + voices; only changed parts are regenerated)")
     args = ap.parse_args()
     t0 = time.time()
     con = news.db()
@@ -94,6 +97,16 @@ def main() -> None:
     else:
         if args.lang:
             config.LANG = args.lang
+        if args.from_job:  # restore the saved bundle into the caches, then render from its story outline
+            b = args.from_job / "bundle" if (args.from_job / "bundle").exists() else args.from_job
+            for sub in ("ai", "voice"):
+                for f in (b / "cache" / sub).glob("*"):
+                    dst = config.OUT / "_cache" / sub / f.name
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    if not dst.exists():
+                        shutil.copy2(f, dst)
+            args.story_file = b / "story.json"
+            print(f"Re-rendering from {b} (reusing saved images and voices)")
         if args.story or args.story_file:
             from src import storyreel
             if args.story_file:
@@ -178,14 +191,26 @@ def main() -> None:
         (wd / "VOICE_REPORT.txt").write_text(report)
         (config.OUT / "voice_status.txt").write_text("fallback\n" if fallback else "ok\n")
         print("\n" + report.split("\n\n")[0])
-    if meta.get("story_spec") and not args.rerender:
+    if meta.get("story_spec"):  # project bundle: everything needed to re-render this video later
+        from src import visuals
+        b = wd / "bundle"
+        (b / "cache" / "ai").mkdir(parents=True, exist_ok=True)
+        (b / "cache" / "voice").mkdir(parents=True, exist_ok=True)
+        (b / "story.json").write_text(json.dumps(meta["story_spec"], indent=2, ensure_ascii=False))
+        (b / "script.json").write_text(json.dumps(sc, indent=2, ensure_ascii=False, default=str))
+        for f in visuals.USED:
+            shutil.copy2(f, b / "cache" / "ai" / Path(f).name)
+        for f in tts.USED:
+            shutil.copy2(f, b / "cache" / "voice" / Path(f).name)
+        print(f"  bundle saved: {len(visuals.USED)} images, {len(tts.USED)} voice lines")
+        (config.OUT / "latest.txt").write_text(job_id + "\n")
+    if meta.get("story_spec") and not args.rerender and not args.from_job:
         done = json.loads(STORIES.read_text()) if STORIES.exists() else []
         done.append({"topic": meta["story"]["title"], "job_id": job_id,
                      "date": datetime.now(timezone.utc).date().isoformat(),
                      "music": [c["track"] for c in sc.get("soundtrack", [])]})
         config.DATA.mkdir(exist_ok=True)
         STORIES.write_text(json.dumps(done, indent=2, ensure_ascii=False))
-        (config.OUT / "latest.txt").write_text(job_id + "\n")
     print(f"\n✅ {video}  ({meta['duration']}s, built in {time.time() - t0:.0f}s)")
     print(f"Title: {sc['title']}\n\n{caption}")
 

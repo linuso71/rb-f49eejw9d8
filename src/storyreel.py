@@ -31,7 +31,8 @@ VOICES = {
                  "voice": "hi-IN-MadhurNeural", "pitch": "-10Hz", "rate": "-8%"},
     "male_deep": {"parler": "Rohit speaks loudly with a low pitch, sounding stern and threatening.",
                   "voice": "hi-IN-MadhurNeural", "pitch": "-16Hz", "rate": "-4%", "fx": "villain"},
-    "foreigner": {"gemini_voice": "Algenib", "gemini_style": "Say like a stern old British officer speaking Hindi",
+    # British / foreign characters: Parler Jatin with a slight British accent (strong accents garble the Hindi)
+    "foreigner": {"parler": "Jatin speaks with a slight British accent, in a firm, serious and clear voice at a moderate pace.",
                   "voice": "en-US-AndrewMultilingualNeural", "rate": "+6%"},
     # Indic Parler slips into English for child voices, so kids use edge-tts (pitched-up Swara)
     "kid": {"voice": "hi-IN-SwaraNeural", "pitch": "+35Hz", "rate": "+10%"},
@@ -44,8 +45,19 @@ EMOTION = {
 }
 
 
-def voice_for(kind: str, emotion: str | None) -> dict:
-    v = dict(VOICES.get(kind, VOICES["male"]))
+# a male narrator (Aman) frees Divya; male characters then move to Kabir/Karan so nobody sounds like the narrator
+MALE_NARRATOR = {
+    "narrator": {"parler": "Aman narrates a story in a deep, calm and slightly expressive voice at a moderate pace."},
+    "male_old": {"parler": "Kabir speaks slowly with a low pitch, sounding like a calm, wise old man.",
+                 "voice": "hi-IN-MadhurNeural", "pitch": "-10Hz", "rate": "-8%"},
+    "male": {"parler": "Karan's voice is confident and clear, speaking at a moderate pace.",
+             "voice": "hi-IN-MadhurNeural"},
+}
+
+
+def voice_for(kind: str, emotion: str | None, narrator: str = "female") -> dict:
+    table = {**VOICES, **MALE_NARRATOR} if narrator == "male" else VOICES
+    v = dict(table.get(kind, table["male"]))
     if "parler" in v:
         v["parler"] = v["parler"] + (" " + EMOTION[emotion] if emotion in EMOTION else "") + _Q
     return v
@@ -129,6 +141,7 @@ def build(story: dict, avoid_tracks: set | None = None, bubble_style: str | None
     color = {cid: TAG_COLORS[k % len(TAG_COLORS)] for k, cid in enumerate(chars)}
     photos = {p["id"]: p for p in story.get("photos", [])}
     bubble_style = bubble_style or story.get("bubble_style") or config.env("BUBBLE_STYLE", "side")
+    narrator = story.get("narrator") if story.get("narrator") in ("male", "female") else "female"
     scenes, cues, last_music = [], [], None
     topic = story.get("topic", story.get("title", ""))
     for i, sc in enumerate(story["scenes"]):
@@ -181,7 +194,8 @@ def build(story: dict, avoid_tracks: set | None = None, bubble_style: str | None
         if sc.get("banner"):
             items.append({"type": "label", "text": str(sc["banner"]).upper(), "x": 50, "y": 3, "on": 0.0,
                           "size": 40})
-        voice = voice_for(chars[spk].get("voice", "male") if spk in chars else "narrator", sc.get("emotion"))
+        voice = voice_for(chars[spk].get("voice", "male") if spk in chars else "narrator", sc.get("emotion"),
+                          narrator)
         scenes.append({"say": sc["say"], "sub": sc.get("sub"), "emphasis": [], "image": "history",
                        "image_prompt": "history", "diagram": {"items": items, "dark": bool(sc.get("dark"))},
                        **voice})
@@ -227,7 +241,7 @@ STRUCTURE (10–13 scenes, 170–220 spoken words total):
 4. 2–3 short dialogue scenes spoken BY characters (speaker = character id), each one line.
 5. The turning point / achievement.
 6. Proof / legacy (what the world got from it, what it is called today).
-7. Final scene: one proud line, then "ऐसी ही गुमनाम कहानियों के लिए फॉलो करो, अगली कहानी कमेंट में बताओ!"
+7. Final scene: one proud line, then exactly: "अगली कहानी आप किस पर सुनना चाहते हैं? कमेंट में बताइए, और ऐसी ही गुमनाम कहानियों के लिए फॉलो करें!"
 
 Each scene has exactly one speaker. "say" = Hindi in Devanagari (write numbers/years in Hindi words, e.g.
 "सत्रह सौ बानवे"; English names in Devanagari). "sub" = the SAME words as "say", just written in Roman letters (years as digits) — a transliteration,
@@ -239,12 +253,14 @@ Photos: 5–8 English prompts for vintage storybook illustrations of places/obje
 NEVER a portrait or face of the real historical person — show their work, tools, places, crowds from afar instead);
 each scene may reference one photo id. "banner": a short ALL CAPS place/date label or null.
 "music" per scene: mystery | tension | thinking | proud | sad | adventure (change it only when the mood changes).
+"narrator": "male" or "female" — pick the narrator voice that best fits this story's mood (e.g. war, kings,
+explorers, adventure -> often male; science, social reform, emotional or women-led stories -> often female; vary it).
 "emotion" per scene (how the line is spoken): calm | excited | sad | angry | whisper | proud | fear | suspense.
 Use simple, common Hindi words that are easy to pronounce; avoid rare Sanskrit-heavy words when a simpler one exists.
 "dark": true for night / war / sad scenes.
 
 Return ONLY JSON:
-{{"topic": "short English topic name", "title": "Hindi/Hinglish reel title with an emoji, max 70 chars",
+{{"topic": "short English topic name", "title": "Hindi/Hinglish reel title with an emoji, max 70 chars", "narrator": "male",
  "hook_text": "2–5 word Hindi on-screen hook", "label": "GUMNAAM BHARAT",
  "characters": [{{"id": "...", "name": "Name", "look": "...", "voice": "..."}}],
  "photos": [{{"id": "...", "prompt": "...", "label": "SHORT CAPTION"}}],
