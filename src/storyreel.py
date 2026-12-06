@@ -289,5 +289,5 @@ Return ONLY JSON:
  "photos": [{{"id": "...", "prompt": "...", "label": "SHORT CAPTION"}}],
  "scenes": [{{"speaker": "narrator", "say": "...", "sub": "...", "photo": "id or null", "banner": "... or null",
               "show": ["character ids visible"], "dark": false, "music": "mystery", "emotion": "suspense"}}],
- "caption": "Instagram caption in Hindi/Hinglish, 2–3 lines, emojis, ends with a question",
+ "caption": "Instagram caption in Hindi/Hinglish, 2–3 lines, emojis, ends with a question; NO @handles or account names",
  "hashtags": ["#indianhistory", "... 8–12 total"]}}"""

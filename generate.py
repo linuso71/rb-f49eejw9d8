@@ -177,7 +177,11 @@ def main() -> None:
                                   label=args.label or meta["label"], article_img=meta["story"].get("image", ""),
                                   mood=meta.get("mood") or ("topic" if meta["mode"] == "topic" else "news"))
 
-    caption = f"{sc['caption'].strip()}\n\n{' '.join(sc['hashtags'])}"
+    # never publish an @handle the AI made up (the channel handle comes only from HANDLE in .env)
+    cap = "\n".join(l for l in sc["caption"].strip().splitlines() if "@" not in l).strip()
+    if config.HANDLE:
+        cap += f"\n\nFollow {config.HANDLE}"
+    caption = f"{cap}\n\n{' '.join(sc['hashtags'])}"
     if credit:
         caption += f"\n\n{credit}"
     (wd / "caption.txt").write_text(caption + "\n")
