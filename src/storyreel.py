@@ -80,8 +80,50 @@ STICKER_STYLE = ("flat 2D vector cartoon character, simple clean shapes, bold ou
 ROW = {1: [50], 2: [27, 73], 3: [18, 50, 82], 4: [14, 38, 62, 86]}
 
 
+def normalize(story: dict) -> dict:
+    """LLMs sometimes return photos/characters as plain strings or lists; coerce everything into the spec shape.
+    Raises ValueError if the story still isn't usable."""
+    def as_dict(x, k, key_field, fallback_field):
+        if isinstance(x, dict):
+            x = dict(x)
+        elif isinstance(x, str):
+            x = {fallback_field: x}
+        elif isinstance(x, (list, tuple)) and x:
+            x = {key_field: str(x[0]), fallback_field: str(x[-1])}
+        else:
+            raise ValueError(f"bad entry {x!r}")
+        x.setdefault(key_field, f"{key_field[0]}{k}")
+        x[key_field] = str(x[key_field])
+        return x
+    story = dict(story)
+    story["photos"] = [as_dict(p, k, "id", "prompt") for k, p in enumerate(story.get("photos") or [])]
+    for p in story["photos"]:
+        p.setdefault("prompt", p.get("description", p["id"]))
+        p.setdefault("label", "")
+    story["characters"] = [as_dict(c, k, "id", "look") for k, c in enumerate(story.get("characters") or [])]
+    for c in story["characters"]:
+        c.setdefault("name", c["id"].replace("_", " ").title())
+        c.setdefault("look", c.get("description", c["name"]))
+        c.setdefault("voice", "male")
+    scenes = []
+    for sc in story.get("scenes") or []:
+        if not isinstance(sc, dict) or not sc.get("say"):
+            continue
+        sc = dict(sc)
+        sc.setdefault("sub", sc["say"])
+        sc["show"] = [str(x) for x in sc.get("show") or [] if isinstance(x, (str, int))]
+        if sc.get("photo") is not None and not isinstance(sc["photo"], str):
+            sc["photo"] = str(sc["photo"])
+        scenes.append(sc)
+    if len(scenes) < 6:
+        raise ValueError(f"only {len(scenes)} usable scenes")
+    story["scenes"] = scenes
+    return story
+
+
 def build(story: dict, avoid_tracks: set | None = None, bubble_style: str | None = None) -> dict:
     """avoid_tracks: music used in the last few videos, so consecutive stories don't sound the same."""
+    story = normalize(story)
     chars = {c["id"]: c for c in story.get("characters", [])
              if c.get("id", "").lower() != "narrator" and c.get("name", "").lower() != "narrator"}
     color = {cid: TAG_COLORS[k % len(TAG_COLORS)] for k, cid in enumerate(chars)}

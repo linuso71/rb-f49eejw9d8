@@ -35,10 +35,9 @@ def write_story() -> dict:
             try:
                 raw = script.PROVIDERS[name](prompt)
                 raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M)
-                story = json.loads(raw)
+                story = storyreel.normalize(json.loads(raw))   # coerce odd shapes, raise if unusable
                 assert 6 <= len(story["scenes"]) <= 16 and story.get("characters") and story.get("photos")
-                for sc in story["scenes"]:
-                    assert sc.get("say") and sc.get("sub")
+                storyreel.build(story)                            # dry-run the layout: catch problems now
                 story["_provider"] = name
                 print(f"  story by {name}: {story.get('topic')} ({len(story['scenes'])} scenes)")
                 return story
