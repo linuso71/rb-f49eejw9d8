@@ -77,20 +77,30 @@ Return ONLY this JSON:
 def call_gemini(prompt: str) -> str:
     """Gemini; when Google is overloaded (5xx / timeout) wait and retry, then try the lighter model."""
     import time
-    if not config.GEMINI_API_KEY:
+    if not config.GEMINI_KEYS:
         raise RuntimeError("GEMINI_API_KEY not set")
     last = None
-    for model, wait in [(config.GEMINI_MODEL, 0), (config.GEMINI_MODEL, 20), (config.GEMINI_FALLBACK_MODEL, 5),
-                        (config.GEMINI_FALLBACK_MODEL, 30)]:
+    plan = [(model, wait, key) for key in config.GEMINI_KEYS
+            for model, wait in [(config.GEMINI_MODEL, 0), (config.GEMINI_MODEL, 20), (config.GEMINI_FALLBACK_MODEL, 5),
+                                (config.GEMINI_FALLBACK_MODEL, 30)]]
+    dead = set()
+    for model, wait, key in plan:
+        if key in dead:
+            continue
         time.sleep(wait)
         try:
             r = httpx.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                headers={"x-goog-api-key": config.GEMINI_API_KEY},
+                headers={"x-goog-api-key": key},
                 json={"contents": [{"parts": [{"text": prompt}]}],
                       "generationConfig": {"responseMimeType": "application/json", "temperature": 0.9}},
                 timeout=180,
             )
+            if r.status_code == 429 and "quota" in r.text.lower() and len(config.GEMINI_KEYS) > 1:
+                dead.add(key)   # this key's daily quota is used up: move on to the other key
+                last = RuntimeError(f"Gemini key #{config.GEMINI_KEYS.index(key) + 1} out of quota")
+                print(f"  ! {last}, switching key…")
+                continue
             if r.status_code >= 500 or r.status_code == 429:
                 last = RuntimeError(f"{model}: HTTP {r.status_code} (overloaded)")
                 print(f"  ! {last}, retrying…")

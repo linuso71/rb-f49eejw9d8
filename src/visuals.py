@@ -98,18 +98,31 @@ USED: set = set()   # cache files used by this render (for the job's re-render b
 BACKUP: list = []   # prompts that had to use the lower-quality backup generator (Pollinations)
 
 
+_CF_DEAD: set = set()   # Cloudflare accounts whose daily allowance is used up in this run
+
+
 def cloudflare_image(prompt: str, seed: int) -> Image.Image | None:
-    """Cloudflare Workers AI (FLUX.1 schnell): ~3 s, free daily allowance. Returns a 1024x1024 image."""
-    if not (config.CF_ACCOUNT_ID and config.CF_API_TOKEN):
-        return None
-    url = (f"https://api.cloudflare.com/client/v4/accounts/{config.CF_ACCOUNT_ID}/ai/run/"
-           f"{config.CF_IMAGE_MODEL}")
+    """Cloudflare Workers AI (FLUX.1 schnell): ~3 s, free daily allowance per account. Tries each configured
+    account in order (primary first for daily runs, the test account first locally). Returns a 1024x1024 image."""
+    for n, (acc, tok) in enumerate(config.CF_ACCOUNTS):
+        if acc in _CF_DEAD:
+            continue
+        im = _cf_one(acc, tok, prompt, n + 1)
+        if im is not None:
+            return im
+    return None
+
+
+def _cf_one(acc: str, tok: str, prompt: str, n: int) -> Image.Image | None:
+    url = f"https://api.cloudflare.com/client/v4/accounts/{acc}/ai/run/{config.CF_IMAGE_MODEL}"
     for attempt in range(3):
         try:
-            r = httpx.post(url, headers={"Authorization": f"Bearer {config.CF_API_TOKEN}"},
+            r = httpx.post(url, headers={"Authorization": f"Bearer {tok}"},
                            json={"prompt": prompt[:2000], "steps": 6}, timeout=90)
             if r.status_code == 429:
-                print("    cloudflare rate limit / daily allowance used up")
+                print(f"    cloudflare account #{n}: daily allowance used up" +
+                      (", trying the next account" if len(config.CF_ACCOUNTS) > n else ""))
+                _CF_DEAD.add(acc)
                 return None
             r.raise_for_status()
             data = r.json()

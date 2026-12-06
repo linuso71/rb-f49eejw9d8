@@ -53,6 +53,11 @@ MAX_AGE_HOURS = int(env("MAX_AGE_HOURS", "36"))
 
 # ---- script / LLM ------------------------------------------------------
 GEMINI_API_KEY = env("GEMINI_API_KEY")
+# KEY_PROFILE: "prod" (GitHub daily runs) uses the primary keys first; "test" (local testing) uses the second
+# keys first, so testing never eats the daily run's free allowance. Either way it falls back to the other.
+KEY_PROFILE = env("KEY_PROFILE", "prod").lower()
+_g = [k for k in (env("GEMINI_API_KEY"), env("GEMINI_API_KEY2")) if k]
+GEMINI_KEYS = list(reversed(_g)) if KEY_PROFILE == "test" else _g
 GEMINI_MODEL = env("GEMINI_MODEL", "gemini-flash-latest")
 GEMINI_FALLBACK_MODEL = env("GEMINI_FALLBACK_MODEL", "gemini-flash-lite-latest")  # used when the main model is overloaded
 GROQ_API_KEY = env("GROQ_API_KEY")
@@ -76,6 +81,9 @@ POLLINATIONS_API_KEY = env("POLLINATIONS_API_KEY")
 CF_ACCOUNT_ID = env("CF_ACCOUNT_ID")
 CF_API_TOKEN = env("CF_API_TOKEN")
 CF_IMAGE_MODEL = env("CF_IMAGE_MODEL", "@cf/black-forest-labs/flux-1-schnell")
+_cf = [(a, t) for a, t in ((env("CF_ACCOUNT_ID"), env("CF_API_TOKEN")), (env("CF_ACCOUNT_ID2"), env("CF_API_TOKEN2")))
+       if a and t]
+CF_ACCOUNTS = list(reversed(_cf)) if KEY_PROFILE == "test" else _cf
 # Where scene images come from, tried in order (gradient background if all fail):
 #   article = the story's own header image (hook scene only; it's the publisher's copyright!)
 #   pexels  = free stock photos (needs PEXELS_API_KEY)
