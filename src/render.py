@@ -219,8 +219,9 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
             prev = diagram.final_state(items)
         else:
             prev = []
-    cartoon = script.get("style") in ("cartoon", "scrapbook")
+    cartoon = script.get("style") in ("cartoon", "scrapbook", "tech")
     scrapbook = script.get("style") == "scrapbook"
+    tech = script.get("style") == "tech"
     for k, (name, prompt) in enumerate((script.get("photos") or {}).items()):
         print(f"    photo {k + 1}/{len(script['photos'])}: {name}")
         im = visuals.ai_image(prompt, num_seed + 700 + k, size=(1024, 1024),
@@ -260,13 +261,19 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
             fx = {"seed": num_seed + i}
             if song:
                 fx["beat_shift"] = offsets[i] - song.get("beat0", 0.0)
-            if scrapbook:
+            if tech:
+                scene_bg = visuals.tech_bg(i)
+            elif scrapbook:
                 scene_bg = visuals.paper_bg(i, dark=bool(dg.get("dark")))
             elif cartoon:
                 scene_bg = visuals.sunburst(i)
                 if dg.get("bg") in backgrounds:
                     scene_bg = visuals.cartoon_bg(backgrounds[dg["bg"]], num_seed + 500, i) or scene_bg
-                fx["wipe"] = ((233, 222, 196) if scrapbook else (255, 255, 255)) if i > 0 else None
+                fx["wipe"] = None if tech else (((233, 222, 196) if scrapbook else (255, 255, 255)) if i > 0 else None)
+                if tech:  # camera continues from where the previous scene ended
+                    prev = next((scenes[j]["diagram"].get("camera") for j in range(i - 1, -1, -1)
+                                 if scenes[j].get("diagram", {}).get("camera")), None)
+                    fx["cam_from"] = float((prev or {}).get("y", 0.0))
                 fx["ambient"] = dg.get("ambient", "notes" if song else None)
                 fx["beat_zoom"] = bool(song)
             it = diagram.frames(scene_bg, dg, carried[i], voice[i]["words"], durs[i], accent,

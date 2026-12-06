@@ -44,7 +44,8 @@ COLORS = {
 }
 PANEL = (15, 23, 42)
 TYPES = {"box", "server", "db", "user", "cloud", "dot", "ring", "arrow", "text", "cross", "check", "sticker", "burst",
-         "bubble", "photo", "label"}
+         "bubble", "photo", "label", "card", "curve", "note", "pill", "stack", "group"}
+FLOW_TYPES = {"card", "curve", "note", "pill", "stack", "group"}
 PHOTOS: dict = {}     # key -> RGB image for "photo" items (scrapbook polaroids), filled by render.py
 STICKERS: dict = {}   # name -> RGBA cut-out (or list of poses), filled by render.py
 ENTER = 0.55                             # slide-in duration for stickers
@@ -137,6 +138,10 @@ def resolve(items: list[dict], tl: Timeline, carried: int) -> list[dict]:
         it["_move_t"] = tl.at(it.get("move_on")) if ("move_to" in it or "move_angle" in it) else None
         it["_color_t"] = tl.at(it.get("color_on")) if "color_to" in it else None
         it["_hide_t"] = tl.at(it.get("hide_on"))
+        for key, cue in (("_glow_t", "glow_on"), ("_flow_t", "flow_on"), ("_fill_t", "fill_on"), ("_seal_t", "seal_on")):
+            v = tl.at(it.get(cue)) if it.get(cue) is not None else None
+            if v is not None:
+                it[key] = v
         out.append(it)
     return out
 
@@ -157,14 +162,22 @@ def final_state(items: list[dict]) -> list[dict]:
         if "color_to" in it:
             it["color"] = it.pop("color_to")
         it.pop("color_on", None)
+        for cue in ("glow_on", "flow_on", "fill_on"):
+            it.pop(cue, None)
+        if it.pop("seal_on", None) is not None:
+            it["sealed"] = True
         done.append(it)
     return done
 
 
 # ---- geometry ----------------------------------------------------------------------
 
+import threading
+_CAM = threading.local()   # per render thread: camera top (in % of the area height) for panning tall diagrams
+
+
 def px(x, y):
-    return AW * x / 100 * S, AH * y / 100 * S
+    return AW * x / 100 * S, AH * (y - getattr(_CAM, "y", 0.0)) / 100 * S
 
 
 def item_pos(it: dict, by_id: dict, t: float):
@@ -335,6 +348,8 @@ def render_layer(items: list[dict], t: float, accent) -> tuple[Image.Image | Non
         ht = it.get("_hide_t")
         if ht is not None and t >= ht + HIDE:
             continue
+        if it.get("sealed") and "_seal_t" not in it:
+            it["_seal_t"] = -10.0
         if it["type"] == "burst":
             if t > it["_t"] + BURST:
                 continue
@@ -382,6 +397,15 @@ def render_layer(items: list[dict], t: float, accent) -> tuple[Image.Image | Non
         return None, ()
     canvas = Image.new("RGBA", (AW * S, AH * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(canvas)
+    from . import flow
+    for it, c, (cx, cy), s in drawn:   # group frames at the very back
+        if it["type"] == "group":
+            x0, y0 = px(it.get("x", 5), it.get("y", 5))
+            x1, y1 = px(it.get("x", 5) + it.get("w", 50), it.get("y", 5) + it.get("h", 30))
+            flow.draw_group(d, it, x0, y0, x1, y1, S)
+    for it, c, (cx, cy), s in drawn:
+        if it["type"] == "curve":
+            flow.draw_curve(d, it, by_id, positions, t, S, G)
     for it, c, (cx, cy), s in drawn:   # rings & arrows first so nodes sit on top
         if it["type"] == "ring":
             draw_item(d, it, c, cx, cy, s, by_id, t)
@@ -406,10 +430,18 @@ def render_layer(items: list[dict], t: float, accent) -> tuple[Image.Image | Non
                 d = ImageDraw.Draw(canvas)
         elif it["type"] == "label":
             pass  # drawn last, on top of photos and characters
+        elif it["type"] == "card" and s > 0.05:
+            flow.draw_card(d, it, cx, cy, s, t, S, G)
+        elif it["type"] == "stack" and s > 0.05:
+            flow.draw_stack(d, it, cx, cy, s, t, S, G)
+        elif it["type"] == "note" and s > 0.05:
+            flow.draw_note(d, it, cx, cy, s, S)
+        elif it["type"] == "pill" and s > 0.05:
+            flow.draw_pill(d, it, cx, cy, s, S)
     for it, c, (cx, cy), s in drawn:
         if it["type"] == "label" and s > 0.05:
             draw_label(d, it, cx, cy, s)
-        elif it["type"] not in ("ring", "arrow") and s > 0.05:
+        elif it["type"] not in ("ring", "arrow") and it["type"] not in FLOW_TYPES and s > 0.05:
             draw_item(d, it, c, cx, cy, s, by_id, t)
     return canvas.resize((AW, AH), Image.LANCZOS), tuple(sig)
 
@@ -766,9 +798,13 @@ def frames(bg: Image.Image, diagram: dict, prev_items: list[dict], words: list[d
             it["_talk"] = talk if it.get("talk") else []
     n = round(dur * config.FPS)
     last_sig, last_frame = None, None
-    dynamic = callable(bg) or fx.get("ambient") or fx.get("beat_zoom")
+    has_flow = any(it.get("type") in ("curve", "card", "stack") for it in items)
+    dynamic = callable(bg) or fx.get("ambient") or fx.get("beat_zoom") or has_flow
+    cam_to = float((diagram.get("camera") or {}).get("y", fx.get("cam_from", 0.0)))
+    cam_from = float(fx.get("cam_from", cam_to))
     for f in range(n):
         t = f / config.FPS
+        _CAM.y = cam_from + (cam_to - cam_from) * ease_in_out(min(1.0, t / 0.9))   # smooth pan at scene start
         layer, sig = render_layer(items, t, accent)
         if not dynamic and t >= 0.3 and sig == last_sig and last_frame is not None:
             yield last_frame

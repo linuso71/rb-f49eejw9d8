@@ -1,0 +1,331 @@
+{
+  "topic": "Caching explained (Hindi)",
+  "style": "tech",
+  "label": "SYSTEM DESIGN",
+  "mood": "topic",
+  "title": "Cache कैसे काम करता है? ⚡ System Design in Hindi",
+  "hook_text": "Cache का जादू!",
+  "target_seconds": 80,
+  "soundtrack": [
+    {
+      "scene": 0,
+      "track": "Thinking Music"
+    },
+    {
+      "scene": 5,
+      "track": "Clean Soul"
+    }
+  ],
+  "scenes": [
+    {
+      "say": "हर बार जब आप कोई app खोलते हैं, तो पीछे एक छोटी सी चीज़ उसे तेज़ बनाती है, cache।",
+      "sub": "Har baar jab aap koi app kholte hain, toh peeche ek chhoti si cheez use tez banati hai, cache.",
+      "emphasis": [],
+      "image": "tech",
+      "image_prompt": "tech",
+      "diagram": {
+        "items": [
+          {
+            "id": "user",
+            "type": "card",
+            "x": 50,
+            "y": 15,
+            "label": "User",
+            "icon": "user",
+            "color": "blue",
+            "on": 0.0
+          },
+          {
+            "id": "app",
+            "type": "card",
+            "x": 50,
+            "y": 48,
+            "label": "App Server",
+            "icon": "server",
+            "color": "orange",
+            "on": "पीछे"
+          },
+          {
+            "id": "c_user_app",
+            "type": "curve",
+            "from": "user",
+            "to": "app",
+            "on": "पीछे"
+          }
+        ]
+      },
+      "parler": "Aman explains a technical topic in a clear, calm and friendly voice at a moderate pace, like a good teacher. The recording is of very high quality, with the speaker's voice sounding clear and very close up."
+    },
+    {
+      "say": "आप request भेजते हैं, और app server को database से data लाना पड़ता है।",
+      "sub": "Aap request bhejte hain, aur app server ko database se data laana padta hai.",
+      "emphasis": [],
+      "image": "tech",
+      "image_prompt": "tech",
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "id": "user",
+            "glow_on": "request"
+          },
+          {
+            "id": "db",
+            "type": "card",
+            "x": 20,
+            "y": 84,
+            "label": "Database",
+            "icon": "db",
+            "color": "purple",
+            "on": "database"
+          },
+          {
+            "id": "c_app_db",
+            "type": "curve",
+            "from": "app",
+            "to": "db",
+            "on": "database",
+            "dot": "purple"
+          }
+        ]
+      },
+      "parler": "Aman explains a technical topic in a clear, calm and friendly voice at a moderate pace, like a good teacher. The recording is of very high quality, with the speaker's voice sounding clear and very close up."
+    },
+    {
+      "say": "पर database धीमा है। हर बार वहाँ जाने का मतलब है लंबा इंतज़ार।",
+      "sub": "Par database dheema hai. Har baar wahan jaane ka matlab hai lamba intezaar.",
+      "emphasis": [],
+      "image": "tech",
+      "image_prompt": "tech",
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "id": "db",
+            "glow_on": "धीमा"
+          },
+          {
+            "type": "pill",
+            "text": "200 ms",
+            "x": 20,
+            "y": 67,
+            "on": "धीमा",
+            "color": "red"
+          },
+          {
+            "type": "note",
+            "text": "bahut slow…",
+            "x": 20,
+            "y": 60,
+            "on": "इंतज़ार",
+            "color": "red",
+            "size": 34
+          }
+        ]
+      },
+      "parler": "Aman explains a technical topic in a clear, calm and friendly voice at a moderate pace, like a good teacher. The recording is of very high quality, with the speaker's voice sounding clear and very close up."
+    },
+    {
+      "say": "इसलिए बीच में रखते हैं एक cache, जैसे Redis, जो data को memory में रखता है।",
+      "sub": "Isliye beech mein rakhte hain ek cache, jaise Redis, jo data ko memory mein rakhta hai.",
+      "emphasis": [],
+      "image": "tech",
+      "image_prompt": "tech",
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "id": "cache",
+            "type": "card",
+            "x": 83,
+            "y": 48,
+            "label": "Redis Cache",
+            "icon": "cache",
+            "color": "red",
+            "on": "cache"
+          },
+          {
+            "id": "c_app_cache",
+            "type": "curve",
+            "from": "app",
+            "to": "cache",
+            "on": "Redis",
+            "dot": "red"
+          },
+          {
+            "type": "note",
+            "text": "memory में",
+            "x": 83,
+            "y": 63,
+            "on": "memory",
+            "color": "teal",
+            "size": 38
+          }
+        ]
+      },
+      "parler": "Aman explains a technical topic in a clear, calm and friendly voice at a moderate pace, like a good teacher. The recording is of very high quality, with the speaker's voice sounding clear and very close up."
+    },
+    {
+      "say": "पहली बार data database से आता है, और cache में save हो जाता है।",
+      "sub": "Pehli baar data database se aata hai, aur cache mein save ho jaata hai.",
+      "emphasis": [],
+      "image": "tech",
+      "image_prompt": "tech",
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "type": "stack",
+            "id": "mem",
+            "x": 66,
+            "y": 86,
+            "label": "cache memory",
+            "blocks": 4,
+            "on": "save",
+            "fill_on": "save",
+            "color": "orange"
+          },
+          {
+            "id": "c_db_mem",
+            "type": "curve",
+            "from": "db",
+            "to": "mem",
+            "on": "save",
+            "dashed": true,
+            "dot": "orange"
+          }
+        ]
+      },
+      "parler": "Aman explains a technical topic in a clear, calm and friendly voice at a moderate pace, like a good teacher. The recording is of very high quality, with the speaker's voice sounding clear and very close up."
+    },
+    {
+      "say": "अगली बार वही request आए, तो data सीधे cache से मिलता है, सिर्फ़ दो milliseconds में!",
+      "sub": "Agli baar wahi request aaye, toh data seedhe cache se milta hai, sirf 2 milliseconds mein!",
+      "emphasis": [],
+      "image": "tech",
+      "image_prompt": "tech",
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "id": "cache",
+            "glow_on": "सीधे"
+          },
+          {
+            "type": "pill",
+            "text": "2 ms",
+            "x": 83,
+            "y": 31,
+            "on": "milliseconds",
+            "color": "green"
+          }
+        ]
+      },
+      "parler": "Aman explains a technical topic in a clear, calm and friendly voice at a moderate pace, like a good teacher. The recording is of very high quality, with the speaker's voice sounding clear and very close up."
+    },
+    {
+      "say": "इसे कहते हैं cache hit। और अगर data cache में न मिले, तो उसे कहते हैं cache miss।",
+      "sub": "Ise kehte hain cache hit. Aur agar data cache mein na mile, toh use kehte hain cache miss.",
+      "emphasis": [],
+      "image": "tech",
+      "image_prompt": "tech",
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "type": "note",
+            "text": "cache hit!",
+            "x": 83,
+            "y": 23,
+            "on": "hit",
+            "color": "green",
+            "size": 40
+          },
+          {
+            "id": "db",
+            "glow_on": "miss"
+          },
+          {
+            "type": "note",
+            "text": "cache miss",
+            "x": 40,
+            "y": 97,
+            "on": "miss",
+            "color": "red",
+            "size": 34
+          }
+        ]
+      },
+      "parler": "Aman explains a technical topic in a clear, calm and friendly voice at a moderate pace, like a good teacher. The recording is of very high quality, with the speaker's voice sounding clear and very close up."
+    },
+    {
+      "say": "पर cache का data पुराना भी हो सकता है, इसलिए हर entry की एक expiry रखते हैं, जिसे TTL कहते हैं।",
+      "sub": "Par cache ka data purana bhi ho sakta hai, isliye har entry ki ek expiry rakhte hain, jise TTL kehte hain.",
+      "emphasis": [],
+      "image": "tech",
+      "image_prompt": "tech",
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "id": "mem",
+            "seal_on": "पुराना",
+            "seal_text": "expired"
+          },
+          {
+            "type": "pill",
+            "text": "TTL = 60s",
+            "x": 90,
+            "y": 73,
+            "on": "TTL",
+            "color": "orange"
+          }
+        ]
+      },
+      "parler": "Aman explains a technical topic in a clear, calm and friendly voice at a moderate pace, like a good teacher. The recording is of very high quality, with the speaker's voice sounding clear and very close up."
+    },
+    {
+      "say": "Instagram, YouTube और Amazon, सब इसी तरह करोड़ों users को तेज़ रखते हैं। रोज़ एक system design concept के लिए follow करो!",
+      "sub": "Instagram, YouTube aur Amazon, sab isi tarah crore-on users ko tez rakhte hain. Roz ek system design concept ke liye follow karo!",
+      "emphasis": [],
+      "image": "tech",
+      "image_prompt": "tech",
+      "diagram": {
+        "keep": true,
+        "items": [
+          {
+            "id": "cache",
+            "glow_on": "Instagram"
+          },
+          {
+            "id": "app",
+            "glow_on": "Instagram"
+          },
+          {
+            "type": "note",
+            "text": "करोड़ों users",
+            "x": 20,
+            "y": 9,
+            "on": "करोड़ों",
+            "color": "yellow",
+            "size": 40
+          }
+        ]
+      },
+      "parler": "Aman explains a technical topic in a clear, calm and friendly voice at a moderate pace, like a good teacher. The recording is of very high quality, with the speaker's voice sounding clear and very close up."
+    }
+  ],
+  "caption": "Cache = app को तेज़ बनाने का सबसे आसान तरीका ⚡\nCache hit, cache miss और TTL, सब 60 seconds में!\nअगला system design topic कौन सा चाहिए? 👇",
+  "hashtags": [
+    "#systemdesign",
+    "#systemdesigninhindi",
+    "#caching",
+    "#redis",
+    "#backend",
+    "#softwareengineering",
+    "#coding",
+    "#techinhindi",
+    "#programming",
+    "#developers"
+  ]
+}

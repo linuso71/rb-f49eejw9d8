@@ -619,3 +619,13 @@ def paper_bg(index: int, dark: bool = False):
         return img.crop((int(x0), int(y0), int(x0) + W, int(y0) + H))
 
     return frame
+
+
+def tech_bg(index: int = 0):
+    """Near-black canvas with a faint dot grid (KodeKloud-style explainer look). Returns f(t)."""
+    img = Image.new("RGBA", (W, H), (11, 13, 16, 255))
+    d = ImageDraw.Draw(img)
+    for y in range(40, H, 48):
+        for x in range(24, W, 48):
+            d.ellipse([x - 1.5, y - 1.5, x + 1.5, y + 1.5], fill=(32, 36, 42, 255))
+    return lambda t: img.copy()
