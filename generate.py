@@ -187,6 +187,11 @@ def main() -> None:
         con.commit()
 
     fallback, report = tts.voice_report(voice, sc["scenes"]) if not sc.get("song") else (False, "")
+    from src import visuals as _v
+    if report and _v.BACKUP:  # images from the backup generator are lower quality: say so loudly
+        fallback = True
+        report = report.replace("VOICE REPORT\n", "VOICE REPORT\nIMAGES: %d new image(s) came from the BACKUP generator "
+                                "(Cloudflare unavailable or out of daily allowance) - check characters\n" % len(_v.BACKUP), 1)
     if report:
         (wd / "VOICE_REPORT.txt").write_text(report)
         (config.OUT / "voice_status.txt").write_text("fallback\n" if fallback else "ok\n")

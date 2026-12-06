@@ -95,6 +95,7 @@ def _strip_mark(im: Image.Image) -> Image.Image:
 
 
 USED: set = set()   # cache files used by this render (for the job's re-render bundle)
+BACKUP: list = []   # prompts that had to use the lower-quality backup generator (Pollinations)
 
 
 def cloudflare_image(prompt: str, seed: int) -> Image.Image | None:
@@ -166,6 +167,7 @@ def ai_image(prompt: str, seed: int, size: tuple[int, int] = (1080, 1920),
                 cache.parent.mkdir(parents=True, exist_ok=True)
                 im.save(cache, quality=92)
                 USED.add(cache)
+                BACKUP.append(prompt[:60])
                 return _strip_mark(im)
         except Exception as e:
             print(f"  ! ai image attempt {attempt + 1}: {str(e)[:120]}")
@@ -341,7 +343,9 @@ def frame_overlay(theme, source: str, label: str, out: Path) -> Path:
 GREEN = config.env("STICKER_BG", "white").lower() == "green"   # green screen keeps white clothes (testing)
 _BG = ("on a solid flat bright green chroma key background (#00FF00), no green clothing" if GREEN
        else "isolated on a solid flat pure white background")
-STICKER_SUFFIX = (f"cute 3D cartoon character, full body, centered, {_BG}, no gradient, no floor, no shadow, no text")
+STICKER_SUFFIX = ("cute 3D cartoon character, full body, centered, isolated on a solid flat pure white background, "
+                  "no gradient, no floor, no shadow, no text") if not GREEN else (
+                  f"cute 3D cartoon character, full body, centered, {_BG}, no gradient, no floor, no shadow, no text")
 
 
 _SEG = None
@@ -555,8 +559,12 @@ def pose_sheet(desc: str, seed: int, style: str | None = None, action: str = "da
     bottom-aligned so swapping poses looks like movement, not jumping. Pose 0 is the idle/first pose."""
     look = style or "3D Pixar style, bright colours"
     prompt = (f"character sheet of ONE {desc} shown four times in a 2 by 2 grid, the exact same character in "
-              f"{POSE_ACTIONS.get(action, POSE_ACTIONS['dance'])}, {look}, each pose clearly separated, "
-              f"{_BG}, no text")
+              f"{POSE_ACTIONS.get(action, POSE_ACTIONS['dance'])}, {look}, " +
+              # NOTE: images are cached by their exact prompt, so keep this wording stable (changing it
+              # silently regenerates every character)
+              ("each pose clearly separated, on a solid flat bright green chroma key background (#00FF00), "
+               "no green clothing, no text" if GREEN else
+               "each pose separated with white space, plain pure white background, no text"))
     img = ai_image(prompt, seed, size=(1024, 1024), suffix="full body, consistent character design")
     if img is None:
         return None
