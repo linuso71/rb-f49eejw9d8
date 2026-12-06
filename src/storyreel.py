@@ -220,19 +220,42 @@ def build(story: dict, avoid_tracks: set | None = None, bubble_style: str | None
     }
 
 
-def story_prompt(done_topics: list[str]) -> str:
+def story_prompt(done_topics: list[str], topic: str | None = None, content: str | None = None,
+                 script: str | None = None) -> str:
+    """auto: the LLM picks a new topic. topic: write about that topic. content: use ONLY the given notes/article.
+    script: keep the user's own lines word-for-word and only add what the video needs."""
     avoid = "\n".join(f"- {t}" for t in done_topics[-60:]) or "- (none yet)"
+    if script:
+        task = f"""The USER WROTE THE SCRIPT below. Keep its meaning and wording exactly — do not add, drop or rewrite lines,
+except: convert each line to Devanagari for "say" (if it is in Roman Hinglish) and Roman letters for "sub".
+Lines look like "SPEAKER (voice, emotion): text" or "NARRATOR: text"; the bracket part is optional — if missing,
+choose a fitting voice/emotion yourself. Use the user's speakers as characters (narrator stays the narrator).
+Only invent the visual parts: character "look", photos, banners, music, show lists.
+USER SCRIPT:
+{script[:6000]}
+"""
+    elif content:
+        task = f"""Write the story using ONLY the facts in the USER CONTENT below (notes or an article). Do not add facts
+from elsewhere; if something is not in the content, leave it out. {f'Topic: {topic}.' if topic else ''}
+USER CONTENT:
+{content[:8000]}
+"""
+    elif topic:
+        task = f"""Write the story about this topic chosen by the user: "{topic}".
+Use only well-documented facts about it."""
+    else:
+        task = f"""Pick ONE story that is real, well documented, and NOT widely known (avoid the famous ones everyone has
+heard: Bhagat Singh, Rani Laxmibai, Shivaji's main battles, Taj Mahal, zero, Aryabhata, etc.). Good areas: forgotten
+scientists, healers, traders, navies, women warriors, inventors, kingdoms, engineering feats, everyday heroes.
+Do NOT repeat any of these already-made topics:
+{avoid}"""
     return f"""You write 60–90 second Instagram Reels for an Indian channel "Gumnaam Bharat": TRUE, lesser-known stories
 from Indian history that make Indians proud. Audience: Indian youth. Narration in conversational Hindi.
 
-Pick ONE story that is real, well documented, and NOT widely known (avoid the famous ones everyone has heard:
-Bhagat Singh, Rani Laxmibai, Shivaji's main battles, Taj Mahal, zero, Aryabhata, etc.). Good areas: forgotten
-scientists, healers, traders, navies, women warriors, inventors, kingdoms, engineering feats, everyday heroes.
-Do NOT repeat any of these already-made topics:
-{avoid}
+{task}
 
-FACTS: use only facts you are confident are historically documented. No invented names, quotes, numbers or dates.
-Dialogue lines may be dramatised but must fit the documented events. If unsure about a detail, leave it out.
+FACTS: use only facts you are confident are historically documented (or given by the user). No invented names, quotes,
+numbers or dates. Dialogue lines may be dramatised but must fit the documented events. If unsure, leave it out.
 
 STRUCTURE (10–13 scenes, 170–220 spoken words total):
 1. Hook (scene 1): a surprising claim or question in one line.

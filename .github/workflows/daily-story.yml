@@ -5,6 +5,20 @@ on:
     - cron: "17 0 * * *"   # 05:47 IST (off-peak minute: GitHub drops fewer runs than on :00/:30)
   workflow_dispatch:
     inputs:
+      video_type:
+        description: "Video type"
+        type: choice
+        options: [gumnaam-kahaniyan]
+        default: gumnaam-kahaniyan
+      input_mode:
+        description: "auto = AI picks the topic | topic | content = your notes/article | script = your own lines"
+        type: choice
+        options: [auto, topic, content, script]
+        default: auto
+      input_text:
+        description: "Topic / content / script text (leave empty for auto)"
+        required: false
+        default: ""
       rerender:
         description: "Re-render a previous video: its Drive folder name under reels-bot/ (leave empty for a new story)"
         required: false
@@ -49,6 +63,8 @@ jobs:
           HANDLE: ${{ vars.HANDLE }}
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
           RERENDER: ${{ github.event.inputs.rerender }}
+          INPUT_MODE: ${{ github.event.inputs.input_mode }}
+          INPUT_TEXT: ${{ github.event.inputs.input_text }}
         run: |
           if [ -n "$RERENDER" ]; then
             curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
@@ -56,7 +72,12 @@ jobs:
             rclone copy "gdrive:reels-bot/$RERENDER/bundle" out/_resume/bundle
             uv run python -W ignore generate.py --from-job out/_resume --lang hi
           else
-            uv run python -W ignore generate.py --story --lang hi
+            case "$INPUT_MODE" in
+              topic)   uv run python -W ignore generate.py --story --lang hi --story-topic "$INPUT_TEXT" ;;
+              content) uv run python -W ignore generate.py --story --lang hi --story-content "$INPUT_TEXT" ;;
+              script)  uv run python -W ignore generate.py --story --lang hi --story-script "$INPUT_TEXT" ;;
+              *)       uv run python -W ignore generate.py --story --lang hi ;;
+            esac
           fi
       - name: Upload to Google Drive
         env:

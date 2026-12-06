@@ -75,19 +75,32 @@ Return ONLY this JSON:
 # ---- providers -------------------------------------------------------------------
 
 def call_gemini(prompt: str) -> str:
+    """Gemini; when Google is overloaded (5xx / timeout) wait and retry, then try the lighter model."""
+    import time
     if not config.GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY not set")
-    r = httpx.post(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{config.GEMINI_MODEL}:generateContent",
-        headers={"x-goog-api-key": config.GEMINI_API_KEY},
-        json={
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.9},
-        },
-        timeout=120,
-    )
-    r.raise_for_status()
-    return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+    last = None
+    for model, wait in [(config.GEMINI_MODEL, 0), (config.GEMINI_MODEL, 20), (config.GEMINI_FALLBACK_MODEL, 5),
+                        (config.GEMINI_FALLBACK_MODEL, 30)]:
+        time.sleep(wait)
+        try:
+            r = httpx.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                headers={"x-goog-api-key": config.GEMINI_API_KEY},
+                json={"contents": [{"parts": [{"text": prompt}]}],
+                      "generationConfig": {"responseMimeType": "application/json", "temperature": 0.9}},
+                timeout=180,
+            )
+            if r.status_code >= 500 or r.status_code == 429:
+                last = RuntimeError(f"{model}: HTTP {r.status_code} (overloaded)")
+                print(f"  ! {last}, retrying…")
+                continue
+            r.raise_for_status()
+            return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        except httpx.TimeoutException as e:
+            last = e
+            print(f"  ! {model}: timed out, retrying…")
+    raise last or RuntimeError("gemini failed")
 
 
 def call_groq(prompt: str) -> str:

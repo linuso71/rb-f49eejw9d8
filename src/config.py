@@ -54,8 +54,9 @@ MAX_AGE_HOURS = int(env("MAX_AGE_HOURS", "36"))
 # ---- script / LLM ------------------------------------------------------
 GEMINI_API_KEY = env("GEMINI_API_KEY")
 GEMINI_MODEL = env("GEMINI_MODEL", "gemini-flash-latest")
+GEMINI_FALLBACK_MODEL = env("GEMINI_FALLBACK_MODEL", "gemini-flash-lite-latest")  # used when the main model is overloaded
 GROQ_API_KEY = env("GROQ_API_KEY")
-GROQ_MODEL = env("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL = env("GROQ_MODEL", "openai/gpt-oss-120b")
 # Order to try. "template" is an offline, no-LLM fallback so a run never dies.
 LLM_ORDER = [p.strip() for p in env("LLM_ORDER", "gemini,groq,template").split(",") if p.strip()]
 TARGET_SECONDS = int(env("TARGET_SECONDS", "40"))
