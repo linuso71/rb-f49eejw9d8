@@ -2,7 +2,7 @@ name: daily-story
 
 on:
   schedule:
-    - cron: "30 0 * * *"   # 06:00 IST
+    - cron: "17 0 * * *"   # 05:47 IST (off-peak minute: GitHub drops fewer runs than on :00/:30)
   workflow_dispatch:
 
 permissions:
