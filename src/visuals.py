@@ -331,8 +331,10 @@ def frame_overlay(theme, source: str, label: str, out: Path) -> Path:
 
 # ---- cartoon style: stickers + animated sunburst ------------------------------------
 
-STICKER_SUFFIX = ("cute 3D cartoon character, full body, centered, isolated on a solid flat pure white "
-                  "background, no gradient, no floor, no shadow, no text")
+GREEN = config.env("STICKER_BG", "white").lower() == "green"   # green screen keeps white clothes (testing)
+_BG = ("on a solid flat bright green chroma key background (#00FF00), no green clothing" if GREEN
+       else "isolated on a solid flat pure white background")
+STICKER_SUFFIX = (f"cute 3D cartoon character, full body, centered, {_BG}, no gradient, no floor, no shadow, no text")
 
 
 def cutout(img: Image.Image) -> Image.Image:
@@ -378,6 +380,12 @@ def cutout(img: Image.Image) -> Image.Image:
     if not bbox:
         return im.convert("RGBA")
     rgba = im.convert("RGBA")
+    arr = np.asarray(rgba).copy()
+    r, g, b = arr[..., 0].astype(int), arr[..., 1].astype(int), arr[..., 2].astype(int)
+    edge = np.asarray(alpha.filter(ImageFilter.MinFilter(9))) < 250   # only the outline band, never the inside
+    spill = (g > np.maximum(r, b) + 12) & edge & GREEN   # green-screen fringe: pull green down on the edge
+    arr[..., 1] = np.where(spill, np.maximum(r, b) + 12, g).clip(0, 255)
+    rgba = Image.fromarray(arr.astype(np.uint8), "RGBA")
     rgba.putalpha(alpha)
     rgba, alpha = rgba.crop(bbox), alpha.crop(bbox)
     pad = 30
@@ -497,8 +505,8 @@ def pose_sheet(desc: str, seed: int, style: str | None = None, action: str = "da
     bottom-aligned so swapping poses looks like movement, not jumping. Pose 0 is the idle/first pose."""
     look = style or "3D Pixar style, bright colours"
     prompt = (f"character sheet of ONE {desc} shown four times in a 2 by 2 grid, the exact same character in "
-              f"{POSE_ACTIONS.get(action, POSE_ACTIONS['dance'])}, {look}, each pose separated with white space, "
-              "plain pure white background, no text")
+              f"{POSE_ACTIONS.get(action, POSE_ACTIONS['dance'])}, {look}, each pose clearly separated, "
+              f"{_BG}, no text")
     img = ai_image(prompt, seed, size=(1024, 1024), suffix="full body, consistent character design")
     if img is None:
         return None

@@ -235,7 +235,8 @@ NOT a translation: write "Purtgaali", "Angrez", "Arab Sagar", never "Portuguese"
 so the subtitles match exactly what the viewer hears.
 2–4 characters. voice: one of female, female_young, male, male_young, male_old, male_deep, foreigner, kid.
 "look": English description for a flat cartoon (clothes, era, age) — no real photos, no text.
-Photos: 5–8 English prompts for vintage storybook illustrations of places/objects/scenes (no gore, no text);
+Photos: 5–8 English prompts for vintage storybook illustrations of places/objects/scenes (no gore, no text,
+NEVER a portrait or face of the real historical person — show their work, tools, places, crowds from afar instead);
 each scene may reference one photo id. "banner": a short ALL CAPS place/date label or null.
 "music" per scene: mystery | tension | thinking | proud | sad | adventure (change it only when the mood changes).
 "emotion" per scene (how the line is spoken): calm | excited | sad | angry | whisper | proud | fear | suspense.
