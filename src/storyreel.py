@@ -280,6 +280,8 @@ each scene may reference one photo id. "banner": a short ALL CAPS place/date lab
 explorers, adventure -> often male; science, social reform, emotional or women-led stories -> often female; vary it).
 "emotion" per scene (how the line is spoken): calm | excited | sad | angry | whisper | proud | fear | suspense.
 Use simple, common Hindi words that are easy to pronounce; avoid rare Sanskrit-heavy words when a simpler one exists.
+Write acronyms in CAPITALS (they are spoken letter by letter) and give the full form the first time, e.g.
+"TTL, यानी Time To Live".
 "dark": true for night / war / sad scenes.
 
 Return ONLY JSON:

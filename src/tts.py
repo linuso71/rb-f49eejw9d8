@@ -134,6 +134,27 @@ def gemini_tts(text: str, voice: str, style: str, out: Path) -> bool:
         return False
 
 
+HI_LETTERS = {"A": "ए", "B": "बी", "C": "सी", "D": "डी", "E": "ई", "F": "एफ़", "G": "जी", "H": "एच", "I": "आई",
+              "J": "जे", "K": "के", "L": "एल", "M": "एम", "N": "एन", "O": "ओ", "P": "पी", "Q": "क्यू", "R": "आर",
+              "S": "एस", "T": "टी", "U": "यू", "V": "वी", "W": "डब्ल्यू", "X": "एक्स", "Y": "वाई", "Z": "ज़ेड"}
+# ALL-CAPS words that are normally said as a word, not letter by letter
+SAY_AS_WORD = {"OK", "NASA", "ISRO", "UNESCO", "RAM", "ROM", "LAN", "WAN", "PIN", "GIF", "SIM", "RADAR", "LASER"}
+
+
+def spell_acronyms(text: str, lang: str) -> str:
+    """For the VOICE only: say ALL-CAPS terms (TTL, API, CDN, DB…) letter by letter. Subtitles keep the original."""
+    import re as _re
+
+    def rep(m):
+        w = m.group(0)
+        if w in SAY_AS_WORD:
+            return w
+        if lang == "hi":
+            return " ".join(HI_LETTERS[c] for c in w)
+        return " ".join(w)            # English: "T T L"
+    return _re.sub(r"(?<![A-Za-z])[A-Z]{2,6}(?![a-z])", rep, text)
+
+
 def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
     """Voices every scene. Engines per scene: "parler" (Indic Parler description), "gemini_voice", else edge-tts.
     Writes scene_N.wav/mp3, returns [{audio, dur, words}] per scene."""
@@ -144,10 +165,11 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
     jobs = []
     for i, sc in enumerate(scenes):
         if sc.get("parler") and config.env("TTS_ENGINE", "parler") == "parler":
-            key = hashlib.sha1((sc["say"] + "|" + sc["parler"]).encode()).hexdigest()[:16]
+            key = hashlib.sha1((spell_acronyms(sc["say"], config.LANG) + "|" + sc["parler"]).encode()).hexdigest()[:16]
             raw[i] = cache / f"parler_{key}.wav"   # already voiced before? the worker skips existing files
             if not raw[i].exists():
-                jobs.append({"text": sc["say"], "description": sc["parler"], "out": str(raw[i])})
+                jobs.append({"text": spell_acronyms(sc["say"], config.LANG), "description": sc["parler"],
+                             "out": str(raw[i])})
     if jobs and not parler_batch(jobs, workdir):
         raw = {}
     USED.update(p for p in raw.values() if Path(p).exists())
@@ -159,7 +181,8 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
         if i in raw and Path(raw[i]).exists():
             _trim(raw[i], audio)
             engine = "parler"
-        elif sc.get("gemini_voice") and gemini_tts(sc["say"], sc["gemini_voice"], sc.get("gemini_style", "Say"),
+        elif sc.get("gemini_voice") and gemini_tts(spell_acronyms(sc["say"], config.LANG), sc["gemini_voice"],
+                                                   sc.get("gemini_style", "Say"),
                                                    workdir / f"scene_{i}_raw.wav"):
             _trim(workdir / f"scene_{i}_raw.wav", audio)
             engine = "gemini"
@@ -168,7 +191,8 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
             audio = workdir / f"scene_{i}.mp3"
             for attempt in range(3):
                 try:
-                    words = asyncio.run(_speak(sc["say"], audio, sc.get("voice"), sc.get("rate"), sc.get("pitch")))
+                    words = asyncio.run(_speak(spell_acronyms(sc["say"], config.LANG), audio, sc.get("voice"),
+                                               sc.get("rate"), sc.get("pitch")))
                     break
                 except Exception as e:
                     print(f"  ! tts attempt {attempt + 1}: {e}")

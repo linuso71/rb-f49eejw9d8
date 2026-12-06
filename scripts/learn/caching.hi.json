@@ -2,20 +2,10 @@
   "topic": "Caching explained (Hindi)",
   "style": "tech",
   "label": "SYSTEM DESIGN",
-  "mood": "topic",
+  "mood": "learn",
   "title": "Cache कैसे काम करता है? ⚡ System Design in Hindi",
   "hook_text": "Cache का जादू!",
   "target_seconds": 80,
-  "soundtrack": [
-    {
-      "scene": 0,
-      "track": "Thinking Music"
-    },
-    {
-      "scene": 5,
-      "track": "Clean Soul"
-    }
-  ],
   "scenes": [
     {
       "say": "हर बार जब आप कोई app खोलते हैं, तो पीछे एक छोटी सी चीज़ उसे तेज़ बनाती है, cache।",
@@ -259,8 +249,8 @@
       "parler": "Aman explains a technical topic in a clear, calm and friendly voice at a moderate pace, like a good teacher. The recording is of very high quality, with the speaker's voice sounding clear and very close up."
     },
     {
-      "say": "पर cache का data पुराना भी हो सकता है, इसलिए हर entry की एक expiry रखते हैं, जिसे TTL कहते हैं।",
-      "sub": "Par cache ka data purana bhi ho sakta hai, isliye har entry ki ek expiry rakhte hain, jise TTL kehte hain.",
+      "say": "पर cache का data पुराना भी हो सकता है, इसलिए हर entry की एक expiry रखते हैं, जिसे TTL यानी Time To Live कहते हैं।",
+      "sub": "Par cache ka data purana bhi ho sakta hai, isliye har entry ki ek expiry rakhte hain, jise TTL yaani Time To Live kehte hain.",
       "emphasis": [],
       "image": "tech",
       "image_prompt": "tech",
@@ -327,5 +317,6 @@
     "#techinhindi",
     "#programming",
     "#developers"
-  ]
+  ],
+  "track": "Chill Wave"
 }

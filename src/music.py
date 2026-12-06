@@ -69,6 +69,9 @@ LIBRARY = {
               "Inspired"],
     "fun": ["Fluffing a Duck", "Monkeys Spinning Monkeys", "Sneaky Snitch", "Hyperfun", "Carefree", "Wholesome",
             "Pixel Peeker Polka - faster"],
+    # learning / system-design explainers: calm, steady, lo-fi-ish beds that never fight the teacher's voice
+    "learn": ["Tech Talk", "Deliberate Thought", "Chill Wave", "Cool Vibes", "Digital Lemonade", "Wallpaper",
+              "Airport Lounge", "Lobby Time", "Backbay Lounge", "Floating Cities"],
 }
 
 

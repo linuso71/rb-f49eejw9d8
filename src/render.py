@@ -334,6 +334,10 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
         track, credit = music.soundtrack(script["soundtrack"], offsets, total, wd / "music.wav", lufs)
         print(f"  music: {len(script['soundtrack'])}-section soundtrack")
         music_norm = "anull"  # sections are already levelled
+    elif script.get("track") and music.fetch_track(script["track"]):   # one named track for the whole video
+        track, credit = music.fetch_track(script["track"]), music.credit_for([script["track"]])
+        print(f"  music: {track.name}")
+        music_norm = f"loudnorm=I={config.MUSIC_LUFS}:TP=-8:LRA=11"
     else:
         track, credit = music.pick_track(seed, mood)
         print(f"  music: {track.name}")
