@@ -8,7 +8,7 @@ on:
       video_type:
         description: "Video type"
         type: choice
-        options: [gumnaam-kahaniyan]
+        options: [gumnaam-kahaniyan, system-design-learning]
         default: gumnaam-kahaniyan
       input_mode:
         description: "auto = AI picks the topic | topic | content = your notes/article | script = your own lines"
@@ -69,12 +69,20 @@ jobs:
           RERENDER: ${{ github.event.inputs.rerender }}
           INPUT_MODE: ${{ github.event.inputs.input_mode }}
           INPUT_TEXT: ${{ github.event.inputs.input_text }}
+          VIDEO_TYPE: ${{ github.event.inputs.video_type || 'gumnaam-kahaniyan' }}
         run: |
           if [ -n "$RERENDER" ]; then
             curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
             mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
             rclone copy "gdrive:reels-bot/$RERENDER/bundle" out/_resume/bundle
             uv run python -W ignore generate.py --from-job out/_resume --lang hi
+          elif [ "$VIDEO_TYPE" = "system-design-learning" ]; then   # manual runs only (the schedule makes stories)
+            case "$INPUT_MODE" in
+              topic)   uv run python -W ignore generate.py --lang hi --learn-topic "$INPUT_TEXT" ;;
+              content) uv run python -W ignore generate.py --lang hi --learn-content "$INPUT_TEXT" ;;
+              script)  uv run python -W ignore generate.py --lang hi --learn-script "$INPUT_TEXT" ;;
+              *)       uv run python -W ignore generate.py --lang hi --learn ;;
+            esac
           else
             case "$INPUT_MODE" in
               topic)   uv run python -W ignore generate.py --story --lang hi --story-topic "$INPUT_TEXT" ;;
@@ -107,7 +115,7 @@ jobs:
         run: |
           git config user.name "reels-bot"
           git config user.email "reels-bot@users.noreply.github.com"
-          git add data/stories.json
+          git add data/stories.json data/learn_topics.json
           if ! git diff --cached --quiet; then
             git commit -m "story: $(cat out/latest.txt)"
             git pull --rebase -q origin main

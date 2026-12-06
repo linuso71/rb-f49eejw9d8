@@ -24,6 +24,7 @@ def slug(text: str) -> str:
 
 
 STORIES = config.DATA / "stories.json"
+LEARN_DONE = config.DATA / "learn_topics.json"
 
 
 def _text_arg(v: str | None) -> str | None:
@@ -58,6 +59,28 @@ def write_story(topic: str | None = None, content: str | None = None, script_tex
     raise RuntimeError("no LLM could write a story (set GEMINI_API_KEY or GROQ_API_KEY)")
 
 
+def write_learn(topic: str | None = None, content: str | None = None, script_text: str | None = None) -> dict:
+    """Ask the LLM for a system-design lesson spec (src/learnreel.py format)."""
+    from src import learnreel
+    done = json.loads(LEARN_DONE.read_text()) if LEARN_DONE.exists() else []
+    prompt = learnreel.prompt([d["topic"] for d in done], topic, content, script_text, config.LANG)
+    for name in [p for p in config.LLM_ORDER if p in script.PROVIDERS]:
+        for attempt in range(3):
+            try:
+                raw = script.PROVIDERS[name](prompt)
+                raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M)
+                spec = json.loads(raw)
+                script.validate(learnreel.build(spec))          # dry-run the layout: catch problems now
+                spec["_kind"], spec["_provider"] = "learn", name
+                print(f"  lesson by {name}: {spec.get('topic')} ({len(spec['scenes'])} scenes)")
+                return spec
+            except Exception as e:
+                print(f"  ! {name} attempt {attempt + 1}: {str(e)[:200]}")
+                if "not set" in str(e):
+                    break
+    raise RuntimeError("no LLM could write a lesson (set GEMINI_API_KEY or GROQ_API_KEY)")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--lang", choices=["en", "hi"], help="narration language (default from LANG_MODE)")
@@ -74,6 +97,11 @@ def main() -> None:
     ap.add_argument("--story-content", help="--story using only these notes/article (text or a .txt file)")
     ap.add_argument("--story-script", help="--story from your own script (text or a .txt file), wording kept")
     ap.add_argument("--bubble-style", choices=["side", "top"], help="dialogue bubbles beside or above the speaker")
+    ap.add_argument("--learn", action="store_true", help="system-design learning reel; the LLM picks a topic")
+    ap.add_argument("--learn-topic", help="--learn about this topic")
+    ap.add_argument("--learn-content", help="--learn from these notes/article (text or a .txt file)")
+    ap.add_argument("--learn-script", help="--learn from your own script (text or a .txt file)")
+    ap.add_argument("--learn-file", type=Path, help="learning reel from a lesson spec JSON")
     ap.add_argument("--from-job", type=Path, help="re-render a story from a saved job folder (uses its bundle/: "
                                                   "story + images + voices; only changed parts are regenerated)")
     args = ap.parse_args()
@@ -117,9 +145,24 @@ def main() -> None:
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     if not dst.exists():
                         shutil.copy2(f, dst)
-            args.story_file = b / "story.json"
+            spec_file = b / "story.json"
+            if json.loads(spec_file.read_text()).get("_kind") == "learn":
+                args.learn_file = spec_file
+            else:
+                args.story_file = spec_file
             print(f"Re-rendering from {b} (reusing saved images and voices)")
-        if args.story or args.story_file:
+        if args.learn or args.learn_topic or args.learn_content or args.learn_script or args.learn_file:
+            from src import learnreel
+            if args.learn_file:
+                spec = json.loads(args.learn_file.read_text())
+            else:
+                spec = write_learn(args.learn_topic, _text_arg(args.learn_content), _text_arg(args.learn_script))
+            spec["_kind"] = "learn"
+            sc = script.validate(learnreel.build(spec))
+            sc["provider"] = spec.get("_provider", "file")
+            meta = {"mode": "topic", "story": {"title": sc["topic"], "url": "", "source": "", "image": ""},
+                    "label": args.label or sc["label"], "mood": "learn", "story_spec": spec}
+        elif args.story or args.story_file:
             from src import storyreel
             if args.story_file:
                 story = json.loads(args.story_file.read_text())
@@ -226,12 +269,13 @@ def main() -> None:
         print(f"  bundle saved: {len(visuals.USED)} images, {len(tts.USED)} voice lines")
         (config.OUT / "latest.txt").write_text(job_id + "\n")
     if meta.get("story_spec") and not args.rerender and not args.from_job:
-        done = json.loads(STORIES.read_text()) if STORIES.exists() else []
+        log = LEARN_DONE if meta["story_spec"].get("_kind") == "learn" else STORIES
+        done = json.loads(log.read_text()) if log.exists() else []
         done.append({"topic": meta["story"]["title"], "job_id": job_id,
                      "date": datetime.now(timezone.utc).date().isoformat(),
                      "music": [c["track"] for c in sc.get("soundtrack", [])]})
         config.DATA.mkdir(exist_ok=True)
-        STORIES.write_text(json.dumps(done, indent=2, ensure_ascii=False))
+        log.write_text(json.dumps(done, indent=2, ensure_ascii=False))
     print(f"\n✅ {video}  ({meta['duration']}s, built in {time.time() - t0:.0f}s)")
     print(f"Title: {sc['title']}\n\n{caption}")
 
