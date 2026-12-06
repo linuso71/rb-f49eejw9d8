@@ -337,6 +337,35 @@ _BG = ("on a solid flat bright green chroma key background (#00FF00), no green c
 STICKER_SUFFIX = (f"cute 3D cartoon character, full body, centered, {_BG}, no gradient, no floor, no shadow, no text")
 
 
+_SEG = None
+SEG_URL = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/silueta.onnx"
+
+
+def ml_mask(img: Image.Image) -> np.ndarray | None:
+    """Subject mask (0..1) from the small 'silueta' background-removal model (rembg project, ~43 MB, CPU).
+    It recognises the figure itself, so white clothes on a white background survive. None if unavailable."""
+    global _SEG
+    try:
+        import onnxruntime as ort
+        path = config.ASSETS / "models" / "silueta.onnx"
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            r = httpx.get(SEG_URL, timeout=120, follow_redirects=True)
+            r.raise_for_status()
+            path.write_bytes(r.content)
+        if _SEG is None:
+            _SEG = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+        x = np.asarray(img.convert("RGB").resize((320, 320), Image.LANCZOS)).astype(np.float32)
+        x = x / max(1.0, x.max())
+        x = (x - np.array([0.485, 0.456, 0.406])) / np.array([0.229, 0.224, 0.225])
+        out = _SEG.run(None, {_SEG.get_inputs()[0].name: x.transpose(2, 0, 1)[None].astype(np.float32)})[0][0, 0]
+        out = (out - out.min()) / max(1e-6, out.max() - out.min())
+        return np.asarray(Image.fromarray((out * 255).astype(np.uint8)).resize(img.size, Image.LANCZOS)) / 255.0
+    except Exception as e:
+        print(f"  ! background-removal model unavailable ({str(e)[:80]}); using colour cut-out")
+        return None
+
+
 def cutout(img: Image.Image) -> Image.Image:
     """Remove the background, then add a white sticker outline + soft shadow.
 
@@ -356,9 +385,13 @@ def cutout(img: Image.Image) -> Image.Image:
         lab = np.argmin(((border[:, None] - centers[None]) ** 2).sum(-1), axis=1)
         centers = np.stack([border[lab == k].mean(0) if np.any(lab == k) else centers[k] for k in range(len(centers))])
     near_bg = np.sqrt(((small[:, :, None, :] - centers[None, None]) ** 2).sum(-1)).min(-1) < 42
+    # seal the character's outline: thicken everything that is NOT background-coloured (outlines, skin, cloth)
+    # so the fill can't leak through tiny gaps into white clothes; the band is given back to the bg afterwards
+    wall = Image.fromarray((~near_bg * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))
+    near_bg_open = near_bg & (np.asarray(wall) == 0)
     bg = np.zeros((sh, sw), bool)
     bg[0, :] = bg[-1, :] = bg[:, 0] = bg[:, -1] = True
-    bg &= near_bg
+    bg &= near_bg_open
     step = 6  # max colour change between neighbouring background pixels
     for _ in range(3000):  # grow the background from the border: smooth steps AND background-like colour
         grow = np.zeros_like(bg)
@@ -367,13 +400,23 @@ def cutout(img: Image.Image) -> Image.Image:
             if dy: nb[0 if dy > 0 else -1, :] = False
             if dx: nb[:, 0 if dx > 0 else -1] = False
             diff = np.abs(small - np.roll(small, (dy, dx), axis=(0, 1))).max(-1)
-            grow |= nb & (diff <= step) & near_bg
+            grow |= nb & (diff <= step) & near_bg_open
         new = bg | grow
         if new.sum() == bg.sum():
             break
         bg = new
+    # give the sealed band next to the outline back to the background (only where it is background-coloured)
+    grown = np.asarray(Image.fromarray((bg * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) > 0
+    bg = bg | (grown & near_bg)
     mask = Image.fromarray(np.where(bg, 0, 255).astype(np.uint8), "L").resize((w, h), Image.BILINEAR)
     fg = np.asarray(mask) > 127
+    m = ml_mask(im)
+    if m is not None:
+        # the AI mask decides what the figure is; the colour result only adds thin details (swords, fingers)
+        # right next to it, never background blobs elsewhere
+        ai = m > 0.5
+        near = np.asarray(Image.fromarray((ai * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(15))) > 0
+        fg = ai | (fg & near)
     alpha = Image.fromarray((fg * 255).astype(np.uint8), "L").filter(ImageFilter.MinFilter(3))
     alpha = alpha.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.2))
     bbox = alpha.point(lambda v: 255 if v > 40 else 0).getbbox()

@@ -578,10 +578,28 @@ def draw_photo(canvas: Image.Image, it: dict, cx, cy, s: float):
         card = Image.new("RGBA", (w, w - 2 * pad + pad + bottom), (250, 247, 238, 255))
         card.paste(inner, (pad, pad))
         cd = ImageDraw.Draw(card)
-        if it.get("label"):
-            lf = font(max(8, int(bottom * 0.42)))
-            cd.text((w / 2, w - pad + bottom * 0.45), str(it["label"]).upper(), font=lf, fill=(60, 45, 30),
-                    anchor="mm")
+        if it.get("label"):  # caption shrinks (and wraps to 2 lines) so it always fits inside the polaroid
+            txt = str(it["label"]).upper()
+            size = int(bottom * 0.42)
+            lines = [txt]
+            while size > 10:
+                lf = font(size)
+                if lf.getlength(txt) <= w * 0.88:
+                    lines = [txt]
+                    break
+                words = txt.split()
+                if len(words) > 1:
+                    cut = max(1, len(words) // 2)
+                    two = [" ".join(words[:cut]), " ".join(words[cut:])]
+                    if max(lf.getlength(x) for x in two) <= w * 0.88 and size <= bottom * 0.34:
+                        lines = two
+                        break
+                size -= 2
+            lf = font(size)
+            lh = size * 1.1
+            y0 = w - pad + bottom * 0.45 - lh * (len(lines) - 1) / 2
+            for k, line in enumerate(lines):
+                cd.text((w / 2, y0 + k * lh), line, font=lf, fill=(60, 45, 30), anchor="mm")
         tape = Image.new("RGBA", (int(w * 0.32), int(w * 0.09)), (235, 220, 160, 190))
         out = Image.new("RGBA", (card.width + 40, card.height + 60), (0, 0, 0, 0))
         sh = Image.new("RGBA", card.size, (0, 0, 0, 110))
