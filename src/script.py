@@ -67,7 +67,7 @@ Return ONLY this JSON:
   "title": "YouTube Shorts title, max 70 chars, curiosity-driven but accurate",
   "hook_text": "...",
   "scenes": [{{"say": "...", "image": "...", "image_prompt": "...", "emphasis": ["..."]}}],
-  "caption": "Instagram caption in the same language: 2–3 short lines, 1–2 emojis, end with a question to drive comments",
+  "caption": "Instagram caption (if Hindi: Hinglish in Roman letters, NOT Devanagari): 2–3 short lines, 1–2 emojis, end with a question to drive comments",
   "hashtags": ["#ai", "... 8–12 relevant hashtags total"]
 }}"""
 
@@ -234,7 +234,7 @@ Return ONLY this JSON:
   "title": "YouTube Shorts title, max 70 chars",
   "hook_text": "...",
   "scenes": [{{"say": "...", "image": "...", "image_prompt": "...", "emphasis": ["..."], "diagram": {{...}}}}],
-  "caption": "Instagram caption in the same language: 2–3 short lines, 1–2 emojis, end with a question",
+  "caption": "Instagram caption (if Hindi: Hinglish in Roman letters, NOT Devanagari): 2–3 short lines, 1–2 emojis, end with a question",
   "hashtags": ["#systemdesign", "... 8–12 total"]
 }}"""
 

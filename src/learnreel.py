@@ -216,7 +216,8 @@ Rules:
   "200 ms", "TTL = 60s"), fill (stack fills), expire (stack turns stale; text). 1-4 actions per scene.
   Every node must be shown (or connected) before it is glowed or annotated.
 - title: catchy Hindi/English title with one emoji, max 70 chars. hook_text: 2-4 word big hook.
-  caption: 2-3 lines ending in a question to the viewer. hashtags: 8-10 (#systemdesign first). No @handles.
+  caption: 2-3 lines in Hinglish (Hindi in Roman/English letters, NOT Devanagari, e.g. "Cache ke bina
+  har app slow ho jaata 😅"), ending in a question to the viewer. hashtags: 8-10 (#systemdesign first). No @handles.
 
 Return ONLY JSON:
 {{"topic": "...", "title": "...", "hook_text": "...", "caption": "...", "hashtags": ["#systemdesign", ...],
