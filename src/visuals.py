@@ -322,13 +322,16 @@ def hook_card(text: str, theme, out: Path) -> Path:
     return out
 
 
-def frame_overlay(theme, source: str, label: str, out: Path) -> Path:
+def frame_overlay(theme, source: str, label: str, out: Path, light: bool = False) -> Path:
     """Persistent layer: top/bottom shading for legibility, brand pill + date + source, handle."""
     accent = theme[3]
     a = np.zeros((H, 1), dtype=np.float32)
     y = np.arange(H)
     a[:, 0] = np.where(y < 480, 190 * (1 - y / 480) ** 1.5, 0)
-    a[:, 0] += np.where(y > 880, 235 * ((y - 880) / (H - 880)) ** 1.2, 0)
+    if light:   # drawn worlds: only a soft band behind the captions
+        a[:, 0] += np.where(y > 1450, 150 * np.clip((y - 1450) / 200, 0, 1), 0)
+    else:
+        a[:, 0] += np.where(y > 880, 235 * ((y - 880) / (H - 880)) ** 1.2, 0)
     alpha = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8).repeat(W, axis=1), "L")
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     img.putalpha(alpha)

@@ -1,0 +1,456 @@
+{
+ "topic": "Khargosh aur Kachua - unkahi kahani",
+ "style": "world",
+ "label": "UNKAHA SACH",
+ "mood": "history",
+ "title": "खरगोश सोया नहीं था… 🐇🐢 कहानी का दूसरा सच",
+ "hook_text": "कछुआ क्यों रोया?",
+ "target_seconds": 95,
+ "soundtrack": [
+  {
+   "scene": 0,
+   "track": "Echoes of Time"
+  },
+  {
+   "scene": 3,
+   "track": "Long Road Ahead"
+  },
+  {
+   "scene": 6,
+   "track": "Heartbreaking"
+  }
+ ],
+ "scenes": [
+  {
+   "say": "कछुआ रेस जीत गया, और पूरा जंगल खरगोश पर हँसा… पर उसी शाम, कछुआ अकेले में रोया।",
+   "sub": "Kachhua race jeet gaya, aur poora jungle khargosh par hansa… par usi shaam, kachhua akele mein roya.",
+   "world": {
+    "time": "day",
+    "camera": {
+     "from": 3150,
+     "to": 3260
+    },
+    "props": [
+     {
+      "type": "finish",
+      "x": 3620,
+      "text": "FINISH"
+     },
+     {
+      "type": "crowd",
+      "x": 3560,
+      "n": 5
+     }
+    ],
+    "punch_on": "रोया",
+    "actors": [
+     {
+      "id": "tortoise",
+      "kind": "tortoise",
+      "x": 3480,
+      "to_x": 3760,
+      "action": "walk",
+      "then": "cheer",
+      "move_dur": 3.5,
+      "z": 1
+     }
+    ]
+   },
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "किसी ने ये नहीं पूछा… जो खरगोश सबसे तेज़ था, वो रेस के बीच में सोया क्यों?",
+   "sub": "Kisi ne ye nahi poochha… jo khargosh sabse tez tha, wo race ke beech mein soya kyun?",
+   "world": {
+    "time": "day",
+    "camera": {
+     "from": 1620,
+     "to": 1700
+    },
+    "zoom": [
+     1.0,
+     1.12
+    ],
+    "props": [
+     {
+      "type": "tree",
+      "x": 2020
+     },
+     {
+      "type": "thorns",
+      "x": 2400
+     }
+    ],
+    "actors": [
+     {
+      "id": "hare",
+      "kind": "hare",
+      "x": 2160,
+      "action": "sleep",
+      "emote": "?",
+      "emote_on": "क्यों"
+     }
+    ]
+   },
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "किताब कहती है, खरगोश घमंड में सो गया… और कहानी वहीं ख़त्म हो जाती है।",
+   "sub": "Kitaab kehti hai, khargosh ghamand mein so gaya… aur kahani wahin khatam ho jaati hai.",
+   "world": {
+    "time": "day",
+    "camera": {
+     "from": 1600,
+     "to": 1760
+    },
+    "props": [
+     {
+      "type": "tree",
+      "x": 2020
+     },
+     {
+      "type": "thorns",
+      "x": 2400
+     }
+    ],
+    "actors": [
+     {
+      "id": "hare",
+      "kind": "hare",
+      "x": 2160,
+      "action": "sleep"
+     },
+     {
+      "id": "tortoise",
+      "kind": "tortoise",
+      "x": 1700,
+      "to_x": 2700,
+      "action": "walk",
+      "z": 1
+     }
+    ]
+   },
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "पर असली कहानी… उससे दस मिनट पहले शुरू हुई थी।",
+   "sub": "Par asli kahani… usse das minute pehle shuru hui thi.",
+   "world": {
+    "time": "day",
+    "fade_in": true,
+    "camera": {
+     "follow": "hare",
+     "lead": 160
+    },
+    "card": {
+     "text": "10 मिनट पहले…",
+     "on": "असली"
+    },
+    "props": [
+     {
+      "type": "sign",
+      "x": 420,
+      "text": "START"
+     }
+    ],
+    "actors": [
+     {
+      "id": "hare",
+      "kind": "hare",
+      "x": 400,
+      "to_x": 1500,
+      "action": "run",
+      "move_on": 0.3
+     }
+    ]
+   },
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "रास्ते में, काँटों की झाड़ी में फँसा एक छोटा हिरन… ज़ोर-ज़ोर से रो रहा था।",
+   "sub": "Raaste mein, kaanton ki jhaadi mein phansa ek chhota hiran… zor-zor se ro raha tha.",
+   "world": {
+    "time": "day",
+    "camera": {
+     "from": 1300,
+     "to": 1720
+    },
+    "props": [
+     {
+      "type": "tree",
+      "x": 2020
+     },
+     {
+      "type": "thorns",
+      "x": 2400
+     }
+    ],
+    "actors": [
+     {
+      "id": "hare",
+      "kind": "hare",
+      "x": 1500,
+      "to_x": 2140,
+      "action": "run",
+      "move_dur": 2.2,
+      "then": "idle",
+      "emote": "!",
+      "emote_on": "हिरन",
+      "face": 1
+     },
+     {
+      "id": "fawn",
+      "kind": "fawn",
+      "x": 2420,
+      "action": "stuck",
+      "face": -1
+     }
+    ]
+   },
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "खरगोश रुका… रेस भूल गया। और अपने दाँतों से, एक-एक काँटा काटने लगा।",
+   "sub": "Khargosh ruka… race bhool gaya. Aur apne daanton se, ek-ek kaanta kaatne laga.",
+   "world": {
+    "time": "day",
+    "camera": {
+     "x": 1760
+    },
+    "zoom": [
+     1.05,
+     1.18
+    ],
+    "props": [
+     {
+      "type": "tree",
+      "x": 2020
+     },
+     {
+      "type": "thorns",
+      "x": 2400
+     }
+    ],
+    "actors": [
+     {
+      "id": "hare",
+      "kind": "hare",
+      "x": 2190,
+      "action": "idle",
+      "switch_on": "दाँतों",
+      "switch_to": "chew",
+      "face": 1
+     },
+     {
+      "id": "fawn",
+      "kind": "fawn",
+      "x": 2420,
+      "action": "stuck",
+      "face": -1
+     }
+    ]
+   },
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "हिरन आज़ाद हो गया… पर खरगोश के पंजे छिल चुके थे। थक कर, वो वहीं गिर पड़ा।",
+   "sub": "Hiran aazaad ho gaya… par khargosh ke panje chhil chuke the. Thak kar, wo wahin gir pada.",
+   "world": {
+    "time": "day",
+    "camera": {
+     "x": 1760
+    },
+    "props": [
+     {
+      "type": "tree",
+      "x": 2020
+     },
+     {
+      "type": "thorns",
+      "x": 2400
+     }
+    ],
+    "shake_on": "गिर",
+    "actors": [
+     {
+      "id": "hare",
+      "kind": "hare",
+      "x": 2160,
+      "action": "idle",
+      "switch_on": "थक",
+      "switch_to": "tired",
+      "face": 1
+     },
+     {
+      "id": "fawn",
+      "kind": "fawn",
+      "x": 2420,
+      "to_x": 3300,
+      "move_on": "आज़ाद",
+      "move_dur": 2.5,
+      "action": "run",
+      "before": "stuck",
+      "face": 1
+     }
+    ]
+   },
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "जब आँख खुली, कछुआ जीत चुका था… और पूरे जंगल ने कहा, घमंडी था, सो गया!",
+   "sub": "Jab aankh khuli, kachhua jeet chuka tha… aur poore jungle ne kaha, ghamandi tha, so gaya!",
+   "world": {
+    "time": "sunset",
+    "fade_in": true,
+    "camera": {
+     "from": 1700,
+     "to": 1740
+    },
+    "zoom": [
+     1.0,
+     1.1
+    ],
+    "props": [
+     {
+      "type": "tree",
+      "x": 2020
+     },
+     {
+      "type": "thorns",
+      "x": 2400
+     }
+    ],
+    "punch_on": "घमंडी",
+    "actors": [
+     {
+      "id": "hare",
+      "kind": "hare",
+      "x": 2160,
+      "action": "sleep",
+      "switch_on": "खुली",
+      "switch_to": "sad",
+      "face": 1
+     }
+    ]
+   },
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "सच सिर्फ़ कछुआ जानता था… क्योंकि रेस में, उसने ये सब अपनी आँखों से देखा था।",
+   "sub": "Sach sirf kachhua jaanta tha… kyunki race mein, usne ye sab apni aankhon se dekha tha.",
+   "world": {
+    "time": "night",
+    "weather": "fireflies",
+    "fade_in": true,
+    "camera": {
+     "from": 3330,
+     "to": 3400
+    },
+    "zoom": [
+     1.0,
+     1.1
+    ],
+    "props": [
+     {
+      "type": "pond",
+      "x": 3900
+     }
+    ],
+    "actors": [
+     {
+      "id": "tortoise",
+      "kind": "tortoise",
+      "x": 3820,
+      "action": "cry",
+      "face": -1
+     }
+    ]
+   },
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "अगली बार किसी को हारा हुआ देखो… तो पहले पूछ लेना, वो रुका क्यों था। अगली कहानी किस पर सुनें? कमेंट करो, और फॉलो करो!",
+   "sub": "Agli baar kisi ko haara hua dekho… toh pehle poochh lena, wo ruka kyun tha. Agli kahani kis par sunein? Comment karo, aur follow karo!",
+   "world": {
+    "time": "night",
+    "weather": "fireflies",
+    "camera": {
+     "x": 3400
+    },
+    "zoom": [
+     1.08,
+     1.0
+    ],
+    "props": [
+     {
+      "type": "pond",
+      "x": 3900
+     }
+    ],
+    "actors": [
+     {
+      "id": "tortoise",
+      "kind": "tortoise",
+      "x": 3820,
+      "action": "cry",
+      "switch_on": "पूछ",
+      "switch_to": "idle",
+      "face": -1
+     },
+     {
+      "id": "hare",
+      "kind": "hare",
+      "x": 3150,
+      "to_x": 3480,
+      "move_dur": 2.5,
+      "action": "walk",
+      "then": "idle",
+      "face": 1
+     }
+    ]
+   },
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  }
+ ],
+ "caption": "Bachpan se suna, khargosh ghamand mein so gaya… par kisi ne poochha woh ruka kyun tha? 🐇🐢\nKahani ka doosra sach, jo kitaab mein nahi tha.\nAapne kabhi kisi ko galat samjha hai? 👇",
+ "hashtags": [
+  "#kahani",
+  "#hindistories",
+  "#moralstory",
+  "#khargoshaurkachua",
+  "#storytime",
+  "#animation",
+  "#hindikahani",
+  "#reels"
+ ]
+}

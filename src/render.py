@@ -56,7 +56,7 @@ def _clean(w: str) -> str:
     return re.sub(r"[^\wऀ-ॿ]", "", w.lower())
 
 
-def build_ass(words: list[dict], emphasis: set[str], accent, path: Path) -> None:
+def build_ass(words: list[dict], emphasis: set[str], accent, path: Path, y: int = 1385) -> None:
     """Big karaoke captions: 1–3 words at a time, spoken word in accent, key words in EMPH."""
     hindi = config.LANG == "hi"
     max_chars = 15 if hindi else 12
@@ -91,7 +91,7 @@ def build_ass(words: list[dict], emphasis: set[str], accent, path: Path) -> None
                 col = acc if k == j else (emph if _clean(x["w"]) in emphasis else white)
                 parts.append(f"{{\\c{col}}}{word}")
             pop = r"\fscx80\fscy80\t(0,100,\fscx100\fscy100)" if j == 0 else ""
-            lines.append(f"Dialogue: 0,{ts(w['start'])},{ts(end)},Cap,,0,0,0,,{{\\pos(540,1385){pop}}}"
+            lines.append(f"Dialogue: 0,{ts(w['start'])},{ts(end)},Cap,,0,0,0,,{{\\pos(540,{y}){pop}}}"
                          + " ".join(parts))
 
     fontname, size = ("Mukta ExtraBold", 128) if hindi else ("Montserrat ExtraBold", 118)
@@ -201,7 +201,7 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
 
     # 1. visuals: diagrams where the script has them, images elsewhere
     num_seed = zlib.crc32(seed.encode()) % 100000
-    diag_idx = {i for i, sc in enumerate(scenes) if sc.get("diagram")}
+    diag_idx = {i for i, sc in enumerate(scenes) if sc.get("diagram") or sc.get("world")}
     print(f"  {len(diag_idx)} diagram scenes, {len(scenes) - len(diag_idx)} image scenes")
     imgs = visuals.scene_images(scenes, article_img, num_seed, wd, skip=diag_idx)
     plates = [None if i in diag_idx else visuals.make_plate(im, theme, num_seed + i) for i, im in enumerate(imgs)]
@@ -211,7 +211,7 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
     carried, prev = [], []
     for i, sc in enumerate(scenes):  # what each diagram scene inherits with "keep": true
         carried.append(prev)
-        if i in diag_idx:
+        if i in diag_idx and sc.get("diagram"):
             all_items, n_carried = diagram.compose(prev, diagram.validate(sc["diagram"]))
             items = diagram.resolve(all_items,
                                     diagram.Timeline(voice[i]["words"], durs[i], hold + 0.2 if i == 0 else 0.0),
@@ -220,6 +220,9 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
         else:
             prev = []
     cartoon = script.get("style") in ("cartoon", "scrapbook", "tech")
+    world_style = script.get("style") == "world"
+    if world_style:
+        from . import world
     scrapbook = script.get("style") == "scrapbook"
     tech = script.get("style") == "tech"
     for k, (name, prompt) in enumerate((script.get("photos") or {}).items()):
@@ -255,6 +258,12 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
         hook = Image.open(visuals.hook_card(script["hook_text"], theme, wd / "hook.png")).convert("RGBA")
 
     def scene_frames(i):
+        if world_style:
+            it = world.frames(scenes[i]["world"], voice[i]["words"], durs[i], seed=num_seed % 1000,
+                              scene_index=i)
+            if i == 0 and hook is not None:
+                it = with_hook(it, hook, hold)
+            return encode(wd / f"seg_{i}.mp4", it)
         if i in diag_idx:
             dg = scenes[i]["diagram"]
             scene_bg = bg
@@ -319,8 +328,8 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
             all_words += [{"w": w["w"], "start": w["start"] + offsets[i], "end": w["end"] + offsets[i]}
                           for w in v["words"]]
     emphasis = {_clean(w) for sc in scenes for e in sc.get("emphasis", []) for w in e.split()}
-    build_ass(all_words, emphasis, accent, wd / "captions.ass")
-    visuals.frame_overlay(theme, source, label, wd / "frame.png")
+    build_ass(all_words, emphasis, accent, wd / "captions.ass", y=1640 if world_style else 1385)
+    visuals.frame_overlay(theme, source, label, wd / "frame.png", light=world_style)
 
     # 4. final composite + mix (music is loudness-normalised on its own so any track sits under the voice)
     duck = "[mus][sc]sidechaincompress=threshold=0.04:ratio=4:attack=20:release=400[duck];"
