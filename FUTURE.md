@@ -1,0 +1,42 @@
+# Future features
+
+Ideas and planned work that are not built yet. Move an item to "Done" (or delete it) when it ships.
+
+## Scheduling and reliability
+
+- **Cloudflare Worker trigger for the daily run.** GitHub's free `schedule` is best effort: around 00:00 UTC
+  (our 05:47 IST slot) it starts jobs hours late (Dec 7: 1:34 PM IST, Dec 8: 4:25 PM IST). A free Cloudflare
+  Worker with a cron trigger can call the GitHub API (`workflow_dispatch`) at the exact time instead; those
+  runs start within about a minute.
+  - Needs: a GitHub fine-grained token (this repo only, "Actions: Read and write"), stored as a Worker secret.
+  - Deploy either by pasting the Worker code in the Cloudflare dashboard, or with a Cloudflare API token that
+    has "Edit Cloudflare Workers" (the current image token cannot deploy Workers).
+  - After it works, remove the `schedule:` block from `daily-story.yml` so no second, late run happens.
+- **Own rclone OAuth client** for Google Drive before rclone's shared client stops working.
+- **Separate Google Cloud projects for the two Gemini keys.** Gemini limits are per project, not per key, so
+  a backup key in the same project adds no quota.
+
+## Channels
+
+- **Education channel daily schedule** (system-design-learning is manual only for now).
+- **English learning videos** (deep English voice, e.g. edge Christopher).
+- **AI / tech news channel upgrade:** Parler voice, Hinglish captions, a meme/screenshot visual style
+  (big bold text, article headlines, reaction images).
+- **"Other side of a famous story" series** (Panchatantra, Akbar–Birbal, Tenali Raman, mythology side
+  characters) in the animated world style, written by Gemini.
+
+## Animated world style (code-drawn, no AI images)
+
+- Gemini writes world-style scripts automatically (cast looks, places, actions on cue words).
+- History stories in the world style: **renderer built** (people with costumes, forts, palaces, ships, cannons,
+  horses, elephants, sea / desert / mountains / village / city / royal court); still needs the Gemini writer and
+  switching the daily Gumnaam Kahaniyan run to it.
+- More animals and characters (elephant, ant, crow, monkey, lion…).
+- Fill the empty upper sky (birds, kites, distant mountains, more clouds).
+
+## Other
+
+- GitHub Pages website (a simple form to queue topics / scripts) and a `queue/` folder for planned videos.
+- Gemini Live native-audio voices test.
+- Green-screen cut-outs (`STICKER_BG=green`) as an option for white clothing.
+- Instagram / YouTube auto-posting (skipped for now).

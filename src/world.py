@@ -103,75 +103,192 @@ def _tree(d, x, y, s, pal, rnd, kind="round"):
             d.ellipse([x + (dx - r) * s, y + (dy - r) * s, x + (dx + r) * s, y + (dy + r) * s], fill=c)
 
 
-@lru_cache(maxsize=4)
-def scenery(time: str, seed: int):
+TIMEMUL = {"day": (255, 255, 255), "sunset": (236, 192, 172), "night": (78, 92, 140)}
+PLACE = {   # day colours; other times are multiplied by TIMEMUL
+    "desert": dict(far=(222, 176, 120), mid=(210, 160, 104), near=(198, 146, 94), ground=((232, 196, 136), (204, 160, 104)),
+                   path=(240, 214, 160), canopy=((120, 140, 70), (140, 160, 80)), trunk=(120, 90, 60)),
+    "mountains": dict(far=(150, 166, 196), mid=(110, 140, 150), near=(84, 130, 96)),
+    "sea": dict(ground=((236, 214, 166), (214, 186, 136)), path=(240, 222, 180), water=((70, 150, 200), (40, 104, 160))),
+    "court": dict(wall=((236, 206, 160), (206, 166, 116)), ground=((226, 204, 176), (190, 160, 128)), path=(170, 34, 50)),
+}
+
+
+def _mul(c, m):
+    return tuple(int(c[i] * m[i] / 255) for i in range(3))
+
+
+def place_pal(place: str, time: str) -> dict:
+    pal = dict(PAL[time])
+    m = TIMEMUL[time]
+    for k, v in PLACE.get(place, {}).items():
+        pal[k] = tuple(_mul(c, m) for c in v) if isinstance(v[0], tuple) else _mul(v, m)
+    return pal
+
+
+def _skyline(d, rnd, lw, base, col, kind):
+    """Distant silhouettes: palaces/forts (city), huts (village)."""
+    x = rnd.uniform(0, 200)
+    while x < lw:
+        if kind == "city":
+            w, h = rnd.uniform(120, 260), rnd.uniform(120, 300)
+            d.rectangle([x, base - h, x + w, base + 20], fill=col)
+            if rnd.random() < 0.6:
+                d.ellipse([x + w * 0.2, base - h - w * 0.45, x + w * 0.8, base - h + w * 0.15], fill=col)
+                d.line([(x + w / 2, base - h - w * 0.45), (x + w / 2, base - h - w * 0.6)], fill=col, width=4)
+            else:
+                for k in range(int(w // 30)):
+                    d.rectangle([x + k * 30, base - h - 18, x + k * 30 + 16, base - h], fill=col)
+            x += w + rnd.uniform(10, 90)
+        else:
+            w = rnd.uniform(110, 170)
+            d.rectangle([x, base - 70, x + w, base + 20], fill=col)
+            d.polygon([(x - 20, base - 60), (x + w / 2, base - 140), (x + w + 20, base - 60)], fill=mix(col, (0, 0, 0), 0.15))
+            x += w + rnd.uniform(120, 400)
+
+
+@lru_cache(maxsize=8)
+def scenery(time: str, seed: int, place: str = "meadow"):
     """Parallax layers: list of (image, y_offset, factor). Same seed -> same landscape at any time of day."""
-    pal = PAL[time]
+    pal = place_pal(place, time)
     rnd = random.Random(seed)
     layers = []
     sky = Image.new("RGBA", (W, H), pal["ground"][1] + (255,))
-    sky.paste(vgrad(W, HZ + 120, *pal["sky"]), (0, 0))
-    if time == "night":
+    if place == "court":    # indoors: a palace wall with arches instead of the sky
+        sky.paste(vgrad(W, HZ + 120, *pal["wall"]), (0, 0))
+    else:
+        sky.paste(vgrad(W, HZ + 120, *pal["sky"]), (0, 0))
+    if time == "night" and place != "court":
         d = ImageDraw.Draw(sky)
         for _ in range(140):
             x, y, r = rnd.uniform(0, W), rnd.uniform(0, HZ - 150), rnd.choice([1, 1, 2, 2, 3])
             d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 240, rnd.randint(120, 255)))
-    for name, base, amp, factor, col, trees in (("far", HZ - 150, 70, 0.15, pal["far"], 0),
-                                                ("mid", HZ - 70, 55, 0.35, pal["mid"], 26),
-                                                ("near", HZ + 10, 35, 0.6, pal["near"], 34)):
-        lw = int(W + WORLD * factor + 200)
-        top = int(base - amp * 2.2 - 260)
-        im = Image.new("RGBA", (lw, HZ + 140 - top), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        pts = [(x, y - top) for x, y in _ridge(rnd, lw, base, amp, 3)]
-        d.polygon(pts + [(lw, im.height), (0, im.height)], fill=col)
-        for _ in range(trees):  # tree silhouettes standing on the ridge
-            x = rnd.uniform(0, lw)
-            yy = np.interp(x, [p[0] for p in pts], [p[1] for p in pts])
-            s = (0.45 if name == "mid" else 0.75) * rnd.uniform(0.8, 1.2)
-            tp = dict(pal, canopy=(mix(col, (0, 0, 0), 0.18), mix(col, (0, 0, 0), 0.08)), trunk=mix(col, (0, 0, 0), 0.3))
-            _tree(d, x, yy + 6, s, tp, rnd, rnd.choice(["round", "pine"]))
-        layers.append((im, top, factor))
+    if place == "court":
+        for factor, gap, wcol in ((0.3, 330, mix(pal["wall"][1], (0, 0, 0), 0.12)), (0.7, 560, mix(pal["wall"][1], (0, 0, 0), 0.3))):
+            lw = int(W + WORLD * factor + 200)
+            im = Image.new("RGBA", (lw, HZ + 140), (0, 0, 0, 0))
+            d = ImageDraw.Draw(im)
+            x = 0
+            while x < lw:
+                if factor < 0.5:      # arch niches on the back wall
+                    d.chord([x + 40, 300, x + 250, 560], 180, 360, fill=wcol)
+                    d.rectangle([x + 40, 430, x + 250, HZ - 60], fill=wcol)
+                    d.rectangle([x, HZ - 40, x + gap, HZ + 140], fill=mix(wcol, (0, 0, 0), 0.1))
+                else:                 # carved pillars in front
+                    d.rectangle([x + 20, 220, x + 110, HZ + 140], fill=wcol)
+                    d.rectangle([x, 200, x + 130, 250], fill=mix(wcol, (255, 230, 150), 0.25))
+                    d.rectangle([x, HZ + 60, x + 130, HZ + 140], fill=mix(wcol, (255, 230, 150), 0.25))
+                x += gap
+            if factor > 0.5:          # hanging lamps
+                for lx in range(260, lw, gap):
+                    d.line([(lx, 0), (lx, 300)], fill=(90, 70, 40), width=4)
+                    d.polygon([(lx - 30, 300), (lx + 30, 300), (lx, 360)], fill=(230, 180, 60))
+            layers.append((im, 0, factor))
+    else:
+        ridges = [("far", HZ - 150, 70, 0.15, pal["far"], 0), ("mid", HZ - 70, 55, 0.35, pal["mid"], 26),
+                  ("near", HZ + 10, 35, 0.6, pal["near"], 34)]
+        if place == "mountains":
+            ridges[0] = ("far", HZ - 330, 230, 0.12, pal["far"], 0)
+            ridges[1] = ("mid", HZ - 150, 110, 0.3, pal["mid"], 30)
+        if place == "desert":
+            ridges = [(n, b, a * 0.6, f, c, 2 if n == "near" else 0) for n, b, a, f, c, _ in ridges]
+        if place == "sea":
+            ridges = [("far", HZ - 40, 25, 0.12, pal["far"], 0)]
+        for name, base, amp, factor, col, trees in ridges:
+            lw = int(W + WORLD * factor + 200)
+            top = int(base - amp * 2.2 - 260)
+            im = Image.new("RGBA", (lw, HZ + 140 - top), (0, 0, 0, 0))
+            d = ImageDraw.Draw(im)
+            pts = [(x, y - top) for x, y in _ridge(rnd, lw, base, amp, 3)]
+            d.polygon(pts + [(lw, im.height), (0, im.height)], fill=col)
+            if place == "mountains" and name == "far":   # snow caps
+                snow = _mul((246, 248, 252), TIMEMUL[time])
+                ys = [q[1] for q in pts]
+                lim = min(ys) + (max(ys) - min(ys)) * 0.3
+                for i in range(1, len(pts) - 1):
+                    if pts[i][1] < lim and pts[i][1] <= pts[i - 1][1] and pts[i][1] <= pts[i + 1][1]:
+                        x0, y0 = pts[i]
+                        d.polygon([(x0 - 70, y0 + 60), (x0, y0), (x0 + 70, y0 + 60), (x0 + 30, y0 + 45), (x0, y0 + 70),
+                                   (x0 - 30, y0 + 45)], fill=snow)
+            if place in ("city", "village") and name == ("mid" if place == "city" else "near"):
+                _skyline(d, rnd, lw, int(np.mean([q[1] for q in pts])) + 10, mix(col, (0, 0, 0), 0.12), place)
+            for _ in range(trees):  # tree silhouettes standing on the ridge
+                x = rnd.uniform(0, lw)
+                yy = np.interp(x, [p[0] for p in pts], [p[1] for p in pts])
+                s = (0.45 if name == "mid" else 0.75) * rnd.uniform(0.8, 1.2)
+                tp = dict(pal, canopy=(mix(col, (0, 0, 0), 0.18), mix(col, (0, 0, 0), 0.08)), trunk=mix(col, (0, 0, 0), 0.3))
+                _tree(d, x, yy + 6, s, tp, rnd, rnd.choice(["round", "pine"]))
+            layers.append((im, top, factor))
     # ground (moves with the camera)
     gw = W + WORLD + 200
     g = vgrad(gw, H - HZ, *pal["ground"]).convert("RGBA")
     d = ImageDraw.Draw(g)
     py = GY - HZ
-    d.rectangle([0, py - 34, gw, py + 46], fill=pal["path"])            # dirt track the characters use
-    d.rectangle([0, py - 34, gw, py - 28], fill=mix(pal["path"], (0, 0, 0), 0.15))
-    for _ in range(int(gw / 9)):                                        # grass tufts + pebbles
-        x, y = rnd.uniform(0, gw), rnd.uniform(10, H - HZ)
-        if py - 40 < y < py + 52:
-            if rnd.random() < 0.3:
-                r = rnd.uniform(2, 5)
-                d.ellipse([x - r, y - r * 0.6, x + r, y + r * 0.6], fill=mix(pal["path"], (0, 0, 0), 0.25))
-            continue
-        h = rnd.uniform(8, 22) * (0.5 + y / (H - HZ))
-        c = mix(pal["ground"][0], (255, 255, 255) if rnd.random() < 0.5 else (0, 0, 0), 0.12)
-        d.polygon([(x - 4, y), (x + 4, y), (x + rnd.uniform(-6, 6), y - h)], fill=c)
-    for _ in range(int(gw / 120)):                                       # little flowers
-        x, y = rnd.uniform(0, gw), rnd.choice([rnd.uniform(20, py - 50), rnd.uniform(py + 70, 700)])
-        c = rnd.choice([(250, 220, 90), (250, 140, 160), (255, 255, 255), (190, 150, 250)])
-        if time == "night":
-            c = mix(c, pal["ground"][1], 0.6)
-        for a in range(5):
-            ax, ay = x + 6 * math.cos(a * 1.26), y + 6 * math.sin(a * 1.26)
-            d.ellipse([ax - 4, ay - 4, ax + 4, ay + 4], fill=c)
+    if place == "sea":      # open water down to the beach
+        g.paste(vgrad(gw, py - 70, *pal["water"]), (0, 0))
+    if place == "court":    # marble floor + red carpet
+        for x in range(0, gw, 160):
+            d.line([(x, 0), (x - 300, H - HZ)], fill=mix(pal["ground"][0], (0, 0, 0), 0.08), width=3)
+        d.rectangle([0, py - 40, gw, py + 60], fill=pal["path"])
+        d.rectangle([0, py - 40, gw, py - 28], fill=_mul((230, 180, 60), TIMEMUL[time]))
+        d.rectangle([0, py + 48, gw, py + 60], fill=_mul((230, 180, 60), TIMEMUL[time]))
+    elif place != "sea":
+        d.rectangle([0, py - 34, gw, py + 46], fill=pal["path"])            # dirt track the characters use
+        d.rectangle([0, py - 34, gw, py - 28], fill=mix(pal["path"], (0, 0, 0), 0.15))
+    if place not in ("court", "sea"):
+        dense = 30 if place == "desert" else 9
+        for _ in range(int(gw / dense)):                                    # grass tufts + pebbles
+            x, y = rnd.uniform(0, gw), rnd.uniform(10, H - HZ)
+            if py - 40 < y < py + 52:
+                if rnd.random() < 0.3:
+                    r = rnd.uniform(2, 5)
+                    d.ellipse([x - r, y - r * 0.6, x + r, y + r * 0.6], fill=mix(pal["path"], (0, 0, 0), 0.25))
+                continue
+            h = rnd.uniform(8, 22) * (0.5 + y / (H - HZ))
+            c = mix(pal["ground"][0], (255, 255, 255) if rnd.random() < 0.5 else (0, 0, 0), 0.12)
+            d.polygon([(x - 4, y), (x + 4, y), (x + rnd.uniform(-6, 6), y - h)], fill=c)
+        for _ in range(int(gw / 120) if place != "desert" else 0):           # little flowers
+            x, y = rnd.uniform(0, gw), rnd.choice([rnd.uniform(20, py - 50), rnd.uniform(py + 70, 700)])
+            c = rnd.choice([(250, 220, 90), (250, 140, 160), (255, 255, 255), (190, 150, 250)])
+            if time == "night":
+                c = mix(c, pal["ground"][1], 0.6)
+            for a in range(5):
+                ax, ay = x + 6 * math.cos(a * 1.26), y + 6 * math.sin(a * 1.26)
+                d.ellipse([ax - 4, ay - 4, ax + 4, ay + 4], fill=c)
     layers.append((g, HZ, 1.0))
     # foreground bushes (move faster than the ground)
     fw = int(W + WORLD * 1.35 + 200)
     fg = Image.new("RGBA", (fw, 260), (0, 0, 0, 0))
-    d = ImageDraw.Draw(fg)
-    fc = mix(pal["ground"][1], (0, 0, 0), 0.35)
-    x = 0.0
-    while x < fw:
-        x += rnd.uniform(300, 700)
-        for k in range(rnd.randint(3, 6)):
-            r = rnd.uniform(50, 110)
-            cx = x + k * r * 0.9
-            d.ellipse([cx - r, 260 - r * 1.1, cx + r, 260 + r], fill=fc)
+    if place not in ("court",):
+        d = ImageDraw.Draw(fg)
+        fc = mix(pal["ground"][1], (0, 0, 0), 0.35)
+        x = 0.0
+        while x < fw:
+            x += rnd.uniform(300, 700) * (2.5 if place in ("sea", "desert") else 1)
+            for k in range(rnd.randint(3, 6)):
+                r = rnd.uniform(50, 110)
+                cx = x + k * r * 0.9
+                d.ellipse([cx - r, 260 - r * 1.1, cx + r, 260 + r], fill=fc)
     layers.append((fg, H - 150, 1.35))
     return sky, layers
+
+
+def waves(frame, pal, t, cx):
+    """Moving wave lines on the sea."""
+    d = ImageDraw.Draw(frame)
+    top, bot = HZ, GY - 70
+    wc = mix(pal["water"][0], (255, 255, 255), 0.35)
+    for k in range(14):
+        y = top + (bot - top) * (k + 0.5) / 14
+        sp = 20 + k * 6
+        length = 40 + k * 8
+        for j in range(6):
+            x = (j * 260 + k * 90 + t * sp - cx * (0.4 + 0.6 * k / 14)) % (W + 300) - 150
+            d.line([(x, y), (x + length, y)], fill=wc, width=2 + k // 5)
+    # foam on the beach
+    for j in range(8):
+        x = (j * 170 + math.sin(t * 1.2 + j) * 30 - cx) % (W + 200) - 100
+        d.ellipse([x - 70, bot - 8 + math.sin(t * 1.5 + j) * 6, x + 70, bot + 10 + math.sin(t * 1.5 + j) * 6],
+                  fill=(250, 250, 250))
 
 
 # ---------------------------------------------------------------- characters
@@ -316,13 +433,66 @@ def draw_fawn(d, t, action, ph, color=None):
 
 DRAW = {"hare": draw_hare, "tortoise": draw_tortoise, "fawn": draw_fawn}
 SPEED = {"hare": {"run": 2.6, "walk": 1.4, "jump": 1.6}, "tortoise": {"walk": 0.9, "run": 1.4},
-         "fawn": {"run": 2.4, "walk": 1.3, "jump": 1.5}}
+         "fawn": {"run": 2.4, "walk": 1.3, "jump": 1.5}, "person": {"walk": 1.1, "run": 1.9, "ride": 1.8},
+         "horse": {"walk": 1.0, "run": 1.9}, "elephant": {"walk": 0.6, "run": 0.9}}
+HISTORY_PROPS = {"ship", "boat", "fort", "palace", "temple", "hut", "tent", "palm", "cannon", "throne", "flagpole", "torchpost"}
 
 
-def actor_sprite(kind, t, action, ph, face, scale, tint, color=None):
-    im = Image.new("RGBA", (600, 520), (0, 0, 0, 0))
-    DRAW[kind](ImageDraw.Draw(im), t, action, ph, color)
-    im = im.resize((int(300 * scale), int(260 * scale)), Image.LANCZOS)
+def draw_history_prop(d, p, x, t, pal, fired):
+    from . import people as P
+    k, s = p["type"], float(p.get("scale", 1.0))
+    if k in ("ship", "boat"):
+        y = p.get("y", HZ + 210)
+        sc = s * (0.75 if k == "ship" else 0.35)
+        P.ship(d, x, y, sc, t, sail=P._rgb(p.get("sail"), (240, 232, 210)), cross=bool(p.get("cross")),
+               flag=P._rgb(p.get("flag"), (200, 40, 40)), hull=P._rgb(p.get("hull"), (110, 70, 40)),
+               fire=False)
+    elif k == "fort":
+        P.fort(d, x, p.get("y", GY - 70), s, P._rgb(p.get("color"), (206, 160, 104)))
+    elif k == "palace":
+        P.palace(d, x, p.get("y", GY - 70), s, P._rgb(p.get("color"), (238, 222, 196)))
+    elif k == "temple":
+        P.temple(d, x, p.get("y", GY - 70), s, t=t)
+    elif k == "hut":
+        P.hut(d, x, p.get("y", GY - 60), s)
+    elif k == "tent":
+        P.tent(d, x, p.get("y", GY - 60), s, P._rgb(p.get("color"), (236, 226, 200)))
+    elif k == "palm":
+        P.palm(d, x, p.get("y", GY - 50), s * 1.2, t)
+    elif k == "cannon":
+        P.cannon(d, x, p.get("y", GY + 10), s * 1.2, p.get("face", 1))
+    elif k == "throne":
+        P.throne(d, x, p.get("y", GY - 20), s)
+    elif k == "flagpole":
+        y = p.get("y", GY - 40)
+        d.line([(x, y), (x, y - 520 * s)], fill=(110, 80, 54), width=10)
+        w_ = math.sin(t * 5) * 10
+        d.polygon([(x, y - 520 * s), (x + 200 * s, y - 490 * s + w_), (x, y - 400 * s)],
+                  fill=P._rgb(p.get("color"), (240, 140, 40)))
+    elif k == "torchpost":
+        y = p.get("y", GY - 30)
+        d.line([(x, y), (x, y - 300 * s)], fill=(90, 64, 40), width=12)
+        fl = 1 + 0.2 * math.sin(t * 17 + x)
+        d.ellipse([x - 26, y - 300 * s - 70 * fl, x + 26, y - 300 * s + 10], fill=(250, 150, 40))
+        d.ellipse([x - 12, y - 300 * s - 40 * fl, x + 12, y - 300 * s + 4], fill=(255, 230, 120))
+
+
+BASE_SCALE = {"hare": 1.45, "tortoise": 1.45, "fawn": 1.45, "person": 1.0, "horse": 1.0, "elephant": 1.0}
+
+
+def actor_sprite(kind, t, action, ph, face, scale, tint, color=None, look=None, rider=None):
+    from . import people
+    if kind == "person":
+        im = people.draw_person(look or {}, action, t, ph)
+    elif kind == "horse":
+        im = people.draw_horse(t, action, ph, people._rgb(color, (120, 80, 50)), rider)
+    elif kind == "elephant":
+        im = people.draw_elephant(t, action, ph, people._rgb(color, (140, 140, 150)))
+    else:
+        im = Image.new("RGBA", (600, 520), (0, 0, 0, 0))
+        DRAW[kind](ImageDraw.Draw(im), t, action, ph, color)
+    k = 0.5 * scale
+    im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
     if face < 0:
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
     if tint:
@@ -465,6 +635,24 @@ def weather(frame, kind, t, seed):
             x = (rnd.uniform(0, W) + t * 60 + math.sin(t + k) * 40) % W
             y = (rnd.uniform(0, H) + t * rnd.uniform(80, 160)) % H
             d.polygon(ell(x, y, 14, 7, t * 90 + k * 40, 12), fill=rnd.choice([(230, 150, 60), (200, 90, 50), (240, 200, 80)]))
+    elif kind == "fire_arrows":   # burning arrows arcing from the shore toward the sea
+        lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        for k in range(9):
+            r2 = random.Random(seed * 31 + k)
+            x0, h_ = r2.uniform(-150, 250), r2.uniform(520, 760)
+            x1 = x0 + r2.uniform(850, 1150)
+
+            def at(q):
+                return x0 + (x1 - x0) * q, GY - 80 - math.sin(q * math.pi) * h_ + q * 160
+            ph_ = (t * 0.55 + k / 9) % 1
+            pts = [at(max(0.0, ph_ - j * 0.018)) for j in range(9)]
+            for j in range(len(pts) - 1):
+                d.line([pts[j], pts[j + 1]], fill=(255, 150 + j * 8, 60, 230 - j * 22), width=max(2, 12 - j))
+            x, y = pts[0]
+            d.ellipse([x - 16, y - 16, x + 16, y + 16], fill=(255, 220, 120, 255))
+        frame.alpha_composite(lay.filter(ImageFilter.GaussianBlur(6)))
+        frame.alpha_composite(lay)
     elif kind == "fog":
         lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(lay)
@@ -504,6 +692,20 @@ def emote(frame, x, y, icon, p):
            anchor="mm")
 
 
+def name_tag(frame, x, y, name):
+    f = _font(40)
+    tw = f.getlength(name) + 36
+    d = ImageDraw.Draw(frame)
+    d.rounded_rectangle([x - tw / 2, y - 58, x + tw / 2, y - 6], radius=24, fill=(255, 255, 255, 235),
+                        outline=(40, 40, 40), width=3)
+    d.text((x, y - 32), name, font=f, fill=(40, 30, 30), anchor="mm")
+
+
+def smoke(frame, x, y, p, s=1.0):
+    from .people import smoke as _smoke
+    _smoke(frame, x, y, p, s)
+
+
 def zzz(frame, x, y, t):
     d = ImageDraw.Draw(frame)
     for k in range(3):
@@ -529,8 +731,11 @@ def _cue_time(cue, words, default=None):
 def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index: int = 0):
     """Yields RGB frames for one scene."""
     time = spec.get("time", "day")
-    pal = PAL[time]
-    sky, layers = scenery(time, seed)
+    place = spec.get("place", "meadow")
+    pal = place_pal(place, time)
+    sky, layers = scenery(time, seed, place)
+    speaker = spec.get("speaker")
+    fx_t = _cue_time((spec.get("fx_on") or {}).get("on"), words) if spec.get("fx_on") else None
     tint = pal["tint"]
     actors = spec.get("actors") or []
     props = spec.get("props") or []
@@ -545,6 +750,15 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
         mv = _cue_time(a.get("move_on"), words, 0.0)
         md = float(a.get("move_dur", max(0.8, dur - mv - 0.3)))
         st.append(dict(a, _mv=mv, _md=md, _sw=_cue_time(a.get("switch_on"), words), _em=_cue_time(a.get("emote_on"), words)))
+
+    props = [dict(p, _fire=_cue_time(p.get("fire_on"), words), _burn=_cue_time(p.get("burn_on"), words),
+                  _mv=_cue_time(p.get("move_on"), words, 0.0)) for p in props]
+
+    def prop_x(p, t):
+        if "to_x" not in p:
+            return p.get("x", 0)
+        md = float(p.get("move_dur", max(0.8, dur - p["_mv"])))
+        return p.get("x", 0) + (p["to_x"] - p.get("x", 0)) * ease((t - p["_mv"]) / md)
 
     def actor_x(a, t):
         if "to_x" not in a:
@@ -574,15 +788,39 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
             cx = cam.get("x", 0)
         cx = min(WORLD, max(0, cx))
         frame = sky.copy()
-        sky_objects(frame, time, t, cx)
-        clouds(frame, pal, t, cx, seed + 3)
+        if place != "court":
+            sky_objects(frame, time, t, cx)
+            clouds(frame, pal, t, cx, seed + 3)
         for im, y0, f in layers[:-2]:
             ox = int(cx * f)
             frame.alpha_composite(im, (0, y0), (ox, 0, ox + W, im.height))
         g, gy0, _ = layers[-2]
         ox = int(cx)
         frame.paste(g.crop((ox, 0, ox + W, g.height)), (0, gy0))
+        if place == "sea":
+            waves(frame, pal, t, cx)
+        hist = [p for p in props if p["type"] in HISTORY_PROPS]
+        if hist:   # drawn in true colours on their own layer, then lit for the time of day
+            lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            dl = ImageDraw.Draw(lay)
+            for p in sorted(hist, key=lambda p: p.get("y", GY)):
+                fired = {"burn": t - p["_burn"] if p.get("_burn") is not None else -1}
+                draw_history_prop(dl, p, prop_x(p, t) - cx, t, pal, fired)
+            from .people import ship as _ship, tint_image
+            frame.alpha_composite(tint_image(lay, tint))
+            fire = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            df, lit = ImageDraw.Draw(fire), False
+            for p in hist:
+                if p["type"] in ("ship", "boat") and (p.get("burning") or (p.get("_burn") is not None and t >= p["_burn"])):
+                    sc = float(p.get("scale", 1.0)) * (0.75 if p["type"] == "ship" else 0.35)
+                    _ship(df, prop_x(p, t) - cx, p.get("y", HZ + 210), sc, t, fire="only")
+                    lit = True
+            if lit:
+                frame.alpha_composite(fire.filter(ImageFilter.GaussianBlur(3)))
+                frame.alpha_composite(fire)
         for p in props:
+            if p["type"] in HISTORY_PROPS:
+                continue
             if not p.get("front") or p["type"] == "thorns":
                 draw_prop(frame, dict(p, front=False), p.get("x", 0) - cx, t, pal, tint)
         for a in sorted(st, key=lambda a: a.get("z", 0)):
@@ -590,20 +828,34 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
             act = actor_action(a, t)
             sp = SPEED.get(a["kind"], {}).get(act, 1.0)
             face = a.get("face", 1 if a.get("to_x", 0) >= a.get("x", 0) else -1)
-            spr = actor_sprite(a["kind"], t + hash(a.get("id", "")) % 7, act, (t * sp) % 1, face,
-                               a.get("scale", 1.45), tint, a.get("color"))
-            top = GY + 20 - spr.height
+            if speaker and a.get("id") == speaker and act == "idle":
+                act = "talk"
+            spr = actor_sprite(a["kind"], t + (sum(map(ord, a.get("id", ""))) % 7), act, (t * sp) % 1, face,
+                               a.get("scale", BASE_SCALE.get(a["kind"], 1.0)), tint, a.get("color"), a.get("look"),
+                               a.get("rider"))
+            top = GY + 20 - spr.height + a.get("dy", 0)
             frame.alpha_composite(spr, (int(ax - spr.width / 2), int(top)))
+            if speaker and a.get("id") == speaker and a.get("name"):
+                name_tag(frame, ax, top - 6, a["name"])
             if act == "sleep":
                 zzz(frame, ax + 60 * face, top + 40, t)
             if a.get("emote") and a["_em"] is not None:
                 emote(frame, ax + 40 * face, top - 30, a["emote"], t - a["_em"])
         for p in props:
+            if p["type"] == "cannon" and p.get("_fire") is not None:
+                face = p.get("face", 1)
+                mx = prop_x(p, t) - cx + 190 * 1.2 * p.get("scale", 1.0) * face
+                smoke(frame, mx, p.get("y", GY + 10) - 70, t - p["_fire"], 1.2)
+            if p["type"] in HISTORY_PROPS:
+                continue
             if p.get("front") or p["type"] == "thorns":
                 draw_prop(frame, dict(p, front=True), p.get("x", 0) - cx, t, pal, tint)
         if card:
             sky_card(frame, card["text"], t - card_t)
-        weather(frame, spec.get("weather"), t, seed + scene_index)
+        wk = spec.get("weather")
+        if fx_t is not None and t >= fx_t:
+            wk = spec["fx_on"].get("weather")
+        weather(frame, wk, t, seed + scene_index)
         fg, fy0, ff = layers[-1]
         ox = int(cx * ff)
         frame.alpha_composite(fg, (0, fy0), (ox, 0, ox + W, fg.height))
@@ -612,8 +864,10 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
         if punch is not None and t >= punch:
             z += 0.12 * ease((t - punch) / 0.35)
         dx = dy = 0
-        if shake is not None and 0 <= t - shake < 0.5:
-            amp = 18 * (1 - (t - shake) / 0.5)
+        shake_t = shake if shake is not None else next((p["_fire"] for p in props if p.get("_fire") is not None
+                                                         and 0 <= t - p["_fire"] < 0.5), None)
+        if shake_t is not None and 0 <= t - shake_t < 0.5:
+            amp = 18 * (1 - (t - shake_t) / 0.5)
             dx, dy = amp * math.sin(t * 90), amp * math.cos(t * 70)
         if z != 1.0 or dx or dy:
             fx, fy = W / 2 + dx, GY - 150 + dy        # zoom toward the characters

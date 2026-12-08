@@ -1,0 +1,714 @@
+{
+ "topic": "Rani Abbakka Chowta - code animated",
+ "style": "world",
+ "label": "GUMNAAM BHARAT",
+ "mood": "history",
+ "title": "पुर्तगाल से न डरने वाली रानी 🔥 अब्बक्का चौटा",
+ "hook_text": "सिर्फ़ एक रानी ने मना किया",
+ "target_seconds": 110,
+ "soundtrack": [
+  {
+   "scene": 0,
+   "track": "Echoes of Time"
+  },
+  {
+   "scene": 4,
+   "track": "Impact Prelude"
+  },
+  {
+   "scene": 9,
+   "track": "Hero Theme"
+  }
+ ],
+ "scenes": [
+  {
+   "say": "सोलहवीं सदी… पुर्तगाली जहाज़ भारत के समंदर पर राज करते थे। हर राजा उन्हें कर देता था… सिवाय एक रानी के।",
+   "sub": "Solahvi sadi… Portuguese jahaaz Bharat ke samandar par raaj karte the. Har raja unhe kar deta tha… sivaay ek Rani ke.",
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "world": {
+    "place": "sea",
+    "time": "day",
+    "camera": {
+     "from": 0,
+     "to": 120
+    },
+    "punch_on": "सिवाय",
+    "props": [
+     {
+      "type": "ship",
+      "x": 1500,
+      "to_x": 700,
+      "cross": true,
+      "move_dur": 8
+     },
+     {
+      "type": "ship",
+      "x": 1800,
+      "to_x": 1050,
+      "y": 1180,
+      "scale": 0.6,
+      "cross": true,
+      "move_dur": 8
+     },
+     {
+      "type": "palm",
+      "x": 80
+     }
+    ],
+    "actors": [
+     {
+      "id": "rani",
+      "kind": "person",
+      "look": {
+       "outfit": "queen",
+       "hold": "sword",
+       "skin": "brown",
+       "color": "#8a1538",
+       "color2": "gold"
+      },
+      "x": 330,
+      "face": 1,
+      "switch_on": "सिवाय",
+      "switch_to": "point"
+     }
+    ]
+   },
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "ये थीं उल्लाल की रानी अब्बक्का चौटा… तुलु नाडु की वो रानी, जिन्हें लोग अभय रानी कहते थे, यानी जो किसी से नहीं डरती।",
+   "sub": "Ye thi Ullal ki Rani Abbakka Chowta… Tulu Nadu ki wo Rani, jinhe log Abhaya Rani kehte the, yaani jo kisi se nahi darti.",
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "world": {
+    "place": "court",
+    "time": "day",
+    "camera": {
+     "x": 0
+    },
+    "zoom": [
+     1.0,
+     1.1
+    ],
+    "card": {
+     "text": "उल्लाल, कर्नाटक",
+     "on": "उल्लाल"
+    },
+    "props": [
+     {
+      "type": "throne",
+      "x": 540
+     }
+    ],
+    "actors": [
+     {
+      "id": "rani",
+      "kind": "person",
+      "look": {
+       "outfit": "queen",
+       "hold": "sword",
+       "skin": "brown",
+       "color": "#8a1538",
+       "color2": "gold"
+      },
+      "x": 540
+     },
+     {
+      "id": "s1",
+      "kind": "person",
+      "look": {
+       "outfit": "soldier",
+       "skin": "brown",
+       "shield": true
+      },
+      "x": 200,
+      "action": "guard"
+     },
+     {
+      "id": "s2",
+      "kind": "person",
+      "look": {
+       "outfit": "soldier",
+       "skin": "brown",
+       "shield": true
+      },
+      "x": 880,
+      "action": "guard",
+      "face": -1
+     }
+    ]
+   },
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "रानी! पुर्तगाल को कर दीजिए… वरना आपका उल्लाल राख हो जाएगा!",
+   "sub": "Rani! Portugal ko kar dijiye… varna aapka Ullal raakh ho jayega!",
+   "parler": "Jatin speaks with a slight British accent, in a firm, serious and clear voice at a moderate pace. The speaker sounds angry and forceful. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "world": {
+    "place": "court",
+    "time": "day",
+    "camera": {
+     "x": 120
+    },
+    "zoom": [
+     1.0,
+     1.12
+    ],
+    "speaker": "por",
+    "props": [
+     {
+      "type": "throne",
+      "x": 540
+     }
+    ],
+    "actors": [
+     {
+      "id": "rani",
+      "kind": "person",
+      "look": {
+       "outfit": "queen",
+       "hold": "sword",
+       "skin": "brown",
+       "color": "#8a1538",
+       "color2": "gold"
+      },
+      "x": 540
+     },
+     {
+      "id": "por",
+      "kind": "person",
+      "look": {
+       "outfit": "portuguese",
+       "mood": "angry"
+      },
+      "x": 960,
+      "face": -1,
+      "name": "Portuguese Doot",
+      "action": "angry"
+     }
+    ]
+   },
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "उल्लाल का एक दाना भी तुम्हें नहीं मिलेगा। जाओ… अपने राजा से कह देना!",
+   "sub": "Ullal ka ek daana bhi tumhe nahi milega. Jao… apne raja se keh dena!",
+   "parler": "Rani's voice is clear and expressive, speaking with emotion at a moderate pace. The speaker sounds proud and inspired. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "world": {
+    "place": "court",
+    "time": "day",
+    "camera": {
+     "x": 80
+    },
+    "zoom": [
+     1.05,
+     1.15
+    ],
+    "speaker": "rani",
+    "props": [
+     {
+      "type": "throne",
+      "x": 540
+     }
+    ],
+    "actors": [
+     {
+      "id": "rani",
+      "kind": "person",
+      "look": {
+       "outfit": "queen",
+       "hold": "sword",
+       "skin": "brown",
+       "color": "#8a1538",
+       "color2": "gold"
+      },
+      "x": 560,
+      "name": "Rani Abbakka",
+      "action": "talk",
+      "switch_on": "जाओ",
+      "switch_to": "point"
+     },
+     {
+      "id": "por",
+      "kind": "person",
+      "look": {
+       "outfit": "portuguese",
+       "mood": "angry"
+      },
+      "x": 960,
+      "face": -1
+     }
+    ]
+   },
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "ग़ुस्से में पुर्तगालियों ने उल्लाल पर हमला कर दिया। तोपें गरजीं… और किनारा धुएँ से भर गया।",
+   "sub": "Gusse mein Portuguese ne Ullal par hamla kar diya. Topein garjin… aur kinaara dhuen se bhar gaya.",
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "world": {
+    "place": "sea",
+    "time": "sunset",
+    "fade_in": true,
+    "camera": {
+     "from": 200,
+     "to": 300
+    },
+    "props": [
+     {
+      "type": "ship",
+      "x": 900,
+      "cross": true
+     },
+     {
+      "type": "ship",
+      "x": 1300,
+      "y": 1180,
+      "scale": 0.6,
+      "cross": true
+     },
+     {
+      "type": "cannon",
+      "x": 900,
+      "face": -1,
+      "fire_on": "तोपें"
+     },
+     {
+      "type": "cannon",
+      "x": 1150,
+      "face": -1,
+      "fire_on": "किनारा"
+     }
+    ],
+    "actors": [
+     {
+      "id": "p1",
+      "kind": "person",
+      "look": {
+       "outfit": "portuguese"
+      },
+      "x": 1040,
+      "face": -1,
+      "action": "fight"
+     }
+    ]
+   },
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "पर रानी भागी नहीं। उसी रात, उन्होंने अपने सैनिकों और मछुआरों को इकट्ठा किया।",
+   "sub": "Par Rani bhaagi nahi. Usi raat, unhone apne sainikon aur machhuaron ko ikattha kiya.",
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "world": {
+    "place": "village",
+    "time": "night",
+    "fade_in": true,
+    "camera": {
+     "x": 0
+    },
+    "props": [
+     {
+      "type": "torchpost",
+      "x": 120
+     },
+     {
+      "type": "hut",
+      "x": 930,
+      "scale": 0.8
+     }
+    ],
+    "actors": [
+     {
+      "id": "rani",
+      "kind": "person",
+      "look": {
+       "outfit": "queen",
+       "hold": "sword",
+       "skin": "brown",
+       "color": "#8a1538",
+       "color2": "gold"
+      },
+      "x": 540,
+      "action": "talk"
+     },
+     {
+      "id": "s1",
+      "kind": "person",
+      "look": {
+       "outfit": "soldier",
+       "skin": "brown",
+       "hold": "torch",
+       "head": "turban"
+      },
+      "x": 250
+     },
+     {
+      "id": "f1",
+      "kind": "person",
+      "look": {
+       "outfit": "villager",
+       "skin": "dark",
+       "hold": "torch",
+       "turban": "saffron"
+      },
+      "x": 800,
+      "face": -1
+     },
+     {
+      "id": "f2",
+      "kind": "person",
+      "look": {
+       "outfit": "villager",
+       "skin": "dark",
+       "hold": "none",
+       "turban": "saffron"
+      },
+      "x": 1000,
+      "face": -1
+     }
+    ]
+   },
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "आज रात… हम उनके जहाज़ों को जलाएँगे। आग के तीरों से!",
+   "sub": "Aaj raat… hum unke jahaazon ko jalayenge. Aag ke teeron se!",
+   "parler": "Rani's voice is clear and expressive, speaking with emotion at a moderate pace. The speaker sounds angry and forceful. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "world": {
+    "place": "village",
+    "time": "night",
+    "camera": {
+     "x": 0
+    },
+    "zoom": [
+     1.05,
+     1.18
+    ],
+    "speaker": "rani",
+    "punch_on": "आग",
+    "props": [
+     {
+      "type": "torchpost",
+      "x": 120
+     },
+     {
+      "type": "hut",
+      "x": 930,
+      "scale": 0.8
+     }
+    ],
+    "actors": [
+     {
+      "id": "rani",
+      "kind": "person",
+      "look": {
+       "outfit": "queen",
+       "hold": "sword",
+       "skin": "brown",
+       "color": "#8a1538",
+       "color2": "gold"
+      },
+      "x": 540,
+      "name": "Rani Abbakka",
+      "action": "talk",
+      "switch_on": "आग",
+      "switch_to": "cheer"
+     },
+     {
+      "id": "s1",
+      "kind": "person",
+      "look": {
+       "outfit": "soldier",
+       "skin": "brown",
+       "hold": "torch",
+       "head": "turban"
+      },
+      "x": 250,
+      "switch_on": "आग",
+      "switch_to": "cheer"
+     },
+     {
+      "id": "f1",
+      "kind": "person",
+      "look": {
+       "outfit": "villager",
+       "skin": "dark",
+       "hold": "torch",
+       "turban": "saffron"
+      },
+      "x": 800,
+      "face": -1,
+      "switch_on": "तीरों",
+      "switch_to": "cheer"
+     }
+    ]
+   },
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "कहते हैं, अँधेरे में छोटी नावें चुपचाप आगे बढ़ीं… और फिर, सैकड़ों जलते तीर आसमान में उड़े!",
+   "sub": "Kehte hain, andhere mein chhoti naavein chupchaap aage badhin… aur phir, saikdon jalte teer aasmaan mein ude!",
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "world": {
+    "place": "sea",
+    "time": "night",
+    "camera": {
+     "x": 300
+    },
+    "punch_on": "सैकड़ों",
+    "props": [
+     {
+      "type": "ship",
+      "x": 1100,
+      "cross": true
+     },
+     {
+      "type": "ship",
+      "x": 800,
+      "y": 1180,
+      "scale": 0.6,
+      "cross": true,
+      "burn_on": "जलते"
+     },
+     {
+      "type": "boat",
+      "x": 300,
+      "to_x": 700,
+      "y": 1330,
+      "move_dur": 4
+     },
+     {
+      "type": "boat",
+      "x": 150,
+      "to_x": 520,
+      "y": 1360,
+      "move_dur": 4.5
+     }
+    ],
+    "actors": [],
+    "weather": null,
+    "fx_on": {
+     "weather": "fire_arrows",
+     "on": "सैकड़ों"
+    }
+   },
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "पुर्तगाली जहाज़ धू-धू कर जलने लगे… और जो बचे, वो उल्टे पाँव भाग खड़े हुए!",
+   "sub": "Portuguese jahaaz dhoo-dhoo kar jalne lage… aur jo bache, wo ulte paanv bhaag khade hue!",
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "world": {
+    "place": "sea",
+    "time": "night",
+    "camera": {
+     "x": 300
+    },
+    "weather": "fire_arrows",
+    "props": [
+     {
+      "type": "ship",
+      "x": 800,
+      "y": 1180,
+      "scale": 0.6,
+      "cross": true,
+      "burning": true
+     },
+     {
+      "type": "ship",
+      "x": 1100,
+      "cross": true,
+      "burn_on": "धू",
+      "to_x": 1900,
+      "move_on": "भाग",
+      "move_dur": 3
+     }
+    ],
+    "actors": [
+     {
+      "id": "rani",
+      "kind": "person",
+      "look": {
+       "outfit": "queen",
+       "hold": "sword",
+       "skin": "brown",
+       "color": "#8a1538",
+       "color2": "gold"
+      },
+      "x": 560,
+      "action": "point",
+      "dy": 60,
+      "scale": 1.1
+     }
+    ]
+   },
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "सालों तक, अब्बक्का ने उस दौर की सबसे ताक़तवर नौसेना को बार-बार हराया।",
+   "sub": "Saalon tak, Abbakka ne us daur ki sabse taakatwar nausena ko baar-baar haraya.",
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "world": {
+    "place": "sea",
+    "time": "day",
+    "fade_in": true,
+    "camera": {
+     "from": 0,
+     "to": 100
+    },
+    "props": [
+     {
+      "type": "palm",
+      "x": 80
+     },
+     {
+      "type": "flagpole",
+      "x": 900,
+      "color": "saffron"
+     },
+     {
+      "type": "ship",
+      "x": 1500,
+      "to_x": 2400,
+      "cross": true,
+      "move_dur": 7
+     }
+    ],
+    "actors": [
+     {
+      "id": "rani",
+      "kind": "person",
+      "look": {
+       "outfit": "queen",
+       "hold": "sword",
+       "skin": "brown",
+       "color": "#8a1538",
+       "color2": "gold"
+      },
+      "x": 450,
+      "action": "cheer"
+     },
+     {
+      "id": "s1",
+      "kind": "person",
+      "look": {
+       "outfit": "soldier",
+       "skin": "brown",
+       "shield": true
+      },
+      "x": 200,
+      "action": "cheer"
+     },
+     {
+      "id": "f1",
+      "kind": "person",
+      "look": {
+       "outfit": "villager",
+       "skin": "dark",
+       "hold": "none",
+       "turban": "saffron"
+      },
+      "x": 700,
+      "face": -1,
+      "action": "cheer"
+     }
+    ]
+   },
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  },
+  {
+   "say": "आज भी तुलु नाडु में उनकी वीरता के गीत गाए जाते हैं। अगली कहानी किस पर सुनें? कमेंट करो, और फॉलो करो!",
+   "sub": "Aaj bhi Tulu Nadu mein unki veerta ke geet gaaye jaate hain. Agli kahani kis par sunein? Comment karo, aur follow karo!",
+   "parler": "Aman narrates a suspenseful thriller story in a low, deep, intense voice with dramatic pauses, building tension, at a moderately fast pace. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+   "world": {
+    "place": "village",
+    "time": "sunset",
+    "camera": {
+     "x": 0
+    },
+    "zoom": [
+     1.08,
+     1.0
+    ],
+    "props": [
+     {
+      "type": "temple",
+      "x": 800,
+      "scale": 0.8
+     },
+     {
+      "type": "flagpole",
+      "x": 180,
+      "color": "saffron"
+     }
+    ],
+    "actors": [
+     {
+      "id": "v1",
+      "kind": "person",
+      "look": {
+       "outfit": "villager",
+       "skin": "brown"
+      },
+      "x": 330,
+      "action": "cheer"
+     },
+     {
+      "id": "w1",
+      "kind": "person",
+      "look": {
+       "outfit": "woman",
+       "skin": "brown"
+      },
+      "x": 560,
+      "action": "cheer"
+     },
+     {
+      "id": "c1",
+      "kind": "person",
+      "look": {
+       "outfit": "child",
+       "skin": "brown"
+      },
+      "x": 760,
+      "action": "cheer",
+      "face": -1
+     }
+    ]
+   },
+   "image": "world",
+   "image_prompt": "world",
+   "emphasis": []
+  }
+ ],
+ "caption": "Jab poora Bharat Portuguese ko kar de raha tha, ek Rani ne saaf mana kar diya 🔥\nUllal ki Abhaya Rani Abbakka Chowta ki kahani.\nKya aapne inke baare mein pehle suna tha? 👇",
+ "hashtags": [
+  "#gumnaambharat",
+  "#indianhistory",
+  "#raniabbakka",
+  "#abbakkachowta",
+  "#hindikahani",
+  "#history",
+  "#animation",
+  "#reels"
+ ]
+}
