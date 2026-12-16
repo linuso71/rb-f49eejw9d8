@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import re
 import shutil
 import time
@@ -191,10 +192,13 @@ def main() -> None:
                     "label": args.label or sc.get("label") or config.env("TOPIC_LABEL", "SYSTEM DESIGN"),
                     "mood": sc.get("mood", "topic")}
         else:
-            story = news.story_from_url(args.url) if args.url else news.pick_story(con, skip=args.skip)
+            url = (args.url or "").strip()
+            if url and not url.lower().startswith(("http://", "https://")):
+                print(f"  ! --url is not a link ({url[:60]!r}); using today's top story instead")
+                url = ""
+            story = news.story_from_url(url) if url else news.pick_story(con, skip=args.skip)
             if not story:
-                print("No fresh stories. Nothing to do.")
-                return
+                sys.exit("No video made: " + ("could not read that article" if url else "no fresh readable news story"))
             print(f"\nStory: {story.title}\n  {story.source} — {story.url}\n  also in: {story.also_in}")
             print("\nWriting script…")
             sc = script.write_script(story)

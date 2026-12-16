@@ -103,7 +103,11 @@ jobs:
             rclone copy "gdrive:reels-bot/$RERENDER/bundle" out/_resume/bundle
             uv run python -W ignore generate.py --from-job out/_resume --lang hi
           elif [ "$VIDEO_TYPE" = "ai-news" ]; then   # manual runs only
-            if [ -n "$INPUT_TEXT" ]; then
+            case "$INPUT_TEXT" in http://*|https://*) IS_LINK=1 ;; *) IS_LINK= ;; esac
+            if [ -n "$INPUT_TEXT" ] && [ -z "$IS_LINK" ]; then
+              echo "::warning title=Not an article link::ai-news takes an article link in input_text (or leave it empty). Making today's top story instead."
+            fi
+            if [ -n "$IS_LINK" ]; then
               uv run python -W ignore generate.py --lang "$VLANG" --url "$INPUT_TEXT"
             else
               uv run python -W ignore generate.py --lang "$VLANG"      # today's top story from the news feeds
