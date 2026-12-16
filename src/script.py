@@ -86,6 +86,100 @@ Return ONLY this JSON:
 }}"""
 
 
+ROUNDUP_CTA = {"en": "Follow for your daily AI news in one minute.", "hi": "रोज़ की AI news एक minute में — follow करो।"}
+NUMBER_WORDS = {"en": ["Story one", "Story two", "Story three", "Story four", "Story five"],
+                "hi": ["पहली खबर", "दूसरी खबर", "तीसरी खबर", "चौथी खबर", "पांचवीं खबर"]}
+
+
+def roundup_seconds(n: int) -> int:
+    return 12 + 13 * n
+
+
+def build_roundup_prompt(stories: list[Story]) -> str:
+    lang = config.LANG
+    n = len(stories)
+    secs = roundup_seconds(n)
+    words = int(secs * WORDS_PER_SEC[lang])
+    blocks = []
+    for k, s in enumerate(stories):
+        photos = "\n".join(f"    {j}: {im['alt'] or '(no description)'}" for j, im in enumerate(s.images)) or "    (none)"
+        blocks.append(f"""STORY {k}
+Headline: {s.title}
+Source: {s.source}
+Article:
+{(s.body or s.summary)[:2200]}
+Article photos:
+{photos}""")
+    nums = ", ".join(f'"{x}"' for x in NUMBER_WORDS[lang][:n])
+    return f"""You write viral 9:16 short videos (Instagram Reels / YouTube Shorts) for an Indian {config.NICHE} channel.
+This video is a ROUNDUP: today's {n} biggest AI news stories in one video.
+LANGUAGE: {LANG_RULES[lang]}
+
+{chr(10).join(blocks)}
+
+Write a {secs}-second script: about {words} spoken words total (hard max {words + 20}).
+Scenes in this order:
+1. HOOK (1 scene, "story": null): tease the most shocking of the {n} stories in max 14 words and promise the rest,
+   e.g. "OpenAI just did something wild — and that's only story one of four."
+   No "In today's video", "Hey guys", "Welcome back".
+2. Then EVERY story in the order given, 2 scenes each ("story": its number 0…{n - 1}):
+   - first scene starts with its number words ({nums}) followed by a comma, and says what happened, with the most concrete detail;
+   - second scene: why it matters to the viewer / what happens next.
+   Each scene adds NEW information. Use ONLY facts from that story's article. No invented numbers, quotes, names.
+   Write numbers the way they're spoken ("2 billion dollars", not "$2B").
+3. LAST scene ("story": null): ask which story surprised them most, then exactly: "{ROUNDUP_CTA[lang]}"
+
+- "hook_text": 2–5 word ON-SCREEN hook, huge, ALL CAPS for English, e.g. "{n} AI SHOCKS *TODAY*". Wrap the ONE key word in *stars*.
+- "cover_text": THUMBNAIL text, 3–6 words, clickbait but TRUE. Hindi videos: Hinglish in Roman letters. ONE word in *stars*.
+
+SHOW THE REAL ARTICLES AND PHOTOS:
+- "quote": on at most ONE scene per story (never the hook or last scene), ONE sentence copied EXACTLY from that
+  story's Article that proves the scene. Other scenes: null.
+- "highlight": 2–6 words copied exactly from that quote.
+- "photo": number of that story's ARTICLE PHOTO for this scene, or null. Give each story's first scene a photo if any fits.
+- "wiki": for a scene about a real company, product or person: its exact English Wikipedia title, else null.
+
+For EVERY scene also give "image" (2–4 word ENGLISH stock-photo search), "image_prompt" (ENGLISH AI-image prompt:
+photorealistic, cinematic, vertical, NO real faces, NO logos, NO text) and "emphasis" (1–2 words copied exactly from "say").
+
+Return ONLY this JSON:
+{{
+  "title": "YouTube Shorts title, max 70 chars, curiosity-driven but accurate",
+  "hook_text": "...",
+  "cover_text": "...",
+  "scenes": [{{"story": null, "say": "...", "image": "...", "image_prompt": "...", "emphasis": ["..."], "quote": null, "highlight": null, "photo": null, "wiki": null}}],
+  "caption": "Instagram caption (if Hindi: Hinglish in Roman letters, NOT Devanagari): one line per story with an emoji, end with a question",
+  "hashtags": ["#ainews", "... 8–12 relevant hashtags total"]
+}}"""
+
+
+def template_roundup(stories: list[Story]) -> dict:
+    scenes = [{"say": f"{len(stories)} AI stories you need to know today.", "story": None}]
+    for k, s in enumerate(stories):
+        scenes.append({"say": f"{NUMBER_WORDS['en'][k]}: {s.title.rstrip('.')}.", "story": k,
+                       "photo": 0 if s.images else None})
+    scenes.append({"say": ROUNDUP_CTA["en"], "story": None})
+    for sc in scenes:
+        sc.update(image="technology news", image_prompt="futuristic technology concept, cinematic", emphasis=[])
+    return {"title": f"{len(stories)} AI stories today", "hook_text": f"{len(stories)} AI STORIES *TODAY*",
+            "scenes": scenes, "caption": "\n".join(s.title for s in stories), "hashtags": ["#ai", "#ainews"]}
+
+
+def write_roundup(stories: list[Story]) -> dict:
+    secs = roundup_seconds(len(stories))
+    d = _generate(build_roundup_prompt(stories), template=lambda: template_roundup(stories),
+                  extra={"target_seconds": secs})
+    n = len(stories)
+    for sc in d["scenes"]:     # keep "story" a valid index or None
+        k = sc.get("story")
+        sc["story"] = k if isinstance(k, int) and 0 <= k < n else None
+        # the Chatterbox voice mumbles a line-opening "Number one" ("There were one"); "Story one, ..." is clean
+        if config.LANG == "en":
+            sc["say"] = re.sub(r"^(?:Number|No\.)\s+(\w+)[.!:,]?\s+", r"Story \1, ", sc["say"])
+    d["roundup"] = n
+    return d
+
+
 # ---- providers -------------------------------------------------------------------
 
 def call_gemini(prompt: str) -> str:
@@ -264,13 +358,13 @@ def write_script(s: Story) -> dict:
     return _generate(build_prompt(s), template=lambda: template_script(s))
 
 
-def _generate(prompt: str, template) -> dict:
+def _generate(prompt: str, template, extra: dict | None = None) -> dict:
     for name in config.LLM_ORDER:
         if name == "template":
             if config.LANG != "en" or template is None:
                 break
             print("  using offline template script")
-            return validate(template()) | {"provider": "template"}
+            return validate(template() | (extra or {})) | {"provider": "template"}
         fn = PROVIDERS.get(name)
         if not fn:
             continue
@@ -278,7 +372,7 @@ def _generate(prompt: str, template) -> dict:
             try:
                 raw = fn(prompt)
                 raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M)
-                d = validate(json.loads(raw))
+                d = validate(json.loads(raw) | (extra or {}))
                 print(f"  script by {name}: {len(d['scenes'])} scenes")
                 return d | {"provider": name, "lang": config.LANG}
             except Exception as e:

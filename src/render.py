@@ -56,7 +56,8 @@ def _clean(w: str) -> str:
     return re.sub(r"[^\wऀ-ॿ]", "", w.lower())
 
 
-def build_ass(words: list[dict], emphasis: set[str], accent, path: Path, y: int = 1385) -> None:
+def build_ass(words: list[dict], emphasis: set[str], accent, path: Path, y: int = 1385,
+              tags: list[tuple[float, float, str, str]] = ()) -> None:
     """Big karaoke captions: 1–3 words at a time, spoken word in accent, key words in EMPH."""
     hindi = config.LANG == "hi"
     max_chars = 15 if hindi else 12
@@ -94,6 +95,11 @@ def build_ass(words: list[dict], emphasis: set[str], accent, path: Path, y: int 
             lines.append(f"Dialogue: 0,{ts(w['start'])},{ts(end)},Cap,,0,0,0,,{{\\pos(540,{y}){pop}}}"
                          + " ".join(parts))
 
+    for t0, t1, chip, src in tags:   # roundup: story number (top right) and its source (under the brand pill)
+        fade = r"\fad(150,0)"
+        lines.append(f"Dialogue: 1,{ts(t0)},{ts(t1)},Chip,,0,0,0,,{{\\an9\\pos(1020,146){fade}}}{chip}")
+        if src:
+            lines.append(f"Dialogue: 1,{ts(t0)},{ts(t1)},Src,,0,0,0,,{{\\an7\\pos(60,232)}}Source: {re.sub(r'[{}\\]', '', src)}")
     fontname, size = ("Mukta ExtraBold", 128) if hindi else ("Montserrat ExtraBold", 118)
     path.write_text(
         "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 0\n"
@@ -103,7 +109,11 @@ def build_ass(words: list[dict], emphasis: set[str], accent, path: Path, y: int 
         "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
         # letter spacing must be 0 for Devanagari: libass skips complex shaping otherwise (matras break)
         f"Style: Cap,{fontname},{size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,"
-        f"0,0,0,0,100,100,{0 if hindi else 1},0,1,9,4,5,60,60,0,1\n\n[Events]\n"
+        f"0,0,0,0,100,100,{0 if hindi else 1},0,1,9,4,5,60,60,0,1\n"
+        f"Style: Chip,Montserrat ExtraBold,54,&H00101010,&H00101010,{acc.rstrip('&')},&H00000000,"
+        f"0,0,0,0,100,100,0,0,3,14,0,9,0,0,0,1\n"
+        "Style: Src,Montserrat SemiBold,30,&H30FFFFFF,&H30FFFFFF,&H00000000,&H80000000,"
+        "0,0,0,0,100,100,0,0,1,0,2,7,0,0,0,1\n\n[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
         + "\n".join(lines) + "\n",
         encoding="utf-8",
@@ -214,17 +224,21 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
     # 1. visuals: diagrams where the script has them, images elsewhere
     num_seed = zlib.crc32(seed.encode()) % 100000
     diag_idx = {i for i, sc in enumerate(scenes) if sc.get("diagram") or sc.get("world")}
-    art = script.get("article") or {}
-    art_idx = {i for i, sc in enumerate(scenes) if sc.get("_quote") and art.get("paragraphs")} - diag_idx
+    from . import article
+    arts = article.articles(script)          # a roundup has one article per story
+    art_at = lambda i: arts[min(article.art_of(script, i), len(arts) - 1)] if arts else {}
+    art_idx = {i for i, sc in enumerate(scenes) if sc.get("_quote") and art_at(i).get("paragraphs")} - diag_idx
     print(f"  {len(diag_idx)} diagram scenes, {len(art_idx)} article scenes, "
           f"{len(scenes) - len(diag_idx) - len(art_idx)} image scenes")
-    hero = None
-    if art:   # real photos first: the article's own (picked per scene by the writer), Wikipedia lead images
-        from . import article
+    heroes = {}
+    if arts:   # real photos first: the article's own (picked per scene by the writer), Wikipedia lead images
         for i, im in article.real_images(script, wd, diag_idx | art_idx).items():
             if not (wd / f"image_{i}.jpg").exists():
                 im.save(wd / f"image_{i}.jpg", quality=92)
-        hero = article.hero_path(art, wd)
+        heroes = {id(a): article.hero_path(a, wd) for a in arts}
+    first_page = {}
+    for i in sorted(art_idx):
+        first_page.setdefault(id(art_at(i)), i)
     imgs = visuals.scene_images(scenes, article_img, num_seed, wd, skip=diag_idx | art_idx)
     hook_top = bool(script.get("hook_text")) and 0 not in diag_idx | art_idx   # hook over a photo: split the frame
     plates = [None if i in diag_idx | art_idx else
@@ -294,7 +308,9 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
                 it = with_hook(it, hook, hold)
             return encode(wd / f"seg_{i}.mp4", it)
         if i in art_idx:
-            it = article.frames(art, scenes[i], durs[i], hero, accent, first=i == min(art_idx), cache_dir=wd)
+            a = art_at(i)
+            it = article.frames(a, scenes[i], durs[i], heroes.get(id(a)), accent, first=i == first_page[id(a)],
+                                cache_dir=wd)
             if i == 0 and hook is not None:
                 it = with_hook(it, hook, hold)
             return encode(wd / f"seg_{i}.mp4", it)
@@ -365,7 +381,18 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
             all_words += [{"w": w["w"], "start": w["start"] + offsets[i], "end": w["end"] + offsets[i]}
                           for w in v["words"]]
     emphasis = {_clean(w) for sc in scenes for e in sc.get("emphasis", []) for w in e.split()}
-    build_ass(all_words, emphasis, accent, wd / "captions.ass", y=1640 if world_style else 1050 if podcast_style else 1385)
+    tags = []
+    if script.get("roundup") and len(arts) > 1:   # "2/4" chip + that story's source while it is on screen
+        n = len(arts)
+        for i, sc in enumerate(scenes):
+            k = sc.get("story")
+            if not isinstance(k, int):
+                continue
+            src = re.sub(r"\s*\(via Google News\)", "", arts[k].get("source") or arts[k].get("site") or "")
+            tags.append((offsets[i], offsets[i] + durs[i], f"{k + 1}/{n}", src))
+        source = ""
+    build_ass(all_words, emphasis, accent, wd / "captions.ass", y=1640 if world_style else 1050 if podcast_style else 1385,
+              tags=tags)
     visuals.frame_overlay(theme, source, label, wd / "frame.png", light=world_style or podcast_style)
 
     # 4. final composite + mix (music is loudness-normalised on its own so any track sits under the voice)
@@ -412,6 +439,11 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
     try:   # clickbait thumbnail: big text + shocked character + circled snapshot (src/cover.py)
         spec = dict(script.get("cover") or {})
         spec.setdefault("badge", label)
+        if script.get("roundup"):   # the cover text is about story 1: snapshot one of its scenes, not a later story
+            first = [i for i, sc in enumerate(scenes) if sc.get("story") == 0]
+            if first:
+                pick = next((i for i in first if i in art_idx), first[0])
+                spec.setdefault("snap_t", offsets[pick] + durs[pick] * 0.6)
         cover.make(wd / "final.mp4", wd / "cover.jpg", spec, accent=accent, kind="story" if world_style else "podcast" if podcast_style else "tech",
                    fallback_text=script.get("cover_text") or script.get("hook_text") or script.get("title", ""))
         print("  cover: clickbait thumbnail")

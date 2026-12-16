@@ -89,6 +89,10 @@ def main() -> None:
     ap.add_argument("--script", type=Path, help="use a ready script JSON (same schema the LLM returns)")
     ap.add_argument("--label", help="top-left pill text (default: AI NEWS / SYSTEM DESIGN)")
     ap.add_argument("--url", help="news video from this article link instead of the feeds")
+    ap.add_argument("--news", metavar="TEXT", help="news request in plain words: an article link, a topic "
+                    "('Gemini'), or a roundup ('roundup', 'latest 3-4 news', 'roundup: OpenAI')")
+    ap.add_argument("--roundup", type=int, metavar="N", help="news roundup: N stories (2-5) in one video")
+    ap.add_argument("--news-topic", help="news: only stories about this (feeds + a week of Hacker News)")
     ap.add_argument("--skip", type=int, default=0, help="news mode: skip the N top-ranked stories")
     ap.add_argument("--dry", action="store_true", help="don't record the job in posted.db")
     ap.add_argument("--rerender", metavar="JOB_ID", help="re-render out/JOB_ID from its meta.json")
@@ -192,26 +196,44 @@ def main() -> None:
                     "label": args.label or sc.get("label") or config.env("TOPIC_LABEL", "SYSTEM DESIGN"),
                     "mood": sc.get("mood", "topic")}
         else:
-            url = (args.url or "").strip()
+            req = news.parse_request(args.news) if args.news else {}
+            url = (args.url or req.get("url") or "").strip()
             if url and not url.lower().startswith(("http://", "https://")):
                 print(f"  ! --url is not a link ({url[:60]!r}); using today's top story instead")
                 url = ""
-            story = news.story_from_url(url) if url else news.pick_story(con, skip=args.skip)
-            if not story:
-                sys.exit("No video made: " + ("could not read that article" if url else "no fresh readable news story"))
-            print(f"\nStory: {story.title}\n  {story.source} — {story.url}\n  also in: {story.also_in}")
-            print("\nWriting script…")
-            sc = script.write_script(story)
+            topic = args.news_topic or req.get("topic", "")
+            n_round = args.roundup or (req.get("n", 4) if req.get("roundup") else 0)
             from src import article
-            article.attach(sc, story)
+            if n_round and not url:
+                stories = news.pick_stories(con, n=max(2, min(5, n_round)), topic=topic)
+                if len(stories) < 2:
+                    sys.exit("No video made: fewer than 2 readable fresh stories" + (f" about '{topic}'" if topic else ""))
+                print("\nRoundup:\n" + "\n".join(f"  {k + 1}. {s.title}  [{s.source}]" for k, s in enumerate(stories)))
+                print("\nWriting script…")
+                sc = script.write_roundup(stories)
+                article.attach_many(sc, stories)
+                story = stories[0]
+            else:
+                story = news.story_from_url(url) if url else news.pick_story(con, skip=args.skip, topic=topic)
+                if not story:
+                    sys.exit("No video made: " + ("could not read that article" if url else
+                             f"no fresh readable story about '{topic}'" if topic else "no fresh readable news story"))
+                stories = [story]
+                print(f"\nStory: {story.title}\n  {story.source} — {story.url}\n  also in: {story.also_in}")
+                print("\nWriting script…")
+                sc = script.write_script(story)
+                article.attach(sc, story)
             sc.setdefault("track", config.env("NEWS_TRACK", "Voxel Revolution"))   # the AI-news sound
             if config.LANG == "en" and config.env("NEWS_VOICE", "chatterbox") == "chatterbox":
                 for scn in sc["scenes"]:   # human-sounding narrator: Chatterbox cloned from Sadachbia
                     scn.setdefault("chatterbox", {"ref": "assets/voices/host_m.wav"})
+            roundup = len(stories) > 1
             meta = {"mode": "news",
-                    "story": {"title": story.title, "url": story.url, "source": story.source,
+                    "story": {"title": sc["title"] if roundup else story.title, "url": story.url,
+                              "source": "" if roundup else story.source,
                               "also_in": story.also_in, "image": story.image, "images": story.images,
                               "info": story.info},
+                    "stories": [{"title": s.title, "url": s.url, "source": s.source} for s in stories],
                     "label": args.label or config.BRAND_LABEL}
         job_id = f"{stamp}-{config.LANG}-{slug(meta['story']['title'])}"
         wd = config.OUT / job_id
@@ -252,12 +274,13 @@ def main() -> None:
             p.unlink()
 
     if meta["mode"] == "news" and not args.dry and not args.rerender:
-        con.execute(
-            "INSERT OR REPLACE INTO jobs (job_id, created_at, title, url, title_key, source, status, video) "
-            "VALUES (?, datetime('now'), ?, ?, ?, ?, 'rendered', ?)",
-            (job_id, meta["story"]["title"], meta["story"]["url"], news.title_key(meta["story"]["title"]),
-             meta["story"]["source"], meta["video"]),
-        )
+        for k, st in enumerate(meta.get("stories") or [meta["story"]]):   # every story used is now "posted"
+            con.execute(
+                "INSERT OR REPLACE INTO jobs (job_id, created_at, title, url, title_key, source, status, video) "
+                "VALUES (?, datetime('now'), ?, ?, ?, ?, 'rendered', ?)",
+                (job_id if k == 0 else f"{job_id}#{k}", st["title"], st["url"], news.title_key(st["title"]),
+                 st["source"], meta["video"]),
+            )
         con.commit()
 
     fallback, report = tts.voice_report(voice, sc["scenes"]) if not sc.get("song") else (False, "")

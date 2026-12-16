@@ -235,21 +235,115 @@ def story_from_url(url: str) -> Story | None:
         return s
 
 
-def pick_story(con: sqlite3.Connection, skip: int = 0) -> Story | None:
-    print("Fetching news…")
+# ---- what the person asked for ------------------------------------------------------------------
+
+FILLER = set("""create make video reel short news story stories latest today todays today's top best good great
+hook about on of the a an and with for from in please new recent some give me my do 
+banao bana banado karo kar ek par pe ki ka ke aaj kal khabar khabre khabrein wali""".split())
+ROUNDUP = re.compile(r"\b(round[\s-]?up|recap|digest|top\s*\d|latest\s*\d|\d+\s*(?:-|to)\s*\d+|\d+\s+(?:news|stories))",
+                     re.I)
+
+
+def parse_request(text: str) -> dict:
+    """Free text from the GitHub form -> {"url"} | {"topic", "roundup", "n"}.
+    "https://…" = that article · "Gemini" = top story about Gemini · "roundup" / "latest 3-4 news" = 3–4 stories
+    in one video ("roundup: OpenAI" = only OpenAI stories). Anything else is ignored (today's top story)."""
+    t = (text or "").strip()
+    if t.lower().startswith(("http://", "https://")):
+        return {"url": t.split()[0]}
+    roundup = bool(ROUNDUP.search(t))
+    nums = [int(x) for x in re.findall(r"\d+", t) if 2 <= int(x) <= 5]
+    n = max(nums) if roundup and nums else 4
+    rest = ROUNDUP.sub(" ", t) if roundup else t
+    words = [w for w in re.findall(r"[\w.+#-]+", rest) if w.lower().strip(".") not in FILLER and not w.isdigit()]
+    words = [w.strip(".-") for w in words if re.search(r"[A-Za-z0-9]", w)]
+    topic = " ".join(words) if 0 < len(words) <= 4 else ""
+    if len(words) > 4:
+        print(f"  ~ could not tell a topic from {t[:60]!r}; using today's top stories")
+    return {"topic": topic, "roundup": roundup, "n": n}
+
+
+def _stems(text: str) -> set[str]:
+    return {w[:-1] if len(w) > 4 and w.endswith("s") else w for w in tokens(text)}
+
+
+def about(s: Story, topic: str) -> bool:
+    """Most of the topic's words appear in the headline or summary ("Nvidia chips" matches "Nvidia's new chip")."""
+    want = _stems(topic)
+    have = _stems(s.title + " " + s.summary[:400])
+    return bool(want) and len(want & have) >= (len(want) + 1) // 2 and (len(want) == 1 or len(want & have) > 0)
+
+
+def hn_search(topic: str, days: int = 7) -> list[Story]:
+    """Recent tech stories about a topic (Hacker News search: direct article links, free, no key)."""
+    try:
+        r = httpx.get("https://hn.algolia.com/api/v1/search",
+                      params={"query": topic, "tags": "story", "hitsPerPage": 30,
+                              "numericFilters": f"created_at_i>{int(time.time()) - days * 86400},points>15"},
+                      timeout=20)
+        r.raise_for_status()
+        hits = r.json().get("hits", [])
+    except Exception as e:
+        print(f"  ! topic search: {e}")
+        return []
+    from urllib.parse import urlparse
+    out = []
+    for h in hits:
+        u = h.get("url") or ""
+        if not u.startswith("http") or not h.get("title"):
+            continue
+        s = Story(clean(h["title"]), u, urlparse(u).netloc.removeprefix("www."), float(h.get("created_at_i") or 0))
+        if about(s, topic):
+            out.append(s)
+    print(f"  topic search '{topic}': {len(out)} stories")
+    return out
+
+
+def _candidates(con: sqlite3.Connection, client: httpx.Client, topic: str = "") -> list[Story]:
+    print("Fetching news…" + (f" (topic: {topic})" if topic else ""))
+    stories: list[Story] = []
+    for name, url in config.FEEDS:
+        stories += fetch_feed(name.strip(), url.strip(), client)
+    if topic:
+        stories = [s for s in stories if about(s, topic)]
+        print(f"  {len(stories)} feed items about '{topic}'")
+        stories += hn_search(topic)
+    ranked = sorted(cluster(stories), key=score, reverse=True)
+    fresh = [s for s in ranked if not seen(con, s)]
+    print(f"{len(stories)} items → {len(ranked)} stories → {len(fresh)} not yet posted")
+    for s in fresh[:6]:
+        print(f"  {score(s):5.1f}  {s.title[:90]}  [{s.source}]")
+    return fresh
+
+
+def _readable(story: Story, client: httpx.Client) -> bool:
+    story.body = fetch_body(story, client)
+    if len(story.body) >= 600 or len(story.summary) >= 400:
+        return True
+    print(f"  ~ skipping (no article text): {story.title[:70]}")
+    return False
+
+
+def pick_story(con: sqlite3.Connection, skip: int = 0, topic: str = "") -> Story | None:
     with httpx.Client(headers={"User-Agent": UA}, follow_redirects=True) as client:
-        stories: list[Story] = []
-        for name, url in config.FEEDS:
-            stories += fetch_feed(name.strip(), url.strip(), client)
-        ranked = sorted(cluster(stories), key=score, reverse=True)
-        fresh = [s for s in ranked if not seen(con, s)]
-        print(f"{len(stories)} items → {len(ranked)} stories → {len(fresh)} not yet posted")
-        for s in fresh[:5]:
-            print(f"  {score(s):5.1f}  {s.title[:90]}  [{s.source}]")
+        fresh = _candidates(con, client, topic)
         # take the best story we can actually read (a headline alone invites made-up facts)
         for story in fresh[skip:skip + 8]:
-            story.body = fetch_body(story, client)
-            if len(story.body) >= 600 or len(story.summary) >= 400:
+            if _readable(story, client):
                 return story
-            print(f"  ~ skipping (no article text): {story.title[:70]}")
         return None
+
+
+def pick_stories(con: sqlite3.Connection, n: int = 4, topic: str = "") -> list[Story]:
+    """Several different readable stories for a roundup video (best first)."""
+    with httpx.Client(headers={"User-Agent": UA}, follow_redirects=True) as client:
+        out: list[Story] = []
+        for story in _candidates(con, client, topic)[:n + 8]:
+            if len(out) == n:
+                break
+            t = tokens(story.title)
+            if any(len(t & tokens(o.title)) / max(1, min(len(t), len(tokens(o.title)))) >= 0.5 for o in out):
+                continue   # same news from another outlet
+            if _readable(story, client):
+                out.append(story)
+        return out

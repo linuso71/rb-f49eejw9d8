@@ -81,16 +81,30 @@ def find_quote(paragraphs: list[str], quote: str) -> tuple[int, int, int] | None
     return where if best >= 0.6 else None
 
 
-def attach(script: dict, story) -> dict:
-    """Store the article on the script and keep only quotes that really are in it."""
+def _article(story) -> dict:
     paras = [p.strip() for p in re.split(r"\n+", story.body or "") if len(p.strip()) > 40]
-    script["article"] = {"site": (story.info or {}).get("site") or story.source, "title": story.title,
-                         "url": story.url, "author": (story.info or {}).get("author", ""),
-                         "date": (story.info or {}).get("date", ""), "paragraphs": paras,
-                         "images": story.images or ([{"url": story.image, "alt": ""}] if story.image else [])}
-    n_ok = 0
+    return {"site": (story.info or {}).get("site") or story.source, "source": story.source, "title": story.title,
+            "url": story.url, "author": (story.info or {}).get("author", ""),
+            "date": (story.info or {}).get("date", ""), "paragraphs": paras,
+            "images": story.images or ([{"url": story.image, "alt": ""}] if story.image else [])}
+
+
+def articles(script: dict) -> list[dict]:
+    """All articles of a script: a roundup has one per story, a normal news video one."""
+    return script.get("articles") or ([script["article"]] if script.get("article") else [])
+
+
+def art_of(script: dict, i: int) -> int:
+    return script["scenes"][i].get("_art") or 0
+
+
+def _check_quotes(script: dict, max_per_art: int) -> int:
+    arts = articles(script)
+    n_ok, per = 0, {}
     for i, sc in enumerate(script["scenes"]):
         q = sc.get("quote")
+        a = art_of(script, i)
+        paras = arts[a]["paragraphs"] if a < len(arts) else []
         if not q or not paras or i == 0 or i == len(script["scenes"]) - 1:
             sc.pop("quote", None)
             continue
@@ -100,12 +114,32 @@ def attach(script: dict, story) -> dict:
             sc.pop("quote", None)
             continue
         prev = script["scenes"][i - 1]
-        if prev.get("_quote") or n_ok >= 3:      # max 3 article pages, never two in a row
+        if prev.get("_quote") or n_ok >= 3 or per.get(a, 0) >= max_per_art:   # never two article pages in a row
             sc.pop("quote", None)
             continue
         sc["_quote"] = list(loc)
+        per[a] = per.get(a, 0) + 1
         n_ok += 1
-    print(f"  article: {len(paras)} paragraphs, {len(script['article']['images'])} photos, {n_ok} quoted scenes")
+    return n_ok
+
+
+def attach(script: dict, story) -> dict:
+    """Store the article on the script and keep only quotes that really are in it."""
+    script["article"] = _article(story)
+    n_ok = _check_quotes(script, max_per_art=3)
+    print(f"  article: {len(script['article']['paragraphs'])} paragraphs, {len(script['article']['images'])} photos, "
+          f"{n_ok} quoted scenes")
+    return script
+
+
+def attach_many(script: dict, stories: list) -> dict:
+    """Roundup: one article per story; scene["story"] says which one a scene is about (hook/outro: the first).
+    Max one article page per story, 3 in all."""
+    script["articles"] = [_article(s) for s in stories]
+    for sc in script["scenes"]:
+        sc["_art"] = sc.get("story") if isinstance(sc.get("story"), int) else 0
+    n_ok = _check_quotes(script, max_per_art=1)
+    print(f"  articles: {len(stories)} stories, {n_ok} quoted scenes")
     return script
 
 
@@ -166,18 +200,22 @@ def wiki_image(title: str, cache_dir: Path) -> Image.Image | None:
 
 def real_images(script: dict, cache_dir: Path, skip: set[int]) -> dict[int, Image.Image]:
     """Scene index -> real image (article photo the writer picked, else the Wikipedia lead image)."""
-    art = script.get("article") or {}
-    imgs = art.get("images") or []
-    out, used = {}, set()
+    arts = articles(script)
+    if not arts:
+        return {}
+    imgs_of = lambda a: arts[a].get("images") or []
+    out, used = {}, {a: set() for a in range(len(arts))}
     for i, sc in enumerate(script["scenes"]):
         if i in skip:
             continue
+        a = art_of(script, i)
+        imgs = imgs_of(a)
         k = sc.get("photo")
-        if isinstance(k, int) and 0 <= k < len(imgs) and k not in used:
+        if isinstance(k, int) and 0 <= k < len(imgs) and k not in used[a]:
             im = fetch_image(imgs[k]["url"], cache_dir)
             if im is not None:
                 out[i] = im
-                used.add(k)
+                used[a].add(k)
                 continue
         if sc.get("wiki"):
             im = wiki_image(str(sc["wiki"]), cache_dir)
@@ -185,20 +223,21 @@ def real_images(script: dict, cache_dir: Path, skip: set[int]) -> dict[int, Imag
                 out[i] = im
             else:
                 print(f"    wiki '{sc['wiki']}': no usable image")
-    if 0 not in out and 0 not in skip and imgs and 0 not in used:    # the hook gets the article's main photo
-        im = fetch_image(imgs[0]["url"], cache_dir)
+    if 0 not in out and 0 not in skip and imgs_of(0) and 0 not in used[0]:    # the hook gets the main photo
+        im = fetch_image(imgs_of(0)[0]["url"], cache_dir)
         if im is not None:
             out[0] = im
-            used.add(0)
+            used[0].add(0)
     # article photos nobody picked still beat stock/AI images: give them to scenes without a real image
-    # (the last scene is the call to action; the main photo is already the article page's hero)
-    spare = [k for k in range(1, len(imgs)) if k not in used]
-    for i in range(len(script["scenes"]) - 1):
-        if i in skip or i in out or not spare:
-            continue
-        im = fetch_image(imgs[spare.pop(0)]["url"], cache_dir)
-        if im is not None:
-            out[i] = im
+    # (the last scene is the call to action). In a roundup a story's main photo is fine too (no hero page).
+    multi = len(arts) > 1
+    spare = {a: [k for k in range(0 if multi else 1, len(imgs_of(a))) if k not in used[a]] for a in range(len(arts))}
+    for i in range(1 if multi else 0, len(script["scenes"]) - 1):
+        a = art_of(script, i)
+        while i not in skip and i not in out and spare[a]:
+            im = fetch_image(imgs_of(a)[spare[a].pop(0)]["url"], cache_dir)
+            if im is not None:
+                out[i] = im
     return out
 
 
