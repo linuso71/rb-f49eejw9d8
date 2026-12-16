@@ -323,7 +323,7 @@ def make(args):
                 print(f"  ! --url is not a link ({url[:60]!r}); using today's top story instead")
                 url = ""
             topic = args.news_topic or req.get("topic", "")
-            n_round = args.roundup or (req.get("n", 4) if req.get("roundup") else 0)
+            n_round = (args.roundup if (args.roundup or 0) > 1 else 0) or (req.get("n", 4) if req.get("roundup") else 0)
             from src import article
             user_text = _text_arg(args.news_content) or _text_arg(args.news_script)
             if user_text and not url:       # pasted article text or the user's own narration, no feed / link

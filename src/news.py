@@ -239,9 +239,11 @@ def story_from_url(url: str) -> Story | None:
 
 FILLER = set("""create make video reel short news story stories latest today todays today's top best good great
 hook about on of the a an and with for from in please new recent some give me my do 
-banao bana banado karo kar ek par pe ki ka ke aaj kal khabar khabre khabrein wali""".split())
-ROUNDUP = re.compile(r"\b(round[\s-]?up|recap|digest|top\s*\d|latest\s*\d|\d+\s*(?:-|to)\s*\d+|\d+\s+(?:news|stories))",
-                     re.I)
+banao bana banado karo kar ek par pe ki ka ke aaj kal khabar khabre khabrein wali ai tech artificial intelligence""".split())
+ROUNDUP = re.compile(
+    r"\b(round[\s-]?up|recap|digest|multiple|several|few|many|top\s*\d|latest\s*\d|\d+\s*(?:-|to)\s*\d+"
+    r"|\d+\s+(?:(?:latest|top|ai|tech|new|big|biggest|important|hot|trending|recent|today'?s?|aaj\s+ki)\s+){0,3}"
+    r"(?:news|stories|story|updates|khabar\w*|khabr\w*|headlines|videos?)\b)", re.I)
 
 
 def parse_request(text: str) -> dict:
