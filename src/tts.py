@@ -246,7 +246,8 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
         cb = sc.get("chatterbox")
         if cb and config.env("TTS_ENGINE", "parler") != "edge":
             ref = str((config.ROOT / cb["ref"]).resolve()) if cb.get("ref") else None
-            key = hashlib.sha1(f"{sc['say']}|{Path(ref).name if ref else ''}|{model}|{cb.get('exaggeration', 0.5)}"
+            ref_id = hashlib.sha1(Path(ref).read_bytes()).hexdigest()[:10] if ref and Path(ref).exists() else ""
+            key = hashlib.sha1(f"{sc['say']}|{ref_id}|{model}|{cb.get('exaggeration', 0.5)}"
                                f"|{cb.get('seed', 7)}".encode()).hexdigest()[:16]
             raw[i] = cache / f"chatterbox_{key}.wav"
             if not raw[i].exists():
