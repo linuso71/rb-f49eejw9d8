@@ -87,8 +87,14 @@ Return ONLY this JSON:
 
 
 ROUNDUP_CTA = {"en": "Follow for your daily AI news in one minute.", "hi": "रोज़ की AI news एक minute में — follow करो।"}
-NUMBER_WORDS = {"en": ["Story one", "Story two", "Story three", "Story four", "Story five"],
-                "hi": ["पहली खबर", "दूसरी खबर", "तीसरी खबर", "चौथी खबर", "पांचवीं खबर"]}
+# fallback openers (template script only); the LLM writes its own flowing transitions
+TRANSITIONS = {"en": ["First up,", "Meanwhile,", "And then,", "And finally,", "One more:"],
+               "hi": ["सबसे पहले,", "उधर,", "इसके अलावा,", "और आखिर में,", "एक और खबर,"]}
+TRANSITION_EXAMPLES = {
+    "en": '"First up, …", "Meanwhile, over at Google, …", "But here\'s the twist — …", "That\'s not the only privacy '
+          'scare today: …", "And while we\'re talking music, …", "And finally, …"',
+    "hi": '"सबसे पहले बात …की", "उधर Google ने …", "और ये तो कुछ भी नहीं — …", "अब बात करते हैं …की", "और आखिर में …"',
+}
 
 
 def roundup_seconds(n: int) -> int:
@@ -110,7 +116,6 @@ Article:
 {(s.body or s.summary)[:2200]}
 Article photos:
 {photos}""")
-    nums = ", ".join(f'"{x}"' for x in NUMBER_WORDS[lang][:n])
     return f"""You write viral 9:16 short videos (Instagram Reels / YouTube Shorts) for an Indian {config.NICHE} channel.
 This video is a ROUNDUP: today's {n} biggest AI news stories in one video.
 LANGUAGE: {LANG_RULES[lang]}
@@ -120,10 +125,13 @@ LANGUAGE: {LANG_RULES[lang]}
 Write a {secs}-second script: about {words} spoken words total (hard max {words + 20}).
 Scenes in this order:
 1. HOOK (1 scene, "story": null): tease the most shocking of the {n} stories in max 14 words and promise the rest,
-   e.g. "OpenAI just did something wild — and that's only story one of four."
+   e.g. "OpenAI just did something wild — and that's not even today's craziest AI news."
    No "In today's video", "Hey guys", "Welcome back".
 2. Then EVERY story in the order given, 2 scenes each ("story": its number 0…{n - 1}):
-   - first scene starts with its number words ({nums}) followed by a comma, and says what happened, with the most concrete detail;
+   - first scene opens with a FLOWING TRANSITION that links it to the story before (a shared theme, a contrast, a
+     "meanwhile"), then says what happened, with the most concrete detail. Like a news anchor moving between stories,
+     e.g. {TRANSITION_EXAMPLES[lang]}. Every transition different.
+     NEVER number the stories out loud ("Number one", "Story two", "News number three") — the screen shows the count.
    - second scene: why it matters to the viewer / what happens next.
    Each scene adds NEW information. Use ONLY facts from that story's article. No invented numbers, quotes, names.
    Write numbers the way they're spoken ("2 billion dollars", not "$2B").
@@ -156,7 +164,8 @@ Return ONLY this JSON:
 def template_roundup(stories: list[Story]) -> dict:
     scenes = [{"say": f"{len(stories)} AI stories you need to know today.", "story": None}]
     for k, s in enumerate(stories):
-        scenes.append({"say": f"{NUMBER_WORDS['en'][k]}: {s.title.rstrip('.')}.", "story": k,
+        opener = TRANSITIONS["en"][-2] if k == len(stories) - 1 and k > 0 else TRANSITIONS["en"][min(k, 2)]
+        scenes.append({"say": f"{opener} {s.title.rstrip('.')}.", "story": k,
                        "photo": 0 if s.images else None})
     scenes.append({"say": ROUNDUP_CTA["en"], "story": None})
     for sc in scenes:
@@ -173,9 +182,11 @@ def write_roundup(stories: list[Story]) -> dict:
     for sc in d["scenes"]:     # keep "story" a valid index or None
         k = sc.get("story")
         sc["story"] = k if isinstance(k, int) and 0 <= k < n else None
-        # the Chatterbox voice mumbles a line-opening "Number one" ("There were one"); "Story one, ..." is clean
-        if config.LANG == "en":
-            sc["say"] = re.sub(r"^(?:Number|No\.)\s+(\w+)[.!:,]?\s+", r"Story \1, ", sc["say"])
+        # if the writer still numbers a story out loud, swap it for a plain transition (no "Story two," reading)
+        if config.LANG == "en" and sc["story"] is not None:
+            last = sc["story"] == n - 1
+            sc["say"] = re.sub(r"^(?:(?:News\s+)?Number|No\.|Story)\s+\w+[.!:,]?\s+",
+                               "And finally, " if last else "First up, " if sc["story"] == 0 else "Meanwhile, ", sc["say"])
     d["roundup"] = n
     return d
 

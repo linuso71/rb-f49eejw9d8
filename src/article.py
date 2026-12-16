@@ -103,6 +103,8 @@ def _check_quotes(script: dict, max_per_art: int) -> int:
     n_ok, per = 0, {}
     for i, sc in enumerate(script["scenes"]):
         q = sc.get("quote")
+        if isinstance(q, list):
+            q = sc["quote"] = next((x for x in q if isinstance(x, str) and x.strip()), None)
         a = art_of(script, i)
         paras = arts[a]["paragraphs"] if a < len(arts) else []
         if not q or not paras or i == 0 or i == len(script["scenes"]) - 1:
@@ -356,7 +358,10 @@ def frames(art: dict, scene: dict, dur: float, hero_path: str | None, accent, fi
     # highlighter: the "highlight" words inside the quote (else the whole quote)
     para = art["paragraphs"][pi]
     hl_a, hl_b = qa, qb
-    hl = (scene.get("highlight") or "").strip()
+    hl = scene.get("highlight") or ""
+    if isinstance(hl, list):    # the writer sometimes returns ["words"] instead of "words"
+        hl = next((x for x in hl if isinstance(x, str) and x.strip()), "")
+    hl = str(hl).strip()
     if hl:
         n, idx = _norm_map(para[qa:qb])
         h, _ = _norm_map(hl)
