@@ -197,9 +197,12 @@ def main() -> None:
             print(f"\nStory: {story.title}\n  {story.source} — {story.url}\n  also in: {story.also_in}")
             print("\nWriting script…")
             sc = script.write_script(story)
+            from src import article
+            article.attach(sc, story)
             meta = {"mode": "news",
                     "story": {"title": story.title, "url": story.url, "source": story.source,
-                              "also_in": story.also_in, "image": story.image},
+                              "also_in": story.also_in, "image": story.image, "images": story.images,
+                              "info": story.info},
                     "label": args.label or config.BRAND_LABEL}
         job_id = f"{stamp}-{config.LANG}-{slug(meta['story']['title'])}"
         wd = config.OUT / job_id

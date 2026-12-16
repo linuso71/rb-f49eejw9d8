@@ -32,6 +32,8 @@ class Story:
     also_in: list[str] = field(default_factory=list)  # other sources covering it
     body: str = ""
     image: str = ""  # og:image of the article
+    images: list[dict] = field(default_factory=list)   # real photos in the article: [{"url", "alt"}]
+    info: dict = field(default_factory=dict)            # author, date, site, excerpt
 
     @property
     def key(self) -> str:
@@ -156,19 +158,55 @@ def score(s: Story) -> float:
             - 10 * junk)
 
 
+SKIP_IMG = re.compile(r"\.svg|\.gif|logo|avatar|icon|sprite|gravatar|[?&]w=(?:[1-3]\d\d|\d\d)\b|1x1|pixel|badge",
+                      re.I)
+
+
+def article_images(page: str, base: str, og: str) -> list[dict]:
+    """Photos inside the article body (not sidebars / related stories), og:image first, with alt text so the
+    writer can pick one per scene."""
+    import trafilatura
+    from urllib.parse import urljoin
+    out, seen_u = [], set()
+    if og:
+        out.append({"url": og, "alt": "main photo of the article"})
+        seen_u.add(og.split("?")[0])
+    xml = trafilatura.extract(page, output_format="xml", include_images=True, include_comments=False) or ""
+    for tag in re.findall(r"<graphic\b[^>]*>", xml):
+        src = re.search(r'\ssrc="([^"]+)"', tag)
+        if not src:
+            continue
+        u = urljoin(base, html.unescape(src.group(1)))
+        alt = re.search(r'\salt="([^"]*)"', tag)
+        alt = html.unescape(alt.group(1)).strip() if alt else ""
+        if not u.startswith("http") or SKIP_IMG.search(u) or u.split("?")[0] in seen_u:
+            continue
+        if alt and len(alt.split()) <= 3 and alt.istitle() and "-" not in alt:   # an author's name -> headshot
+            continue
+        seen_u.add(u.split("?")[0])
+        out.append({"url": u, "alt": alt[:120]})
+    return out[:8]
+
+
 def fetch_body(s: Story, client: httpx.Client) -> str:
-    """Best-effort article text so the script has real facts, not just a headline."""
+    """Best-effort article text (paragraphs kept) + photos + byline, so the script has real facts
+    and the video can show the real article."""
     if "news.google.com" in s.url:
         return ""
     try:
+        import json as _json
         import trafilatura
 
         r = client.get(s.url, timeout=20, follow_redirects=True)
         m = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', r.text) or \
             re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image', r.text)
         s.image = html.unescape(m.group(1)) if m else ""
-        text = trafilatura.extract(r.text, include_comments=False, include_tables=False) or ""
-        return text[:6000]
+        j = _json.loads(trafilatura.extract(r.text, output_format="json", with_metadata=True,
+                                            include_comments=False, include_tables=False) or "{}")
+        s.images = article_images(r.text, str(r.url), s.image)
+        s.info = {"author": j.get("author") or "", "date": j.get("date") or "",
+                  "site": j.get("source-hostname") or j.get("sitename") or s.source, "excerpt": j.get("excerpt") or ""}
+        return (j.get("text") or "")[:6000]
     except Exception as e:
         print(f"  ! article fetch failed: {e}")
         return ""

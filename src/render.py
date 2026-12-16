@@ -202,9 +202,20 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
     # 1. visuals: diagrams where the script has them, images elsewhere
     num_seed = zlib.crc32(seed.encode()) % 100000
     diag_idx = {i for i, sc in enumerate(scenes) if sc.get("diagram") or sc.get("world")}
-    print(f"  {len(diag_idx)} diagram scenes, {len(scenes) - len(diag_idx)} image scenes")
-    imgs = visuals.scene_images(scenes, article_img, num_seed, wd, skip=diag_idx)
-    plates = [None if i in diag_idx else visuals.make_plate(im, theme, num_seed + i) for i, im in enumerate(imgs)]
+    art = script.get("article") or {}
+    art_idx = {i for i, sc in enumerate(scenes) if sc.get("_quote") and art.get("paragraphs")} - diag_idx
+    print(f"  {len(diag_idx)} diagram scenes, {len(art_idx)} article scenes, "
+          f"{len(scenes) - len(diag_idx) - len(art_idx)} image scenes")
+    hero = None
+    if art:   # real photos first: the article's own (picked per scene by the writer), Wikipedia lead images
+        from . import article
+        for i, im in article.real_images(script, wd, diag_idx | art_idx).items():
+            if not (wd / f"image_{i}.jpg").exists():
+                im.save(wd / f"image_{i}.jpg", quality=92)
+        hero = article.hero_path(art, wd)
+    imgs = visuals.scene_images(scenes, article_img, num_seed, wd, skip=diag_idx | art_idx)
+    plates = [None if i in diag_idx | art_idx else visuals.make_plate(im, theme, num_seed + i)
+              for i, im in enumerate(imgs)]
     bg = visuals.gradient_plate(theme, num_seed).crop(
         ((visuals.PW - W) // 2, (visuals.PH - H) // 2, (visuals.PW - W) // 2 + W, (visuals.PH - H) // 2 + H)
     ).convert("RGBA")
@@ -264,6 +275,11 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
         if world_style:
             it = world.frames(scenes[i]["world"], voice[i]["words"], durs[i], seed=num_seed % 1000,
                               scene_index=i)
+            if i == 0 and hook is not None:
+                it = with_hook(it, hook, hold)
+            return encode(wd / f"seg_{i}.mp4", it)
+        if i in art_idx:
+            it = article.frames(art, scenes[i], durs[i], hero, accent, first=i == min(art_idx), cache_dir=wd)
             if i == 0 and hook is not None:
                 it = with_hook(it, hook, hold)
             return encode(wd / f"seg_{i}.mp4", it)

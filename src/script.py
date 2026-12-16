@@ -32,6 +32,7 @@ def build_prompt(s: Story) -> str:
     words = int(config.TARGET_SECONDS * WORDS_PER_SEC[lang])
     facts = s.body or s.summary or "(only the headline is available)"
     also = f"Also covered by: {', '.join(s.also_in)}\n" if s.also_in else ""
+    photos = "\n".join(f"  {k}: {im['alt'] or '(no description)'}" for k, im in enumerate(s.images)) or "  (none)"
     return f"""You write viral 9:16 short videos (Instagram Reels / YouTube Shorts) for an Indian {config.NICHE} channel.
 LANGUAGE: {LANG_RULES[lang]}
 
@@ -58,6 +59,17 @@ BODY (scenes 2…n-1): what happened → the key detail → why it matters to th
 
 LAST SCENE: one sharp takeaway or question for the viewer, then exactly: "{CTA[lang]}"
 
+SHOW THE REAL ARTICLE AND REAL PHOTOS (viewers trust what they can see):
+- "quote": on 2–3 key scenes (never the hook, never the last scene), ONE sentence copied EXACTLY, character for
+  character, from the Article above that proves what this scene says. The video shows the article page there and
+  highlights it. Other scenes: null.
+- "highlight": 2–6 words copied exactly from that quote, the part to mark with a yellow highlighter.
+- "photo": the number of the ARTICLE PHOTO that fits this scene, or null. Prefer real photos for the hook.
+- "wiki": for scenes about a real company, product or person: its exact English Wikipedia article title
+  ("WhatsApp", "Sundar Pichai", "Nvidia"), shown as a real photo/logo. Otherwise null.
+ARTICLE PHOTOS:
+{photos}
+
 For EVERY scene also give:
 - "image": a 2–4 word ENGLISH stock-photo search, concrete and visual ("server room", "person coding at night", "courtroom gavel").
 - "image_prompt": an ENGLISH prompt for an AI image that illustrates the scene: photorealistic, cinematic, vertical composition, dramatic lighting. Symbolic scenes and objects only — NO real people's faces, NO logos, NO text in the image.
@@ -68,7 +80,7 @@ Return ONLY this JSON:
   "title": "YouTube Shorts title, max 70 chars, curiosity-driven but accurate",
   "hook_text": "...",
   "cover_text": "...",
-  "scenes": [{{"say": "...", "image": "...", "image_prompt": "...", "emphasis": ["..."]}}],
+  "scenes": [{{"say": "...", "image": "...", "image_prompt": "...", "emphasis": ["..."], "quote": null, "highlight": null, "photo": null, "wiki": null}}],
   "caption": "Instagram caption (if Hindi: Hinglish in Roman letters, NOT Devanagari): 2–3 short lines, 1–2 emojis, end with a question to drive comments",
   "hashtags": ["#ai", "... 8–12 relevant hashtags total"]
 }}"""
@@ -149,7 +161,8 @@ def template_script(s: Story) -> dict:
         seen_t.append(t)
         if len(sents) == 4:
             break
-    scenes = [{"say": s.title.rstrip(".") + "."}] + [{"say": x} for x in sents] + [{"say": CTA["en"]}]
+    scenes = [{"say": s.title.rstrip(".") + ".", "photo": 0 if s.images else None}] + \
+             [{"say": x, "quote": x if k < 2 else None} for k, x in enumerate(sents)] + [{"say": CTA["en"]}]
     for sc in scenes:
         sc.update(image="technology news", image_prompt="futuristic technology concept, cinematic", emphasis=[])
     return {"title": s.title[:70], "hook_text": " ".join(s.title.upper().split()[:4]), "scenes": scenes,
