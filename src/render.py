@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import config, diagram, music, visuals
+from . import config, cover, diagram, music, visuals
 
 W, H, FPS = config.W, config.H, config.FPS
 GAP = 0.15        # breath between scenes
@@ -219,12 +219,15 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
             prev = diagram.final_state(items)
         else:
             prev = []
-    cartoon = script.get("style") in ("cartoon", "scrapbook", "tech")
+    cartoon = script.get("style") in ("cartoon", "scrapbook", "tech", "podcast")
     world_style = script.get("style") == "world"
+    podcast_style = script.get("style") == "podcast"
+    if podcast_style:
+        from . import podcast
     if world_style:
         from . import world
     scrapbook = script.get("style") == "scrapbook"
-    tech = script.get("style") == "tech"
+    tech = script.get("style") in ("tech", "podcast")
     for k, (name, prompt) in enumerate((script.get("photos") or {}).items()):
         print(f"    photo {k + 1}/{len(script['photos'])}: {name}")
         im = visuals.ai_image(prompt, num_seed + 700 + k, size=(1024, 1024),
@@ -270,7 +273,10 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
             fx = {"seed": num_seed + i}
             if song:
                 fx["beat_shift"] = offsets[i] - song.get("beat0", 0.0)
-            if tech:
+            if podcast_style:   # studio + two hosts below, the diagram draws on top
+                scene_bg = podcast.background(scenes[i], voice[i]["words"], durs[i], script.get("hosts") or {},
+                                              script.get("show", "TECH TALK"), num_seed)
+            elif tech:
                 scene_bg = visuals.tech_bg(i)
             elif scrapbook:
                 scene_bg = visuals.paper_bg(i, dark=bool(dg.get("dark")))
@@ -328,8 +334,8 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
             all_words += [{"w": w["w"], "start": w["start"] + offsets[i], "end": w["end"] + offsets[i]}
                           for w in v["words"]]
     emphasis = {_clean(w) for sc in scenes for e in sc.get("emphasis", []) for w in e.split()}
-    build_ass(all_words, emphasis, accent, wd / "captions.ass", y=1640 if world_style else 1385)
-    visuals.frame_overlay(theme, source, label, wd / "frame.png", light=world_style)
+    build_ass(all_words, emphasis, accent, wd / "captions.ass", y=1640 if world_style else 1050 if podcast_style else 1385)
+    visuals.frame_overlay(theme, source, label, wd / "frame.png", light=world_style or podcast_style)
 
     # 4. final composite + mix (music is loudness-normalised on its own so any track sits under the voice)
     duck = "[mus][sc]sidechaincompress=threshold=0.04:ratio=4:attack=20:release=400[duck];"
@@ -372,5 +378,13 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
          "-filter_complex", filt, "-map", "[v]", "-map", "[a]", "-t", f"{total:.4f}", "-r", str(FPS),
          "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-profile:v", "high", "-pix_fmt", "yuv420p",
          "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-movflags", "+faststart", "final.mp4"], cwd=wd)
-    run(["ffmpeg", "-y", "-ss", "0.5", "-i", "final.mp4", "-frames:v", "1", "-q:v", "3", "cover.jpg"], cwd=wd)
+    try:   # clickbait thumbnail: big text + shocked character + circled snapshot (src/cover.py)
+        spec = dict(script.get("cover") or {})
+        spec.setdefault("badge", label)
+        cover.make(wd / "final.mp4", wd / "cover.jpg", spec, accent=accent, kind="story" if world_style else "podcast" if podcast_style else "tech",
+                   fallback_text=script.get("cover_text") or script.get("hook_text") or script.get("title", ""))
+        print("  cover: clickbait thumbnail")
+    except Exception as e:
+        print(f"  cover failed ({e}); using a frame")
+        run(["ffmpeg", "-y", "-ss", "0.5", "-i", "final.mp4", "-frames:v", "1", "-q:v", "3", "cover.jpg"], cwd=wd)
     return wd / "final.mp4", credit

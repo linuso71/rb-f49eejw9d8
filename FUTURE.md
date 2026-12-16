@@ -25,6 +25,23 @@ Ideas and planned work that are not built yet. Move an item to "Done" (or delete
 - **"Other side of a famous story" series** (Panchatantra, Akbar–Birbal, Tenali Raman, mythology side
   characters) in the animated world style, written by Gemini.
 
+## Podcast reels (two hosts, Chatterbox voices)
+
+- **Built:** `style: "podcast"` (studio, two code-drawn hosts with headphones and mics, tech diagrams above,
+  listener reactions) and the Chatterbox engine (Turbo, voice cloned from `assets/voices/host_m.wav` / `host_f.wav`).
+  Example: `scripts/podcast/redis-persistence.en.json`.
+- Gemini writer for podcast scripts (host A explains, host B asks the viewer's questions) and a
+  `podcast-learning` option in the GitHub workflow (install `.chatterbox` with `tools/setup_chatterbox.sh`, cache
+  `~/.cache/huggingface`; about 1–2 min per line on the free 4-core runner).
+- Exact word timings for Chatterbox lines (faster-whisper alignment) so diagram cues land on the exact word.
+- Hindi/Hinglish podcast: Chatterbox multilingual model or Parler voices.
+
+## Covers
+
+- **Built:** clickbait cover for every video (`src/cover.py`): big outlined text with a *highlighted* word,
+  shocked character, circled snapshot of the video, red arrow. Gemini writes `cover_text`.
+- Let Gemini also pick the circled moment (`cover.circle`, `cover.snap_t`) and the character look per story.
+
 ## Animated world style (code-drawn, no AI images)
 
 - Gemini writes world-style scripts automatically (cast looks, places, actions on cue words).

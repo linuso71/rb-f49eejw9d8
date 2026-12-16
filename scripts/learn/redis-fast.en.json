@@ -1,4 +1,5 @@
 {
+  "cover": {"text": "Redis is *100x* faster. Here is why", "side": "right"},
  "topic": "Why Redis is so fast",
  "style": "tech",
  "label": "SYSTEM DESIGN",

@@ -173,6 +173,7 @@ def build(spec: dict, lang: str | None = None) -> dict:
     return {"topic": spec.get("topic") or spec.get("title"), "style": "tech", "label": "SYSTEM DESIGN",
             "mood": "learn", "title": (spec.get("title") or spec.get("topic") or "System Design")[:95],
             "hook_text": spec.get("hook_text") or "", "target_seconds": 80, "scenes": out_scenes,
+            "cover_text": spec.get("cover_text") or "", "cover": spec.get("cover") or {},
             "caption": spec.get("caption") or spec.get("title") or "", "hashtags": tags[:12]}
 
 
@@ -216,11 +217,12 @@ Rules:
   "200 ms", "TTL = 60s"), fill (stack fills), expire (stack turns stale; text). 1-4 actions per scene.
   Every node must be shown (or connected) before it is glowed or annotated.
 - title: catchy Hindi/English title with one emoji, max 70 chars. hook_text: 2-4 word big hook.
+  cover_text: THUMBNAIL text, 3–6 words, clickbait but TRUE (a shocking claim, a big number, a "nobody tells you" angle). Hindi videos: Hinglish in Roman letters. Wrap the ONE most clickable word in *stars*, e.g. "Redis *100x* fast kaise?".
   caption: 2-3 lines in Hinglish (Hindi in Roman/English letters, NOT Devanagari, e.g. "Cache ke bina
   har app slow ho jaata 😅"), ending in a question to the viewer. hashtags: 8-10 (#systemdesign first). No @handles.
 
 Return ONLY JSON:
-{{"topic": "...", "title": "...", "hook_text": "...", "caption": "...", "hashtags": ["#systemdesign", ...],
+{{"topic": "...", "title": "...", "hook_text": "...", "cover_text": "...", "caption": "...", "hashtags": ["#systemdesign", ...],
  "nodes": [{{"id": "user", "label": "User", "icon": "user", "color": "blue", "row": 0, "col": 1, "kind": "card"}}],
  "scenes": [{{"say": "...", "sub": "...", "actions": [{{"do": "show", "node": "user", "cue": "..."}}]}}]}}
 """

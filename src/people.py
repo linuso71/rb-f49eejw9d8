@@ -7,7 +7,7 @@ look = {"outfit": "king|queen|woman|villager|soldier|sage|scholar|merchant|briti
         "skin": "light|wheat|brown|dark", "color": "#b22", "color2": "#fc3", "hair": "black|gray|white|brown",
         "beard": "none|mustache|beard|white_beard", "head": "auto|turban|crown|helmet|morion|bicorne|cap|veil|none",
         "hold": "none|sword|spear|staff|flag|scroll|telescope|torch", "shield": false, "glasses": false,
-        "female": false, "mood": "normal|angry|sad|happy"}
+        "female": false, "mood": "normal|angry|sad|happy|shock", "headphones": false}
 """
 from __future__ import annotations
 
@@ -105,6 +105,9 @@ def pose(action: str, t: float, ph: float) -> dict:
         c = (t * 1.4) % 1
         sw = 150 - 120 * min(1, c / 0.25) if c < 0.5 else 30 + 120 * (c - 0.5) / 0.5
         P.update(shf=sw, elf=20, shb=40, elb=60, hipf=22, knf=-25, hipb=-22, knb=-10, lean=8, mouth=0.6)
+    elif action == "shock":   # hands flung up, leaning back
+        j = math.sin(t * 9) * 3
+        P.update(shf=150 + j, elf=35, shb=-150 - j, elb=-35, lean=-6, head=6, mouth=1.0, bob=-4)
     elif action == "sad":
         P.update(shf=4, elf=4, shb=-2, elb=4, head=-14, lean=-4, bob=1)
     elif action == "bow":   # namaste
@@ -243,6 +246,7 @@ def draw_person(look: dict, action: str, t: float, ph: float) -> Image.Image:
     mood = L.get("mood", "normal")
     sadf = action == "sad" or mood == "sad"
     angry = action == "angry" or mood == "angry" or action == "fight"
+    shock = mood == "shock"
     if L.get("head", "none") in ("none", "cap", "crown"):                              # hair
         d.chord([hx - hr - 4, hy - hr - 8, hx + hr + 2, hy + hr * 0.3], 175, 360, fill=hair)
         d.pieslice([hx - hr - 4, hy - hr + 6, hx + hr * 0.4, hy + hr * 0.75], 120, 260, fill=hair)   # back of head
@@ -250,13 +254,18 @@ def draw_person(look: dict, action: str, t: float, ph: float) -> Image.Image:
             d.polygon([(hx - hr - 4, hy - 10), (hx - hr * 0.3, hy - 10), (hx - hr * 0.2, hy + hr + 40),
                        (hx - hr - 10, hy + hr + 30)], fill=hair)
     ex, ey = hx + 34, hy - 4
-    blink = (t % 3.1) < 0.12
-    if blink:
+    blink = (t % 3.1) < 0.12 and not shock
+    if shock:                                                                           # wide white eyes
+        d.ellipse([ex - 18, ey - 22, ex + 18, ey + 22], fill=(255, 255, 255), outline=(30, 24, 26), width=4)
+        d.ellipse([ex - 2, ey - 8, ex + 12, ey + 8], fill=(30, 24, 26))
+    elif blink:
         d.line([ex - 10, ey, ex + 10, ey], fill=(30, 24, 26), width=5)
     else:
         d.ellipse([ex - 10, ey - 12, ex + 10, ey + 12], fill=(30, 24, 26))
         d.ellipse([ex - 1, ey - 9, ex + 6, ey - 2], fill=(255, 255, 255))
-    if angry:
+    if shock and L.get("head", "none") in ("none", "cap", "crown", "veil"):
+        d.arc([ex - 24, ey - 58, ex + 20, ey - 26], 200, 340, fill=dark(hair, 0.0), width=7)
+    elif angry:
         d.line([ex - 22, ey - 30, ex + 16, ey - 16], fill=dark(hair, 0.0), width=8)
     elif sadf:
         d.line([ex - 18, ey - 18, ex + 16, ey - 30], fill=dark(hair, 0.0), width=7)
@@ -268,7 +277,10 @@ def draw_person(look: dict, action: str, t: float, ph: float) -> Image.Image:
     d.polygon([(hx + hr - 6, hy + 2), (hx + hr + 14, hy + 22), (hx + hr - 6, hy + 28)], fill=dark(skin, 0.08))  # nose
     mx, my = hx + 44, hy + 40
     m = P["mouth"]
-    if m > 0.15:
+    if shock:
+        d.ellipse([mx - 16, my - 10, mx + 12, my + 30], fill=(110, 30, 40))
+        d.ellipse([mx - 9, my + 14, mx + 6, my + 26], fill=(220, 90, 100))
+    elif m > 0.15:
         d.ellipse([mx - 14, my - 6 * m - 2, mx + 14, my + 10 * m + 2], fill=(110, 30, 40))
     elif sadf:
         d.arc([mx - 18, my, mx + 14, my + 20], 200, 340, fill=(110, 50, 50), width=5)
@@ -322,6 +334,11 @@ def draw_person(look: dict, action: str, t: float, ph: float) -> Image.Image:
     elif head == "veil":
         d.chord([hx - hr - 12, hy - hr - 14, hx + hr + 4, hy + hr], 150, 390, fill=c2)
         d.polygon([(hx - hr - 12, hy), (hx - hr + 20, hy), (hx - hr, hy + 210), (hx - hr - 40, hy + 200)], fill=c2)
+    if L.get("headphones"):   # podcast host: band over the head, cup over the ear
+        hc_ = _rgb(L.get("headphones_color"), (40, 42, 50))
+        d.arc([hx - hr - 10, hy - hr - 14, hx + hr + 6, hy + hr - 10], 190, 330, fill=hc_, width=14)
+        d.rounded_rectangle([hx - 34, hy - 22, hx + 4, hy + 40], radius=16, fill=hc_)
+        d.rounded_rectangle([hx - 26, hy - 12, hx - 4, hy + 30], radius=10, fill=(90, 94, 110))
     # front arm + held item
     hf, af = arm(shf, P["shf"] + lean, P["elf"], c1, True)
     hold = L.get("hold", "none")

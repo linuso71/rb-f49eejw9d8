@@ -209,6 +209,9 @@ def main() -> None:
         (wd / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
 
     sc = meta["script"]
+    if sc.get("style") == "podcast":
+        from src import podcast
+        podcast.prepare(sc)
     print(f"\nVoicing ({config.VOICES[config.LANG]})…")
     if sc.get("song"):
         from src import sing

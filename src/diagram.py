@@ -23,7 +23,9 @@ Types: box, server, db, user, cloud, dot, ring, arrow, text, cross, check.
 """
 from __future__ import annotations
 
+import json
 import math
+import zlib
 import re
 from pathlib import Path
 
@@ -770,7 +772,8 @@ def validate(diagram: dict) -> dict:
         if it.get("type") not in TYPES and not ("id" in it and "type" not in it):
             continue  # unknown type (typeless items with an id are updates to carried items)
         it = dict(it)
-        it.setdefault("id", f"_{n}")
+        if "id" not in it:   # unique per content: a kept scene's new items must not overwrite carried ones
+            it["id"] = f"_{n}_{zlib.crc32(json.dumps(it, sort_keys=True, default=str).encode()):08x}"
         for k in ("x", "y"):
             if k in it:
                 it[k] = min(98.0, max(2.0, float(it[k])))

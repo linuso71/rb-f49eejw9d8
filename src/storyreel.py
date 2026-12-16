@@ -211,6 +211,7 @@ def build(story: dict, avoid_tracks: set | None = None, bubble_style: str | None
         "topic": story.get("topic", story.get("title", "story")), "style": "scrapbook", "mood": "history",
         "label": story.get("label", "GUMNAAM BHARAT"), "title": story.get("title", ""),
         "hook_text": story.get("hook_text", ""), "caption": story.get("caption", ""),
+        "cover_text": story.get("cover_text", ""), "cover": story.get("cover", {}),
         "hashtags": story.get("hashtags", []), "target_seconds": 95,
         "sticker_suffix": STICKER_STYLE, "photo_style": PHOTO_STYLE,
         "characters": {cid: c["look"] for cid, c in chars.items()},
@@ -286,7 +287,7 @@ Write acronyms in CAPITALS (they are spoken letter by letter) and give the full 
 
 Return ONLY JSON:
 {{"topic": "short English topic name", "title": "Hindi/Hinglish reel title with an emoji, max 70 chars", "narrator": "male",
- "hook_text": "2–5 word Hindi on-screen hook", "label": "GUMNAAM BHARAT",
+ "hook_text": "2–5 word Hindi on-screen hook", "cover_text": "3–6 word Hinglish thumbnail text, one *starred* word, clickbait but true", "label": "GUMNAAM BHARAT",
  "characters": [{{"id": "...", "name": "Name", "look": "...", "voice": "..."}}],
  "photos": [{{"id": "...", "prompt": "...", "label": "SHORT CAPTION"}}],
  "scenes": [{{"speaker": "narrator", "say": "...", "sub": "...", "photo": "id or null", "banner": "... or null",

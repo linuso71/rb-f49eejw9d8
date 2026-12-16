@@ -104,6 +104,42 @@ def parler_batch(jobs: list[dict], workdir: Path) -> bool:
 
 parler_batch.error = ""
 
+TAG = re.compile(r"\[(laugh|chuckle|sigh|gasp|cough|clear throat|sniff|groan|shush)\]\s*", re.I)
+
+
+def spoken(text: str) -> str:
+    """Caption text: the line without Chatterbox sound tags like [laugh]."""
+    return re.sub(r"\s{2,}", " ", TAG.sub("", text)).strip()
+
+
+def chatterbox_batch(jobs: list[dict], workdir: Path) -> bool:
+    """Voice lines with Chatterbox (realistic English, voice cloned from a short reference clip)
+    via tools/chatterbox_worker.py in its own venv (tools/setup_chatterbox.sh). Returns success."""
+    if not jobs:
+        return True
+    py = config.env("CHATTERBOX_PYTHON", str(config.ROOT / ".chatterbox" / "bin" / "python"))
+    if not Path(py).exists():
+        print(f"  ! Chatterbox not installed ({py}); using edge-tts instead")
+        chatterbox_batch.error = f"Chatterbox not installed ({py})"
+        return False
+    jf = workdir / "chatterbox_jobs.json"
+    jf.write_text(json.dumps(jobs, ensure_ascii=False))
+    print(f"  Chatterbox: {len(jobs)} lines (CPU, please wait)…")
+    p = subprocess.Popen([py, "-W", "ignore", str(config.ROOT / "tools" / "chatterbox_worker.py"), str(jf)],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    for line in p.stdout:
+        if line.startswith("[chatterbox"):
+            print("   ", line.rstrip(), flush=True)
+    err = p.stderr.read()
+    if p.wait() != 0:
+        print("  ! Chatterbox failed:", err.strip()[-600:])
+        chatterbox_batch.error = "Chatterbox crashed: " + err.strip()[-400:]
+        return False
+    return True
+
+
+chatterbox_batch.error = ""
+
 
 def gemini_tts(text: str, voice: str, style: str, out: Path) -> bool:
     """One line with Gemini TTS (used for the 'foreigner' voice)."""
@@ -204,16 +240,33 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
                              "out": str(raw[i])})
     if jobs and not parler_batch(jobs, workdir):
         raw = {}
+    cb_jobs = []
+    model = config.env("CHATTERBOX_MODEL", "turbo")
+    for i, sc in enumerate(scenes):   # "chatterbox": {"ref": "assets/voices/host_f.wav", "exaggeration": 0.5}
+        cb = sc.get("chatterbox")
+        if cb and config.env("TTS_ENGINE", "parler") != "edge":
+            ref = str((config.ROOT / cb["ref"]).resolve()) if cb.get("ref") else None
+            key = hashlib.sha1(f"{sc['say']}|{Path(ref).name if ref else ''}|{model}|{cb.get('exaggeration', 0.5)}"
+                               f"|{cb.get('seed', 7)}".encode()).hexdigest()[:16]
+            raw[i] = cache / f"chatterbox_{key}.wav"
+            if not raw[i].exists():
+                cb_jobs.append({"text": sc["say"], "ref": ref, "out": str(raw[i]),
+                                "exaggeration": cb.get("exaggeration", 0.5), "cfg": cb.get("cfg", 0.5),
+                                "temperature": cb.get("temperature", 0.8), "seed": cb.get("seed", 7)})
+    if cb_jobs and not chatterbox_batch(cb_jobs, workdir):
+        raw = {i: p for i, p in raw.items() if not scenes[i].get("chatterbox")}
+    USED.update(p for p in raw.values() if Path(p).exists())
     USED.update(p for p in raw.values() if Path(p).exists())
     out = []
     for i, sc in enumerate(scenes):
         words = None
         audio = workdir / f"scene_{i}.wav"
-        wanted = "parler" if sc.get("parler") else ("gemini" if sc.get("gemini_voice") else "edge")
+        wanted = ("chatterbox" if sc.get("chatterbox") else "parler" if sc.get("parler")
+                  else "gemini" if sc.get("gemini_voice") else "edge")
         if i in raw and Path(raw[i]).exists():
             _trim(raw[i], audio)
-            engine = "parler"
-        elif sc.get("gemini_voice") and gemini_tts(spell_acronyms(sc["say"], config.LANG), sc["gemini_voice"],
+            engine = "chatterbox" if sc.get("chatterbox") else "parler"
+        elif sc.get("gemini_voice") and gemini_tts(spell_acronyms(spoken(sc["say"]), config.LANG), sc["gemini_voice"],
                                                    sc.get("gemini_style", "Say"),
                                                    workdir / f"scene_{i}_raw.wav"):
             _trim(workdir / f"scene_{i}_raw.wav", audio)
@@ -223,7 +276,7 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
             audio = workdir / f"scene_{i}.mp3"
             for attempt in range(3):
                 try:
-                    words = asyncio.run(_speak(spell_acronyms(sc["say"], config.LANG), audio, sc.get("voice"),
+                    words = asyncio.run(_speak(spell_acronyms(spoken(sc["say"]), config.LANG), audio, sc.get("voice"),
                                                sc.get("rate"), sc.get("pitch")))
                     break
                 except Exception as e:
@@ -231,7 +284,7 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
                     if attempt == 2:
                         raise
         dur = duration(audio)
-        words = attach_punctuation(sc["say"], words) if words else estimate_words(sc["say"], dur)
+        words = attach_punctuation(spoken(sc["say"]), words) if words else estimate_words(spoken(sc["say"]), dur)
         out.append({"audio": audio, "dur": dur, "words": words, "engine": engine, "wanted": wanted})
         flag = "" if engine == wanted else f"  <-- FALLBACK (wanted {wanted})"
         print(f"  scene {i}: {dur:.1f}s, {len(words)} words [{engine}]{flag}")
@@ -245,6 +298,8 @@ def voice_report(voice: list[dict], scenes: list[dict]) -> tuple[bool, str]:
                                           if fb else "OK - all lines used the intended voices"), ""]
     if fb and parler_batch.error:
         lines += ["Why: " + parler_batch.error, ""]
+    if fb and chatterbox_batch.error:
+        lines += ["Why: " + chatterbox_batch.error, ""]
     for i, (v, sc) in enumerate(zip(voice, scenes)):
         mark = "  <-- FALLBACK" if i in fb else ""
         lines.append(f"scene {i + 1:2d}: wanted {v.get('wanted'):6s} used {v.get('engine'):6s}{mark} | {sc['say'][:60]}")

@@ -49,6 +49,7 @@ THE HOOK (scene 1) decides everything. Viewers swipe in 1.5 seconds.
 - Good patterns: "X just did Y — and nobody's talking about it." / "This could change how you Z." / "X says Y. The evidence says otherwise." / a direct question with stakes.
 - Banned: "In today's video", "Hey guys", "Did you know", "Welcome back", repeating the headline word-for-word.
 - "hook_text": 2–5 word ON-SCREEN version of the hook — huge, punchy, ALL CAPS for English. Different wording from the narration.
+- "cover_text": THUMBNAIL text, 3–6 words, clickbait but TRUE (a shocking claim, a big number, a "nobody tells you" angle). Hindi videos: Hinglish in Roman letters. Wrap the ONE most clickable word in *stars*, e.g. "Redis *100x* fast kaise?".
 
 BODY (scenes 2…n-1): what happened → the key detail → why it matters to the viewer → what happens next.
 - EVERY scene must add NEW information. Never restate the hook, headline or a previous scene.
@@ -66,6 +67,7 @@ Return ONLY this JSON:
 {{
   "title": "YouTube Shorts title, max 70 chars, curiosity-driven but accurate",
   "hook_text": "...",
+  "cover_text": "...",
   "scenes": [{{"say": "...", "image": "...", "image_prompt": "...", "emphasis": ["..."]}}],
   "caption": "Instagram caption (if Hindi: Hinglish in Roman letters, NOT Devanagari): 2–3 short lines, 1–2 emojis, end with a question to drive comments",
   "hashtags": ["#ai", "... 8–12 relevant hashtags total"]
@@ -206,6 +208,7 @@ Write a {config.TARGET_SECONDS}-second explainer: about {words} spoken words tot
 
 HOOK (scene 1): open with a concrete, relatable problem or a surprising fact — e.g. how a famous app survives a huge spike, what breaks at scale, a classic interview trap. Max 14 words. No "In today's video", "Hey guys", "Did you know".
 "hook_text": 2–5 word ON-SCREEN hook, huge and punchy (ALL CAPS for English), different wording from the narration.
+"cover_text": THUMBNAIL text, 3–6 words, clickbait but TRUE (a shocking claim, a big number, a "nobody tells you" angle). Hindi videos: Hinglish in Roman letters. Wrap the ONE most clickable word in *stars*, e.g. "Redis *100x* fast kaise?".
 
 BODY: the naive approach and why it fails → the idea, with one everyday analogy → how it works, step by step → one real-world example (only well-known, accurate facts) → the trade-off or interview tip.
 - EVERY scene adds something new. Never repeat a previous scene.
@@ -233,6 +236,7 @@ Return ONLY this JSON:
 {{
   "title": "YouTube Shorts title, max 70 chars",
   "hook_text": "...",
+  "cover_text": "...",
   "scenes": [{{"say": "...", "image": "...", "image_prompt": "...", "emphasis": ["..."], "diagram": {{...}}}}],
   "caption": "Instagram caption (if Hindi: Hinglish in Roman letters, NOT Devanagari): 2–3 short lines, 1–2 emojis, end with a question",
   "hashtags": ["#systemdesign", "... 8–12 total"]
