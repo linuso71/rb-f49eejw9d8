@@ -95,9 +95,7 @@ def build_ass(words: list[dict], emphasis: set[str], accent, path: Path, y: int 
             lines.append(f"Dialogue: 0,{ts(w['start'])},{ts(end)},Cap,,0,0,0,,{{\\pos(540,{y}){pop}}}"
                          + " ".join(parts))
 
-    for t0, t1, chip, src in tags:   # roundup: story number (top right) and its source (under the brand pill)
-        fade = r"\fad(150,0)"
-        lines.append(f"Dialogue: 1,{ts(t0)},{ts(t1)},Chip,,0,0,0,,{{\\an9\\pos(1020,146){fade}}}{chip}")
+    for t0, t1, chip, src in tags:   # roundup: each story's source under the brand pill (no story counter)
         if src:
             lines.append(f"Dialogue: 1,{ts(t0)},{ts(t1)},Src,,0,0,0,,{{\\an7\\pos(60,232)}}Source: {re.sub(r'[{}\\]', '', src)}")
     fontname, size = ("Mukta ExtraBold", 128) if hindi else ("Montserrat ExtraBold", 118)
@@ -110,8 +108,6 @@ def build_ass(words: list[dict], emphasis: set[str], accent, path: Path, y: int 
         # letter spacing must be 0 for Devanagari: libass skips complex shaping otherwise (matras break)
         f"Style: Cap,{fontname},{size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,"
         f"0,0,0,0,100,100,{0 if hindi else 1},0,1,9,4,5,60,60,0,1\n"
-        f"Style: Chip,Montserrat ExtraBold,54,&H00101010,&H00101010,{acc.rstrip('&')},&H00000000,"
-        f"0,0,0,0,100,100,0,0,3,14,0,9,0,0,0,1\n"
         "Style: Src,Montserrat SemiBold,30,&H30FFFFFF,&H30FFFFFF,&H00000000,&H80000000,"
         "0,0,0,0,100,100,0,0,1,0,2,7,0,0,0,1\n\n[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
@@ -382,7 +378,7 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
                           for w in v["words"]]
     emphasis = {_clean(w) for sc in scenes for e in sc.get("emphasis", []) for w in e.split()}
     tags = []
-    if script.get("roundup") and len(arts) > 1:   # "2/4" chip + that story's source while it is on screen
+    if script.get("roundup") and len(arts) > 1:   # that story's source while it is on screen
         n = len(arts)
         for i, sc in enumerate(scenes):
             k = sc.get("story")
