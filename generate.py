@@ -136,6 +136,8 @@ def main() -> None:
                                                   "story + images + voices; only changed parts are regenerated)")
     args = ap.parse_args()
     _from_kind(args)
+    # Hinglish / English captions: Hindi narration says numbers in English ("forty-eight hours", not अड़तालीस)
+    config.NUM_EN = args.caption in ("hinglish", "english")
     (config.OUT / "jobs.txt").unlink(missing_ok=True)
     if args.lang != "both":
         make(args)

@@ -230,7 +230,7 @@ subject: technology, system design, science, health, money and finance, history,
 
 {task}
 
-{language}
+{language}{config.numbers_rule(lang)}
 
 Rules:
 - 9 to 11 scenes, each `say` is one or two spoken sentences (14-26 words); whole reel 55-75 seconds. Hook in scene 1 (a relatable

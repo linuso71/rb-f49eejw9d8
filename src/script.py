@@ -47,7 +47,7 @@ def build_prompt(s: Story, instructions: str | None = None, user_script: str | N
     also = f"Also covered by: {', '.join(s.also_in)}\n" if s.also_in else ""
     photos = "\n".join(f"  {k}: {im['alt'] or '(no description)'}" for k, im in enumerate(s.images)) or "  (none)"
     return f"""You write viral 9:16 short videos (Instagram Reels / YouTube Shorts) for an Indian {config.NICHE} channel.
-LANGUAGE: {LANG_RULES[lang]}
+LANGUAGE: {LANG_RULES[lang]}{config.numbers_rule(lang)}
 
 STORY
 Headline: {s.title}
@@ -131,7 +131,7 @@ Article photos:
 {photos}""")
     return f"""You write viral 9:16 short videos (Instagram Reels / YouTube Shorts) for an Indian {config.NICHE} channel.
 This video is a ROUNDUP: today's {n} biggest AI news stories in one video.
-LANGUAGE: {LANG_RULES[lang]}
+LANGUAGE: {LANG_RULES[lang]}{config.numbers_rule(lang)}
 
 {chr(10).join(blocks)}
 
@@ -331,7 +331,7 @@ def build_topic_prompt(topic: str) -> str:
     lang = config.LANG
     words = int(config.TARGET_SECONDS * WORDS_PER_SEC[lang])
     return f"""You make viral 9:16 educational shorts (Instagram Reels / YouTube Shorts) that teach software engineering and system design to Indian developers and students.
-LANGUAGE: {LANG_RULES[lang]}
+LANGUAGE: {LANG_RULES[lang]}{config.numbers_rule(lang)}
 
 TOPIC: {topic}
 

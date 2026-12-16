@@ -200,6 +200,22 @@ def wiki_image(title: str, cache_dir: Path) -> Image.Image | None:
     return None
 
 
+def is_logo(im: Image.Image) -> bool:
+    """A logo / flat graphic (few flat colours on a plain background), not a photo: shows nothing on screen."""
+    import numpy as np
+    a = np.asarray(im.convert("RGB").resize((96, 96)), dtype=np.int16) // 32
+    keys = a[..., 0] * 64 + a[..., 1] * 8 + a[..., 2]
+    frac = np.sort(np.unique(keys, return_counts=True)[1])[::-1] / keys.size
+    return frac[:3].sum() >= 0.85 and (frac > 0.01).sum() <= 8
+
+
+def _photo(im: Image.Image | None, what: str) -> Image.Image | None:
+    if im is not None and is_logo(im):
+        print(f"    ~ {what}: just a logo, an AI / stock image is used instead")
+        return None
+    return im
+
+
 def real_images(script: dict, cache_dir: Path, skip: set[int]) -> dict[int, Image.Image]:
     """Scene index -> real image (article photo the writer picked, else the Wikipedia lead image)."""
     arts = articles(script)
@@ -214,22 +230,22 @@ def real_images(script: dict, cache_dir: Path, skip: set[int]) -> dict[int, Imag
         imgs = imgs_of(a)
         k = sc.get("photo")
         if isinstance(k, int) and 0 <= k < len(imgs) and k not in used[a]:
-            im = fetch_image(imgs[k]["url"], cache_dir)
+            im = _photo(fetch_image(imgs[k]["url"], cache_dir), f"scene {i + 1} article photo")
+            used[a].add(k)
             if im is not None:
                 out[i] = im
-                used[a].add(k)
                 continue
         if sc.get("wiki"):
-            im = wiki_image(str(sc["wiki"]), cache_dir)
+            im = _photo(wiki_image(str(sc["wiki"]), cache_dir), f"scene {i + 1} wiki '{sc['wiki']}'")
             if im is not None:
                 out[i] = im
             else:
                 print(f"    wiki '{sc['wiki']}': no usable image")
     if 0 not in out and 0 not in skip and imgs_of(0) and 0 not in used[0]:    # the hook gets the main photo
-        im = fetch_image(imgs_of(0)[0]["url"], cache_dir)
+        im = _photo(fetch_image(imgs_of(0)[0]["url"], cache_dir), "hook article photo")
+        used[0].add(0)
         if im is not None:
             out[0] = im
-            used[0].add(0)
     # article photos nobody picked still beat stock/AI images: give them to scenes without a real image
     # (the last scene is the call to action). In a roundup a story's main photo is fine too (no hero page).
     multi = len(arts) > 1
@@ -237,7 +253,7 @@ def real_images(script: dict, cache_dir: Path, skip: set[int]) -> dict[int, Imag
     for i in range(1 if multi else 0, len(script["scenes"]) - 1):
         a = art_of(script, i)
         while i not in skip and i not in out and spare[a]:
-            im = fetch_image(imgs_of(a)[spare[a].pop(0)]["url"], cache_dir)
+            im = _photo(fetch_image(imgs_of(a)[spare[a].pop(0)]["url"], cache_dir), f"scene {i + 1} spare photo")
             if im is not None:
                 out[i] = im
     return out

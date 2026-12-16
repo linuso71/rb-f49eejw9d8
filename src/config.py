@@ -129,3 +129,17 @@ def thread_lang(value: str) -> None:
 
 _LANG = globals().pop("LANG")
 _sys.modules[__name__].__class__ = _Config
+
+
+# ---- numbers spoken in English (Hindi videos whose caption language is Hinglish or English) -------------------
+NUM_EN = False   # set by generate.py --caption hinglish|english
+
+
+def numbers_rule(lang: str | None = None) -> str:
+    """Extra writer rule for Hindi scripts when numbers must be spoken in English."""
+    if (lang or LANG) != "hi" or not NUM_EN:  # noqa: F821  (LANG is provided by the module class)
+        return ""
+    return ("\nNUMBERS: write EVERY number, year, amount and percentage in ENGLISH words in Latin letters, the way "
+            "Indian tech YouTubers say them: \"forty-eight hours\", \"eight point five billion dollars\", \"five times\", "
+            "\"twenty twenty-six\", \"fifteen percent\". NEVER Hindi number words (पांच, अड़तालीस, सौ, हज़ार, लाख, करोड़) "
+            "and never digits. This overrides any other rule about numbers.")

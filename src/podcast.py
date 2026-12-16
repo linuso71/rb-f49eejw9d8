@@ -238,7 +238,7 @@ reacts, sometimes jokes). They sound like friends, not a lecture.
 
 {task}
 
-{language}
+{language}{config.numbers_rule(lang)}
 
 Rules:
 - 10 to 14 lines alternating mostly A/B (a host may speak twice in a row rarely). Each `say` 8-24 words.

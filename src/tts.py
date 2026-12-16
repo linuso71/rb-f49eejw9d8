@@ -209,6 +209,59 @@ HI_LETTERS = {"A": "ए", "B": "बी", "C": "सी", "D": "डी", "E": "ई
 SAY_AS_WORD = {"OK", "NASA", "ISRO", "UNESCO", "RAM", "ROM", "LAN", "WAN", "PIN", "GIF", "SIM", "RADAR", "LASER"}
 
 
+_ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen " \
+        "seventeen eighteen nineteen".split()
+_TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def _en_int(n: int) -> str:
+    if n < 20:
+        return _ONES[n]
+    if n < 100:
+        return _TENS[n // 10] + ("-" + _ONES[n % 10] if n % 10 else "")
+    if n < 1000:
+        return _ONES[n // 100] + " hundred" + (" " + _en_int(n % 100) if n % 100 else "")
+    for size, name in ((10 ** 12, "trillion"), (10 ** 9, "billion"), (10 ** 6, "million"), (1000, "thousand")):
+        if n >= size:
+            return _en_int(n // size) + " " + name + (" " + _en_int(n % size) if n % size else "")
+    return str(n)
+
+
+def _en_number(tok: str) -> str:
+    """'48' -> forty-eight · '8.5' -> eight point five · '2026' -> twenty twenty-six · '1,200' -> one thousand two hundred"""
+    t = tok.replace(",", "")
+    if "." in t:
+        a, b = t.split(".", 1)
+        return _en_int(int(a or 0)) + " point " + " ".join(_ONES[int(c)] for c in b if c.isdigit())
+    n = int(t)
+    if "," not in tok and len(t) == 4 and 1100 <= n <= 2099 and not (2000 <= n <= 2009):   # a year
+        hi, lo = divmod(n, 100)
+        return _en_int(hi) + " " + ("hundred" if lo == 0 else ("oh " + _ONES[lo] if lo < 10 else _en_int(lo)))
+    return _en_int(n)
+
+
+def numbers_to_english(text: str) -> str:
+    """For the VOICE only (Hindi videos with Hinglish / English captions): digits are read as English words."""
+    import re as _re
+    text = _re.sub(r"(\d+(?:,\d{2,3})*(?:\.\d+)?)\s*%", lambda m: _en_number(m.group(1)) + " percent", text)
+    scale = {"k": "thousand", "m": "million", "mn": "million", "b": "billion", "bn": "billion", "t": "trillion",
+             "thousand": "thousand", "million": "million", "billion": "billion", "trillion": "trillion"}
+    unit = r"(?:\s*(billion|million|trillion|thousand)\b|(bn|mn|[kmbt])\b)?"
+    text = _re.sub(r"[$]\s*(\d+(?:,\d{2,3})*(?:\.\d+)?)" + unit,
+                   lambda m: _en_number(m.group(1)) + "".join(" " + scale[g.lower()] for g in m.groups()[1:] if g)
+                   + " dollars", text, flags=_re.I)
+    text = _re.sub(r"(\d+(?:,\d{2,3})*(?:\.\d+)?)(bn|mn|[kmbt])\b",            # 8.5B, 200M without a $ sign
+                   lambda m: _en_number(m.group(1)) + " " + scale[m.group(2).lower()], text, flags=_re.I)
+    return _re.sub(r"\d+(?:,\d{2,3})*(?:\.\d+)?", lambda m: " " + _en_number(m.group(0)) + " ", text).replace("  ", " ")
+
+
+def voice_text(text: str, lang: str) -> str:
+    """What the voice engine is given: acronyms spelled out, and (when asked) numbers in English."""
+    if lang == "hi" and config.NUM_EN:
+        text = numbers_to_english(text)
+    return spell_acronyms(text, lang)
+
+
 def spell_acronyms(text: str, lang: str) -> str:
     """For the VOICE only: say ALL-CAPS terms (TTL, API, CDN, DB…) letter by letter. Subtitles keep the original."""
     import re as _re
@@ -233,10 +286,10 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
     jobs = []
     for i, sc in enumerate(scenes):
         if sc.get("parler") and config.env("TTS_ENGINE", "parler") == "parler":
-            key = hashlib.sha1((spell_acronyms(sc["say"], config.LANG) + "|" + sc["parler"]).encode()).hexdigest()[:16]
+            key = hashlib.sha1((voice_text(sc["say"], config.LANG) + "|" + sc["parler"]).encode()).hexdigest()[:16]
             raw[i] = cache / f"parler_{key}.wav"   # already voiced before? the worker skips existing files
             if not raw[i].exists():
-                jobs.append({"text": spell_acronyms(sc["say"], config.LANG), "description": sc["parler"],
+                jobs.append({"text": voice_text(sc["say"], config.LANG), "description": sc["parler"],
                              "out": str(raw[i])})
     if jobs and not parler_batch(jobs, workdir):
         raise RuntimeError(f"Indic Parler failed, no backup voice is used: {parler_batch.error or 'unknown error'}")
@@ -271,7 +324,7 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
         if i in raw and Path(raw[i]).exists():
             _trim(raw[i], audio)
             engine = "chatterbox" if sc.get("chatterbox") else "parler"
-        elif sc.get("gemini_voice") and gemini_tts(spell_acronyms(spoken(sc["say"]), config.LANG), sc["gemini_voice"],
+        elif sc.get("gemini_voice") and gemini_tts(voice_text(spoken(sc["say"]), config.LANG), sc["gemini_voice"],
                                                    sc.get("gemini_style", "Say"),
                                                    workdir / f"scene_{i}_raw.wav"):
             _trim(workdir / f"scene_{i}_raw.wav", audio)
@@ -283,7 +336,7 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
             audio = workdir / f"scene_{i}.mp3"
             for attempt in range(3):
                 try:
-                    words = asyncio.run(_speak(spell_acronyms(spoken(sc["say"]), config.LANG), audio, sc.get("voice"),
+                    words = asyncio.run(_speak(voice_text(spoken(sc["say"]), config.LANG), audio, sc.get("voice"),
                                                sc.get("rate"), sc.get("pitch")))
                     break
                 except Exception as e:
