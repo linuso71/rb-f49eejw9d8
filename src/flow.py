@@ -14,6 +14,7 @@ Icons: user, browser, phone, lb, server, api, db, cache, queue, cloud, bucket, l
 from __future__ import annotations
 
 import math
+import re
 
 from PIL import ImageDraw, ImageFont
 
@@ -257,3 +258,248 @@ def draw_group(d, it, x0, y0, x1, y1, S):
     d.rounded_rectangle([x0, y0, x1, y1], 22 * S, outline=(60, 66, 76), width=max(1, int(2 * S)))
     if it.get("label"):
         d.text((x0 + 20 * S, y0 + 14 * S), str(it["label"]), font=_font(26 * S), fill=(150, 158, 170))
+
+
+# ---- "dev explainer" pieces: terminal line, kinetic titles, code window, sequence trace, counters, bars, grids, chips
+#   term    {text}                                   prompt "~/learn $ <text>" typed at the top-left
+#   title   {x, y, lines:["MORE *TOKENS*", ...], size, color, hl}   big stacked text, *word* = highlight colour
+#   code    {x, y, w, file, lines:[...], hl:[1,2], hl_on}            editor window that types itself in
+#   seq     {x, y, w, h, left, right, msgs:[{"text":..,"dir":"r|l"}], rapid:0}  request/response trace
+#   counter {x, y, from, to, label, prefix, suffix, color, dur}      number ticking up (or down)
+#   bar     {x, y, w, from, to, label, color, dur, note}             meter filling to a %
+#   grid    {x, y, w, h, rows, cols, color, label}                   cells filling one by one
+#   chips   {x, y, items:[...], color}                               row of tags popping in one by one
+
+_MONO: dict = {}
+
+
+def _mono(size: int, bold: bool = False):
+    key = (max(6, int(size)), bold)
+    if key not in _MONO:
+        name = "DejaVuSansMono-Bold.ttf" if bold else "DejaVuSansMono.ttf"
+        p = config.FONTS / name
+        _MONO[key] = ImageFont.truetype(str(p if p.exists() else config.FONT_SEMI), key[0])
+    return _MONO[key]
+
+
+def _big(size: int):
+    path = config.FONT_HINDI if config.LANG == "hi" else config.FONTS / "Montserrat-ExtraBold.ttf"
+    key = ("big", str(path), max(6, int(size)))
+    if key not in _fonts:
+        _fonts[key] = ImageFont.truetype(str(path), key[2])
+    return _fonts[key]
+
+
+def _since(it, t):
+    return t - it.get("_t", 0.0)
+
+
+def draw_term(d, it, t, S, AW):
+    """Terminal prompt line typing in at the top-left of the area."""
+    txt = str(it.get("text", ""))
+    n = int(max(0, _since(it, t)) * 28)
+    shown = txt[:n]
+    f = _mono(26 * S)
+    x, y = 30 * S, 12 * S
+    d.text((x, y), "~/learn $ ", font=f, fill=tcol("green"))
+    x2 = x + f.getlength("~/learn $ ")
+    d.text((x2, y), shown, font=f, fill=TECH["white"])
+    if int(t * 2) % 2 == 0 or n < len(txt):
+        cx = x2 + f.getlength(shown) + 4 * S
+        d.rectangle([cx, y + 4 * S, cx + 14 * S, y + 30 * S], fill=TECH["white"])
+
+
+def _rich_words(line):
+    """'MORE *TOKENS*' -> [("MORE", False), ("TOKENS", True)]"""
+    out = []
+    for w in line.split():
+        hl = w.startswith("*") and w.rstrip(".,!?").endswith("*")
+        out.append((w.replace("*", ""), hl))
+    return out
+
+
+def draw_title(d, it, cx, cy, t, S):
+    lines = it.get("lines") or [it.get("text", "")]
+    size = it.get("size", 78) * S
+    base, hl = tcol(it.get("color", "white")), tcol(it.get("hl", "orange"))
+    f = _big(size)
+    gap = size * 1.18
+    y0 = cy - gap * (len(lines) - 1) / 2
+    for k, line in enumerate(lines):
+        p = min(1.0, max(0.0, (_since(it, t) - k * 0.18) / 0.3))
+        if p <= 0:
+            continue
+        words = _rich_words(line)
+        widths = [f.getlength(w) for w, _ in words]
+        space = f.getlength(" ")
+        total = sum(widths) + space * (len(words) - 1)
+        x = cx - total / 2
+        yy = y0 + k * gap + (1 - p) * 40 * S
+        for (w, h_), wd in zip(words, widths):
+            c = hl if h_ else base
+            c = mix(TECH["bg"], c, p)
+            d.text((x, yy), w, font=f, fill=c, anchor="lm")
+            x += wd + space
+
+
+KW = {"const", "let", "await", "async", "return", "function", "def", "import", "from", "if", "else", "for", "in",
+      "SET", "GET", "INCR", "EXPIRE", "DEL", "HSET", "LPUSH", "SELECT", "WHERE", "FROM", "INSERT", "new", "class"}
+
+
+def draw_code(d, it, cx, cy, t, S, G):
+    lines = [str(x) for x in it.get("lines", [])]
+    w = it.get("w", 820) * S
+    lh = 44 * S
+    h = 70 * S + lh * max(1, len(lines)) + 24 * S
+    x0, y0 = cx - w / 2, cy - h / 2
+    colr = tcol(it.get("color", "green"))
+    d.rounded_rectangle([x0, y0, x0 + w, y0 + h], 18 * S, fill=(16, 19, 24), outline=mix(colr, TECH["bg"], 0.3),
+                        width=max(1, int(3 * S)))
+    for k, c in enumerate(((240, 90, 90), (240, 200, 70), (110, 200, 90))):
+        d.ellipse([x0 + (24 + k * 30) * S, y0 + 22 * S, x0 + (42 + k * 30) * S, y0 + 40 * S], fill=c)
+    d.text((x0 + 130 * S, y0 + 31 * S), str(it.get("file", "main.ts")), font=_mono(24 * S), fill=TECH["gray"], anchor="lm")
+    total_chars = int(max(0, _since(it, t)) * float(it.get("cps", 38)))
+    hl_t = it.get("_hl_t")
+    hl_on = hl_t is not None and t >= hl_t
+    f = _mono(30 * S)
+    used = 0
+    for i, line in enumerate(lines):
+        ly = y0 + 70 * S + i * lh
+        if hl_on and i in (it.get("hl") or []):
+            a = min(1.0, (t - hl_t) / 0.3)
+            d.rectangle([x0 + 8 * S, ly - 4 * S, x0 + w - 8 * S, ly + lh - 8 * S], fill=mix((16, 19, 24), colr, 0.22 * a))
+        d.text((x0 + 22 * S, ly), f"{i + 1}", font=_mono(24 * S), fill=(80, 86, 96))
+        vis = line[:max(0, total_chars - used)]
+        used += len(line) + 1
+        x = x0 + 70 * S
+        for tok in re.split(r"(\s+|[(){}\[\],.;:=]|\"[^\"]*\")", vis):
+            if not tok:
+                continue
+            c = TECH["white"]
+            if tok in KW:
+                c = tcol("purple")
+            elif tok.startswith('"'):
+                c = tcol("orange")
+            elif tok.replace(".", "").isdigit():
+                c = tcol("yellow")
+            elif tok in "(){}[],.;:=":
+                c = (150, 158, 170)
+            d.text((x, ly), tok, font=f, fill=c)
+            x += f.getlength(tok)
+        if 0 < len(vis) < len(line) or (len(vis) == len(line) and total_chars - used < 0 and len(vis) > 0):
+            d.rectangle([x + 2 * S, ly + 2 * S, x + 16 * S, ly + 34 * S], fill=colr)
+
+
+def draw_seq(d, it, cx, cy, t, S):
+    """Two boxes with lifelines; messages zig-zag down. rapid>0 = a blur of many round trips."""
+    w, h = it.get("w", 760) * S, it.get("h", 640) * S
+    x0, y0 = cx - w / 2, cy - h / 2
+    L, R = x0 + w * 0.18, x0 + w * 0.82
+    for X, name, c in ((L, it.get("left", "CLIENT"), tcol(it.get("lcolor", "blue"))),
+                       (R, it.get("right", "SERVER"), tcol(it.get("rcolor", "orange")))):
+        f = _mono(30 * S, True)
+        bw = f.getlength(name) + 50 * S
+        d.rounded_rectangle([X - bw / 2, y0, X + bw / 2, y0 + 70 * S], 10 * S, fill=mix(TECH["bg"], c, 0.15), outline=c,
+                            width=max(1, int(3 * S)))
+        d.text((X, y0 + 35 * S), name, font=f, fill=c, anchor="mm")
+        for yy in range(int(y0 + 80 * S), int(y0 + h), int(18 * S)):
+            d.line([(X, yy), (X, yy + 8 * S)], fill=(70, 76, 86), width=max(1, int(2 * S)))
+    el = max(0.0, _since(it, t))
+    rapid = int(it.get("rapid", 0))
+    if rapid:
+        n = min(rapid, int(el * rapid / 2.2) + 1)
+        for k in range(n):
+            yy = y0 + 100 * S + (h - 130 * S) * k / rapid
+            c = tcol("orange") if k % 2 == 0 else tcol("blue")
+            d.line([(L + 6 * S, yy), (R - 6 * S, yy)], fill=c, width=max(1, int(2 * S)))
+        if it.get("count_label"):
+            f = _mono(26 * S)
+            d.text((cx, y0 + h + 30 * S), f"{it['count_label']}  {n}", font=f, fill=TECH["white"], anchor="mm")
+        return
+    msgs = it.get("msgs", [])
+    for k, m in enumerate(msgs):
+        p = min(1.0, max(0.0, (el - k * 0.7) / 0.45))
+        if p <= 0:
+            break
+        yy = y0 + 130 * S + k * (h - 170 * S) / max(1, len(msgs))
+        right = m.get("dir", "r") == "r"
+        a, b = (L, R) if right else (R, L)
+        e = a + (b - a) * p
+        c = tcol(m.get("color", "orange" if right else "blue"))
+        d.line([(a, yy), (e, yy)], fill=c, width=max(1, int(4 * S)))
+        if p >= 1:
+            s_ = 1 if right else -1
+            d.polygon([(b, yy), (b - 18 * S * s_, yy - 10 * S), (b - 18 * S * s_, yy + 10 * S)], fill=c)
+        d.text(((L + R) / 2, yy - 24 * S), str(m.get("text", "")), font=_mono(24 * S), fill=c, anchor="mm")
+
+
+def _fmt(v, it):
+    dec = int(it.get("decimals", 0))
+    s = f"{v:,.{dec}f}"
+    return f"{it.get('prefix', '')}{s}{it.get('suffix', '')}"
+
+
+def draw_counter(d, it, cx, cy, t, S):
+    a, b = float(it.get("from", 0)), float(it.get("to", 100))
+    p = min(1.0, max(0.0, _since(it, t) / float(it.get("dur", 1.4))))
+    p = 1 - (1 - p) ** 3
+    v = a + (b - a) * p
+    c = tcol(it.get("color", "green"))
+    if it.get("label"):
+        d.text((cx, cy - 110 * S), str(it["label"]).upper(), font=_mono(28 * S, True), fill=TECH["white"], anchor="mm")
+    d.text((cx, cy), _fmt(v, it), font=_big(it.get("size", 130) * S), fill=c, anchor="mm")
+    if it.get("unit"):
+        d.text((cx, cy + 95 * S), str(it["unit"]), font=_mono(28 * S), fill=TECH["gray"], anchor="mm")
+
+
+def draw_bar(d, it, cx, cy, t, S):
+    w = it.get("w", 760) * S
+    a, b = float(it.get("from", 0)), float(it.get("to", 100))
+    p = min(1.0, max(0.0, _since(it, t) / float(it.get("dur", 1.2))))
+    v = a + (b - a) * (1 - (1 - p) ** 2)
+    c = tcol(it.get("color", "red"))
+    x0 = cx - w / 2
+    if it.get("label"):
+        d.text((x0, cy - 46 * S), str(it["label"]).upper(), font=_mono(24 * S, True), fill=TECH["white"], anchor="lm")
+        d.text((x0 + w, cy - 46 * S), it.get("value_text") or f"{v:.0f}%", font=_mono(26 * S, True), fill=c, anchor="rm")
+    d.rounded_rectangle([x0, cy - 16 * S, x0 + w, cy + 16 * S], 16 * S, fill=(30, 34, 42))
+    if v > 0.5:
+        d.rounded_rectangle([x0, cy - 16 * S, x0 + w * v / 100, cy + 16 * S], 16 * S, fill=c)
+    if it.get("note"):
+        d.text((cx, cy + 50 * S), str(it["note"]), font=_mono(22 * S), fill=TECH["gray"], anchor="mm")
+
+
+def draw_grid(d, it, cx, cy, t, S):
+    w, h = it.get("w", 760) * S, it.get("h", 520) * S
+    rows, cols = int(it.get("rows", 8)), int(it.get("cols", 6))
+    x0, y0 = cx - w / 2, cy - h / 2
+    c = tcol(it.get("color", "red"))
+    d.rounded_rectangle([x0, y0, x0 + w, y0 + h], 14 * S, outline=c, width=max(1, int(3 * S)), fill=(18, 20, 26))
+    if it.get("label"):
+        d.text((cx, y0 + 34 * S), str(it["label"]).upper(), font=_mono(26 * S, True), fill=TECH["white"], anchor="mm")
+    n = rows * cols
+    shown = min(n, int(max(0, _since(it, t)) * n / float(it.get("dur", 2.0))))
+    cw, ch = (w - 60 * S) / cols, (h - 100 * S) / rows
+    for k in range(shown):
+        r, q = divmod(k, cols)
+        bx, by = x0 + 30 * S + q * cw, y0 + 70 * S + r * ch
+        d.rounded_rectangle([bx + 4 * S, by + 4 * S, bx + cw - 4 * S, by + ch - 4 * S], 6 * S,
+                            fill=mix((18, 20, 26), c, 0.35), outline=mix((18, 20, 26), c, 0.7))
+
+
+def draw_chips(d, it, cx, cy, t, S):
+    items = [str(x) for x in it.get("items", [])]
+    f = _mono(26 * S, True)
+    c = tcol(it.get("color", "purple"))
+    ws = [f.getlength(x) + 44 * S for x in items]
+    total = sum(ws) + 16 * S * (len(items) - 1)
+    x = cx - total / 2
+    for k, (txt, w) in enumerate(zip(items, ws)):
+        p = min(1.0, max(0.0, (_since(it, t) - k * 0.25) / 0.25))
+        if p <= 0:
+            break
+        yy = cy + (1 - p) * 20 * S
+        d.rounded_rectangle([x, yy - 30 * S, x + w, yy + 30 * S], 30 * S, fill=mix(TECH["bg"], c, 0.25 * p), outline=mix(TECH["bg"], c, p),
+                            width=max(1, int(3 * S)))
+        d.text((x + w / 2, yy), txt, font=f, fill=mix(TECH["bg"], TECH["white"], p), anchor="mm")
+        x += w + 16 * S

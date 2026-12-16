@@ -113,6 +113,34 @@ def gemini_tts(text: str, voice: str, style: str, out: Path) -> bool:
     import httpx
     if not config.GEMINI_API_KEY:
         return False
+    import hashlib
+    import shutil
+    import time as _time
+    cache = config.OUT / "_cache" / "voice" / ("gemini_" + hashlib.sha1(f"{text}|{voice}|{style}".encode()).hexdigest()[:16] + ".wav")
+    if cache.exists():                     # voiced before: no API call (re-renders cost nothing)
+        shutil.copy(cache, out)
+        USED.add(cache)
+        return True
+    for attempt in range(4):
+        ok, wait = _gemini_tts_once(text, voice, style, out)
+        if ok:
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(out, cache)
+            USED.add(cache)
+            return True
+        if not wait or attempt == 3:
+            return False
+        print(f"  … gemini tts busy (per-minute limit), waiting {wait}s")
+        _time.sleep(wait)
+    return False
+
+
+def _gemini_tts_once(text: str, voice: str, style: str, out: Path) -> tuple[bool, int]:
+    """One Gemini TTS call. Returns (ok, seconds_to_wait_before_retry or 0 = give up)."""
+    import base64
+    import wave
+
+    import httpx
     try:
         r = httpx.post(
             f"https://generativelanguage.googleapis.com/v1beta/models/{config.env('GEMINI_TTS_MODEL', 'gemini-2.5-flash-preview-tts')}:generateContent",
@@ -121,6 +149,10 @@ def gemini_tts(text: str, voice: str, style: str, out: Path) -> bool:
                   "generationConfig": {"responseModalities": ["AUDIO"],
                                        "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}},
             timeout=120)
+        if r.status_code == 429:
+            daily = "PerDay" in r.text or "per day" in r.text.lower()
+            print("  ! gemini tts: daily voice quota used up" if daily else "  ! gemini tts: 429 rate limit")
+            return False, 0 if daily else 25
         r.raise_for_status()
         pcm = base64.b64decode(r.json()["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
         with wave.open(str(out), "wb") as w:
@@ -128,10 +160,10 @@ def gemini_tts(text: str, voice: str, style: str, out: Path) -> bool:
             w.setsampwidth(2)
             w.setframerate(24000)
             w.writeframes(pcm)
-        return True
+        return True, 0
     except Exception as e:
         print(f"  ! gemini tts: {str(e)[:160]}")
-        return False
+        return False, 0
 
 
 HI_LETTERS = {"A": "ए", "B": "बी", "C": "सी", "D": "डी", "E": "ई", "F": "एफ़", "G": "जी", "H": "एच", "I": "आई",

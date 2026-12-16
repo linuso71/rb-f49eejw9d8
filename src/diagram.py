@@ -45,7 +45,9 @@ COLORS = {
 PANEL = (15, 23, 42)
 TYPES = {"box", "server", "db", "user", "cloud", "dot", "ring", "arrow", "text", "cross", "check", "sticker", "burst",
          "bubble", "photo", "label", "card", "curve", "note", "pill", "stack", "group"}
-FLOW_TYPES = {"card", "curve", "note", "pill", "stack", "group"}
+DEV_TYPES = {"term", "title", "code", "seq", "counter", "bar", "grid", "chips"}
+FLOW_TYPES = {"card", "curve", "note", "pill", "stack", "group"} | DEV_TYPES
+TYPES |= DEV_TYPES
 PHOTOS: dict = {}     # key -> RGB image for "photo" items (scrapbook polaroids), filled by render.py
 STICKERS: dict = {}   # name -> RGBA cut-out (or list of poses), filled by render.py
 ENTER = 0.55                             # slide-in duration for stickers
@@ -138,7 +140,8 @@ def resolve(items: list[dict], tl: Timeline, carried: int) -> list[dict]:
         it["_move_t"] = tl.at(it.get("move_on")) if ("move_to" in it or "move_angle" in it) else None
         it["_color_t"] = tl.at(it.get("color_on")) if "color_to" in it else None
         it["_hide_t"] = tl.at(it.get("hide_on"))
-        for key, cue in (("_glow_t", "glow_on"), ("_flow_t", "flow_on"), ("_fill_t", "fill_on"), ("_seal_t", "seal_on")):
+        for key, cue in (("_glow_t", "glow_on"), ("_flow_t", "flow_on"), ("_fill_t", "fill_on"), ("_seal_t", "seal_on"),
+                         ("_hl_t", "hl_on")):
             v = tl.at(it.get(cue)) if it.get(cue) is not None else None
             if v is not None:
                 it[key] = v
@@ -391,6 +394,8 @@ def render_layer(items: list[dict], t: float, accent) -> tuple[Image.Image | Non
         if "id" in it:
             positions[it["id"]] = pos
         drawn.append((it, c, pos, s))
+        if it["type"] in DEV_TYPES:
+            sig.append((id(it), round(t, 3)))
         arrow_p = min(1.0, (t - it["_t"]) / DRAW) if it["type"] == "arrow" else 0
         sig.append((id(it), round(s, 3), round(pos[0], 1), round(pos[1], 1), c, round(arrow_p, 3)))
     if not drawn:
@@ -438,6 +443,15 @@ def render_layer(items: list[dict], t: float, accent) -> tuple[Image.Image | Non
             flow.draw_note(d, it, cx, cy, s, S)
         elif it["type"] == "pill" and s > 0.05:
             flow.draw_pill(d, it, cx, cy, s, S)
+        elif it["type"] in DEV_TYPES and s > 0.05:
+            fn = {"title": flow.draw_title, "seq": flow.draw_seq, "counter": flow.draw_counter, "bar": flow.draw_bar,
+                  "grid": flow.draw_grid, "chips": flow.draw_chips}.get(it["type"])
+            if it["type"] == "term":
+                flow.draw_term(d, it, t, S, AW)
+            elif it["type"] == "code":
+                flow.draw_code(d, it, cx, cy, t, S, G)
+            elif fn:
+                fn(d, it, cx, cy, t, S)
     for it, c, (cx, cy), s in drawn:
         if it["type"] == "label" and s > 0.05:
             draw_label(d, it, cx, cy, s)

@@ -1,0 +1,393 @@
+{
+ "topic": "Why Redis is so fast",
+ "style": "tech",
+ "label": "SYSTEM DESIGN",
+ "mood": "learn",
+ "track": "Tech Talk",
+ "title": "Why is Redis SO fast? ⚡ (3 secrets)",
+ "hook_text": "",
+ "target_seconds": 80,
+ "scenes": [
+  {
+   "say": "Redis can answer hundreds of thousands of requests every second, from a single machine. So what's the secret?",
+   "emphasis": [
+    "secret"
+   ],
+   "image": "tech",
+   "image_prompt": "tech",
+   "gemini_voice": "Charon",
+   "gemini_style": "Say this in a calm, confident, clear tech-explainer voice, like a top YouTube creator, natural pace with small dramatic pauses",
+   "diagram": {
+    "items": [
+     {
+      "type": "term",
+      "text": "redis-benchmark -q",
+      "on": 0.0
+     },
+     {
+      "type": "title",
+      "x": 50,
+      "y": 34,
+      "lines": [
+       "HUNDREDS OF",
+       "*THOUSANDS*",
+       "OF REQUESTS"
+      ],
+      "hl": "red",
+      "on": 0.2
+     },
+     {
+      "type": "counter",
+      "x": 50,
+      "y": 74,
+      "from": 0,
+      "to": 180000,
+      "suffix": " req/s",
+      "label": "one machine",
+      "color": "red",
+      "size": 96,
+      "on": "thousands",
+      "dur": 2.0
+     }
+    ]
+   }
+  },
+  {
+   "say": "Most databases keep your data on disk. Redis keeps everything in memory, right next to the CPU.",
+   "emphasis": [],
+   "image": "tech",
+   "image_prompt": "tech",
+   "gemini_voice": "Charon",
+   "gemini_style": "Say this in a calm, confident, clear tech-explainer voice, like a top YouTube creator, natural pace with small dramatic pauses",
+   "diagram": {
+    "items": [
+     {
+      "type": "term",
+      "text": "cat where-is-my-data.md",
+      "on": 0.0
+     },
+     {
+      "id": "app",
+      "type": "card",
+      "x": 50,
+      "y": 14,
+      "label": "Your App",
+      "icon": "server",
+      "color": "blue",
+      "on": 0.2
+     },
+     {
+      "id": "db",
+      "type": "card",
+      "x": 22,
+      "y": 62,
+      "label": "Database",
+      "icon": "db",
+      "color": "purple",
+      "on": "databases"
+     },
+     {
+      "type": "curve",
+      "from": "app",
+      "to": "db",
+      "on": "databases",
+      "dot": "purple",
+      "dashed": true
+     },
+     {
+      "type": "pill",
+      "x": 22,
+      "y": 84,
+      "text": "on disk",
+      "color": "purple",
+      "on": "disk"
+     },
+     {
+      "id": "redis",
+      "type": "card",
+      "x": 78,
+      "y": 62,
+      "label": "Redis",
+      "icon": "cache",
+      "color": "red",
+      "on": "Redis",
+      "glow_on": "memory"
+     },
+     {
+      "type": "curve",
+      "from": "app",
+      "to": "redis",
+      "on": "Redis",
+      "dot": "red"
+     },
+     {
+      "type": "pill",
+      "x": 78,
+      "y": 84,
+      "text": "in RAM",
+      "color": "red",
+      "on": "memory"
+     }
+    ]
+   }
+  },
+  {
+   "say": "Reading from a fast SSD takes around a hundred microseconds. Reading from RAM? About a hundred nanoseconds. That's roughly a thousand times faster.",
+   "emphasis": [
+    "thousand"
+   ],
+   "image": "tech",
+   "image_prompt": "tech",
+   "gemini_voice": "Charon",
+   "gemini_style": "Say this in a calm, confident, clear tech-explainer voice, like a top YouTube creator, natural pace with small dramatic pauses",
+   "diagram": {
+    "items": [
+     {
+      "type": "term",
+      "text": "measure --latency",
+      "on": 0.0
+     },
+     {
+      "type": "bar",
+      "x": 50,
+      "y": 22,
+      "w": 800,
+      "from": 0,
+      "to": 100,
+      "label": "SSD read",
+      "value_text": "~100 µs",
+      "color": "purple",
+      "on": "SSD",
+      "dur": 2.4
+     },
+     {
+      "type": "bar",
+      "x": 50,
+      "y": 44,
+      "w": 800,
+      "from": 0,
+      "to": 1,
+      "label": "RAM read",
+      "value_text": "~100 ns",
+      "color": "red",
+      "on": "RAM",
+      "dur": 0.3
+     },
+     {
+      "type": "counter",
+      "x": 50,
+      "y": 76,
+      "from": 1,
+      "to": 1000,
+      "suffix": "x",
+      "label": "faster",
+      "color": "green",
+      "size": 140,
+      "on": "thousand",
+      "dur": 1.2
+     }
+    ]
+   }
+  },
+  {
+   "say": "Secret number two sounds completely backwards. Redis runs your commands on a single thread.",
+   "emphasis": [],
+   "image": "tech",
+   "image_prompt": "tech",
+   "gemini_voice": "Charon",
+   "gemini_style": "Say this in a calm, confident, clear tech-explainer voice, like a top YouTube creator, natural pace with small dramatic pauses",
+   "diagram": {
+    "items": [
+     {
+      "type": "term",
+      "text": "git checkout secret-2",
+      "on": 0.0
+     },
+     {
+      "type": "title",
+      "x": 50,
+      "y": 45,
+      "lines": [
+       "SECRET #2",
+       "*ONE THREAD*"
+      ],
+      "hl": "orange",
+      "size": 96,
+      "on": 0.2
+     }
+    ]
+   }
+  },
+  {
+   "say": "No locks. No threads fighting over the same data. Commands simply run one after another, each one in microseconds.",
+   "emphasis": [],
+   "image": "tech",
+   "image_prompt": "tech",
+   "gemini_voice": "Charon",
+   "gemini_style": "Say this in a calm, confident, clear tech-explainer voice, like a top YouTube creator, natural pace with small dramatic pauses",
+   "diagram": {
+    "items": [
+     {
+      "type": "term",
+      "text": "trace --commands",
+      "on": 0.0
+     },
+     {
+      "type": "seq",
+      "x": 50,
+      "y": 44,
+      "w": 800,
+      "h": 620,
+      "left": "CLIENTS",
+      "right": "REDIS",
+      "rapid": 28,
+      "count_label": "commands done:",
+      "on": 0.3
+     },
+     {
+      "type": "chips",
+      "x": 50,
+      "y": 92,
+      "items": [
+       "no locks",
+       "no waiting",
+       "in order"
+      ],
+      "color": "orange",
+      "on": "locks"
+     }
+    ]
+   }
+  },
+  {
+   "say": "And its data structures are simple, like strings, lists and hashes, so most commands finish in constant time.",
+   "emphasis": [],
+   "image": "tech",
+   "image_prompt": "tech",
+   "gemini_voice": "Charon",
+   "gemini_style": "Say this in a calm, confident, clear tech-explainer voice, like a top YouTube creator, natural pace with small dramatic pauses",
+   "diagram": {
+    "items": [
+     {
+      "type": "term",
+      "text": "redis-cli",
+      "on": 0.0
+     },
+     {
+      "type": "code",
+      "x": 50,
+      "y": 40,
+      "w": 860,
+      "file": "redis-cli",
+      "on": 0.3,
+      "cps": 30,
+      "hl": [
+       1,
+       2
+      ],
+      "hl_on": "constant",
+      "lines": [
+       "SET user:42 \"Alex\"",
+       "GET user:42",
+       "INCR page:views",
+       "LPUSH queue \"job-7\"",
+       "EXPIRE session:9 3600"
+      ]
+     },
+     {
+      "type": "pill",
+      "x": 50,
+      "y": 84,
+      "text": "O(1)",
+      "color": "green",
+      "on": "constant"
+     }
+    ]
+   }
+  },
+  {
+   "say": "But memory is limited and expensive. That's why Redis usually sits in front of your main database as a cache, instead of replacing it.",
+   "emphasis": [],
+   "image": "tech",
+   "image_prompt": "tech",
+   "gemini_voice": "Charon",
+   "gemini_style": "Say this in a calm, confident, clear tech-explainer voice, like a top YouTube creator, natural pace with small dramatic pauses",
+   "diagram": {
+    "items": [
+     {
+      "type": "term",
+      "text": "free -h",
+      "on": 0.0
+     },
+     {
+      "type": "grid",
+      "x": 50,
+      "y": 36,
+      "w": 760,
+      "h": 520,
+      "rows": 6,
+      "cols": 8,
+      "label": "RAM",
+      "color": "red",
+      "on": "memory",
+      "dur": 2.4
+     },
+     {
+      "type": "bar",
+      "x": 50,
+      "y": 84,
+      "w": 760,
+      "from": 0,
+      "to": 92,
+      "label": "memory used",
+      "color": "red",
+      "on": "limited",
+      "dur": 2.4
+     }
+    ]
+   }
+  },
+  {
+   "say": "Memory. One thread. Simple data. That's why Redis is so fast. Follow for a new system design concept every day.",
+   "emphasis": [],
+   "image": "tech",
+   "image_prompt": "tech",
+   "gemini_voice": "Charon",
+   "gemini_style": "Say this in a calm, confident, clear tech-explainer voice, like a top YouTube creator, natural pace with small dramatic pauses",
+   "diagram": {
+    "items": [
+     {
+      "type": "term",
+      "text": "echo summary",
+      "on": 0.0
+     },
+     {
+      "type": "title",
+      "x": 50,
+      "y": 40,
+      "lines": [
+       "*MEMORY*",
+       "+ *ONE THREAD*",
+       "+ *SIMPLE DATA*",
+       "= SPEED"
+      ],
+      "hl": "green",
+      "size": 84,
+      "on": 0.1
+     }
+    ]
+   }
+  }
+ ],
+ "caption": "Redis answers hundreds of thousands of requests a second. Here's how 👇\nMemory, one thread, simple data.\nWhich system design topic should I explain next?",
+ "hashtags": [
+  "#systemdesign",
+  "#redis",
+  "#backend",
+  "#softwareengineering",
+  "#coding",
+  "#programming",
+  "#developers",
+  "#tech"
+ ]
+}
