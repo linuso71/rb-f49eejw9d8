@@ -57,9 +57,12 @@ def _clean(w: str) -> str:
 
 
 def build_ass(words: list[dict], emphasis: set[str], accent, path: Path, y: int = 1385,
-              tags: list[tuple[float, float, str, str]] = ()) -> None:
-    """Big karaoke captions: 1–3 words at a time, spoken word in accent, key words in EMPH."""
+              tags: list[tuple[float, float, str, str]] = (), by_script: bool = False) -> None:
+    """Big karaoke captions: 1–3 words at a time, spoken word in accent, key words in EMPH.
+    by_script: choose the Hindi or English caption look from the text itself (caption language option)."""
     hindi = config.LANG == "hi"
+    if by_script:
+        hindi = any(re.search(r"[ऀ-ॿ]", w["w"]) for w in words)
     max_chars = 15 if hindi else 12
     chunks, cur = [], []
     for w in words:
@@ -388,7 +391,7 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
             tags.append((offsets[i], offsets[i] + durs[i], f"{k + 1}/{n}", src))
         source = ""
     build_ass(all_words, emphasis, accent, wd / "captions.ass", y=1640 if world_style else 1050 if podcast_style else 1385,
-              tags=tags)
+              tags=tags, by_script=bool(script.get("caption_mode")))
     visuals.frame_overlay(theme, source, label, wd / "frame.png", light=world_style or podcast_style)
 
     # 4. final composite + mix (music is loudness-normalised on its own so any track sits under the voice)
