@@ -226,7 +226,9 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
                 im.save(wd / f"image_{i}.jpg", quality=92)
         hero = article.hero_path(art, wd)
     imgs = visuals.scene_images(scenes, article_img, num_seed, wd, skip=diag_idx | art_idx)
-    plates = [None if i in diag_idx | art_idx else visuals.make_plate(im, theme, num_seed + i)
+    hook_top = bool(script.get("hook_text")) and 0 not in diag_idx | art_idx   # hook over a photo: split the frame
+    plates = [None if i in diag_idx | art_idx else
+              visuals.make_plate(im, theme, num_seed + i, *((0.665, 0.29) if i == 0 and hook_top else ()))
               for i, im in enumerate(imgs)]
     bg = visuals.gradient_plate(theme, num_seed).crop(
         ((visuals.PW - W) // 2, (visuals.PH - H) // 2, (visuals.PW - W) // 2 + W, (visuals.PH - H) // 2 + H)
@@ -281,7 +283,7 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
             backgrounds[name] = prompt
     hook = None
     if script.get("hook_text"):
-        hook = visuals.hook_anim(script["hook_text"], theme)
+        hook = visuals.hook_anim(script["hook_text"], theme, *((610, 600) if hook_top else ()))
         hook(3.0).save(wd / "hook.png")
 
     def scene_frames(i):

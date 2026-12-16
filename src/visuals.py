@@ -242,7 +242,9 @@ def gradient_plate(theme, seed: int) -> Image.Image:
     return Image.fromarray(np.clip(arr + np.asarray(glow), 0, 255).astype(np.uint8))
 
 
-def make_plate(img: Image.Image | None, theme, seed: int) -> Image.Image:
+def make_plate(img: Image.Image | None, theme, seed: int, card_y: float = 0.40, max_h: float = 0.42) -> Image.Image:
+    """card_y / max_h: centre and max height of the photo card (fractions of the plate), e.g. lower and
+    smaller on the hook scene so the hook text has the top half to itself."""
     if img is None:
         return gradient_plate(theme, seed)
     if img.width / img.height <= 0.8:              # portrait → full bleed
@@ -251,11 +253,11 @@ def make_plate(img: Image.Image | None, theme, seed: int) -> Image.Image:
     bg = _cover(img, PW // 4, PH // 4).filter(ImageFilter.GaussianBlur(10)).resize((PW, PH), Image.BICUBIC)
     bg = Image.blend(bg, Image.new("RGB", bg.size, (0, 0, 0)), 0.45)
     cw = PW - 110
-    ch = min(int(cw * img.height / img.width), int(PH * 0.42))
+    ch = min(int(cw * img.height / img.width), int(PH * max_h))
     card = _cover(img, cw, ch)
     mask = Image.new("L", (cw, ch), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, cw - 1, ch - 1], radius=34, fill=255)
-    x, y = (PW - cw) // 2, int(PH * 0.40) - ch // 2
+    x, y = (PW - cw) // 2, int(PH * card_y) - ch // 2
     shadow = Image.new("L", bg.size, 0)
     shadow.paste(mask, (x, y + 18))
     bg.paste((0, 0, 0), (0, 0), shadow.filter(ImageFilter.GaussianBlur(28)).point(lambda v: v * 0.7))
@@ -322,7 +324,7 @@ def hook_card(text: str, theme, out: Path) -> Path:
     return out
 
 
-def hook_anim(text: str, theme):
+def hook_anim(text: str, theme, cy: int = 760, max_block: int = 640):
     """Animated hook: each line on a black strip that wipes in, words punch in one by one, the key word
     (one with *stars*, else a number, else the longest) in a yellow box, landing last. Returns f(t) -> RGBA."""
     raw = [w.replace("\u00a0", " ") for w in text.split()]
@@ -339,7 +341,9 @@ def hook_anim(text: str, theme):
     while size > 70:
         f = font(fpath, size)
         lines = wrap(words, f, 900)
-        if len(lines) <= 3 and all(f.getlength(" ".join(l)) <= 900 for l in lines):
+        lh_try = int(size * lh_k) + 2 * int(size * 0.10)
+        fits = len(lines) * lh_try + (len(lines) - 1) * int(size * 0.16) <= max_block
+        if len(lines) <= 3 and fits and all(f.getlength(" ".join(l)) <= 900 for l in lines):
             break
         size -= 6
     # map wrapped lines back to word indexes
@@ -351,7 +355,7 @@ def hook_anim(text: str, theme):
     pad_x, pad_y, gap = 30, int(size * 0.10), int(size * 0.16)
     lh = int(size * lh_k) + 2 * pad_y
     block_h = len(lines) * lh + (len(lines) - 1) * gap
-    y0 = 760 - block_h // 2
+    y0 = cy - block_h // 2
     boxes, sprites = [], []
     order = 0
     for li, ws in enumerate(idx):
@@ -378,23 +382,42 @@ def hook_anim(text: str, theme):
     for spr in sprites:
         if spr[4]:
             spr[3] = last + 0.04            # the key word lands last, with a bigger punch
+    # each strip wipes in just before its first word (never an empty strip waiting for words)
+    per_line, k = [], 0
+    for ws in idx:
+        per_line.append(min(sprites[k + j][3] for j in range(len(ws))) - 0.05)
+        k += len(ws)
+    # strip edge follows the words: [(time, right edge)] per line
+    edges, k = [], 0
+    for li, ws in enumerate(idx):
+        ev = sorted((sprites[k + j][3], sprites[k + j][1] + sprites[k + j][0].width / 2 - 30 + pad_x)
+                    for j in range(len(ws)))
+        edges.append(ev)
+        k += len(ws)
+    boxes = [(x0, y_, x1, y1, per_line[li]) for li, (x0, y_, x1, y1, _) in enumerate(boxes)]
+
+    def strip_right(li, x0, t):
+        r = x0
+        for st, edge in edges[li]:
+            if t >= st - 0.05:
+                p_ = min(1.0, (t - st + 0.05) / 0.12)
+                r = r + (edge - r) * (1 - (1 - p_) ** 3)
+        return r
     ang = -2.5
 
     def frame(t: float) -> Image.Image:
         layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(layer)
-        for x0, y_, x1, y1, st in boxes:
-            p = min(1.0, max(0.0, (t - st) / 0.16))
-            if p <= 0:
+        for li, (x0, y_, x1, y1, st) in enumerate(boxes):
+            if t < st:
                 continue
-            p = 1 - (1 - p) ** 3
-            d.rectangle([x0, y_, x0 + (x1 - x0) * p, y1], fill=(14, 14, 18, 238))
+            d.rectangle([x0, y_, min(x1, strip_right(li, x0, t)), y1], fill=(14, 14, 18, 238))
             d.rectangle([x0, y_, x0 + 10, y1], fill=theme[3] + (255,) if len(theme[3]) == 3 else theme[3])
         for im, cx, cy, st, key in sprites:
             if t < st:
                 continue
             p = min(1.0, (t - st) / (0.16 if key else 0.12))
-            sc = 1 + (0.9 if key else 0.45) * (1 - p) ** 2
+            sc = 1 + (0.45 if key else 0.18) * (1 - p) ** 2
             if key and p >= 1:
                 sc = 1 + 0.03 * math.sin((t - st) * 7)        # the key word keeps breathing
             spr = im if abs(sc - 1) < 0.005 else im.resize((int(im.width * sc), int(im.height * sc)), Image.BILINEAR)
