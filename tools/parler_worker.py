@@ -19,7 +19,7 @@ MODEL = os.environ.get("PARLER_MODEL", "ai4bharat/indic-parler-tts")
 
 def main(path):
     jobs = json.load(open(path))
-    torch.set_num_threads(os.cpu_count() or 2)
+    torch.set_num_threads(int(os.environ.get("PARLER_THREADS", 0)) or len(os.sched_getaffinity(0)) or 2)
     t0 = time.time()
     model = ParlerTTSForConditionalGeneration.from_pretrained(MODEL).eval()
     tok = AutoTokenizer.from_pretrained(MODEL)
@@ -27,7 +27,11 @@ def main(path):
     sr = model.config.sampling_rate
     print(f"[parler] model loaded in {time.time() - t0:.0f}s, {len(jobs)} lines", flush=True)
     todo = [j for j in jobs if not os.path.exists(j["out"])]
-    batch = int(os.environ.get("PARLER_BATCH", "4"))
+    # similar lengths together: a batch runs until its longest line is done, so this wastes less padding
+    todo.sort(key=lambda j: (j["description"], len(j["text"])))
+    # bigger batches are cheaper per line on CPU (batch 8 vs 4: ~10% faster); balanced, e.g. 12 lines = 6 + 6
+    most = int(os.environ.get("PARLER_BATCH", "8"))
+    batch = -(-len(todo) // -(-len(todo) // most)) if todo else 1
     for k in range(0, len(todo), batch):
         group = todo[k:k + batch]
         t = time.time()

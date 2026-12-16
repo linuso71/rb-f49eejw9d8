@@ -213,8 +213,8 @@ def call_gemini(prompt: str) -> str:
         raise RuntimeError("GEMINI_API_KEY not set")
     last = None
     plan = [(model, wait, key) for key in config.GEMINI_KEYS
-            for model, wait in [(config.GEMINI_MODEL, 0), (config.GEMINI_MODEL, 20), (config.GEMINI_FALLBACK_MODEL, 5),
-                                (config.GEMINI_FALLBACK_MODEL, 30)]]
+            for model, wait in [(config.GEMINI_MODEL, 0), (config.GEMINI_FALLBACK_MODEL, 0), (config.GEMINI_MODEL, 10),
+                                (config.GEMINI_FALLBACK_MODEL, 20)]]
     dead = set()
     for model, wait, key in plan:
         if key in dead:
@@ -400,6 +400,11 @@ def _generate(prompt: str, template, extra: dict | None = None) -> dict:
                 raw = fn(prompt)
                 raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M)
                 d = validate(json.loads(raw) | (extra or {}))
+                if config.LANG == "hi":     # a Hindi video must be narrated in Hindi, not in English
+                    said = " ".join(sc["say"] for sc in d["scenes"])
+                    deva = len(re.findall(r"[\u0900-\u097F]", said))
+                    if deva < 0.4 * len(re.findall(r"[A-Za-z\u0900-\u097F]", said)):
+                        raise ValueError("script came back in English, not Hindi")
                 print(f"  script by {name}: {len(d['scenes'])} scenes")
                 return d | {"provider": name, "lang": config.LANG}
             except Exception as e:

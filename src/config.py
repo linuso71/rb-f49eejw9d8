@@ -139,7 +139,8 @@ def numbers_rule(lang: str | None = None) -> str:
     """Extra writer rule for Hindi scripts when numbers must be spoken in English."""
     if (lang or LANG) != "hi" or not NUM_EN:  # noqa: F821  (LANG is provided by the module class)
         return ""
-    return ("\nNUMBERS: write EVERY number, year, amount and percentage in ENGLISH words in Latin letters, the way "
-            "Indian tech YouTubers say them: \"forty-eight hours\", \"eight point five billion dollars\", \"five times\", "
-            "\"twenty twenty-six\", \"fifteen percent\". NEVER Hindi number words (पांच, अड़तालीस, सौ, हज़ार, लाख, करोड़) "
-            "and never digits. This overrides any other rule about numbers.")
+    return ("\nNUMBERS (only numbers, nothing else): the narration stays in HINDI written in Devanagari exactly as the "
+            "LANGUAGE rule says. Only the numbers inside the Hindi sentences are said the English way, written as English "
+            "words in Latin letters: \"Apple ने eight point five billion dollars की डील की\", \"forty-eight घंटे में\", "
+            "\"twenty twenty-six तक\", \"fifteen percent तेज़\". Never Hindi number words (पांच, अड़तालीस, सौ, हज़ार, "
+            "लाख, करोड़) and never digits.")

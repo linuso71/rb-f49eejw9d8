@@ -393,9 +393,7 @@ def write(args):
                               "info": story.info},
                     "stories": [{"title": s.title, "url": s.url, "source": s.source} for s in stories],
                     "label": args.label or config.BRAND_LABEL}
-        if args.caption != "default":
-            from src import captions
-            captions.apply(sc, args.caption, config.LANG)
+        # caption language (subtitles + post caption) is applied in produce(), while the voice is being made
         job_id = f"{stamp}-{config.LANG}-{slug(meta['story']['title'])}"
         wd = config.OUT / job_id
         wd.mkdir(parents=True, exist_ok=True)
@@ -415,8 +413,12 @@ def produce(args, wd, job_id, meta, t0):
     if sc.get("style") == "podcast":
         from src import podcast
         podcast.prepare(sc)
-    pool = ThreadPoolExecutor(max_workers=1)
+    pool = ThreadPoolExecutor(max_workers=2)
     pre = pool.submit(render.prefetch, sc, wd, job_id, meta["story"].get("image", ""))
+    cap_job = None
+    if args.caption != "default" and sc.get("caption_mode") != args.caption:
+        from src import captions        # only changes subtitles + post caption, never the spoken lines
+        cap_job = pool.submit(captions.apply, sc, args.caption, config.LANG)
     print(f"\nVoicing ({config.VOICES[config.LANG]})…")
     if sc.get("song"):
         from src import sing
@@ -424,6 +426,8 @@ def produce(args, wd, job_id, meta, t0):
     else:
         voice = tts.synth_scenes(sc["scenes"], wd)
     pre.result()
+    if cap_job:
+        cap_job.result()
     pool.shutdown()
     print("\nRendering…")
     video, credit = render.render(sc, voice, meta["story"]["source"], wd, seed=job_id,

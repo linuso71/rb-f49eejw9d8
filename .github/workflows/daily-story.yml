@@ -78,12 +78,21 @@ jobs:
           echo "parler=$P" >> "$GITHUB_OUTPUT"
           echo "chatterbox=$C" >> "$GITHUB_OUTPUT"
           echo "Video: $T, language: $L, Parler: $P, Chatterbox: $C"
-      - name: Cache voice models
+      # one cache per voice model: a run restores only the model it uses (Parler ~3.6 GB, not 7 GB for both)
+      - name: Cache Hindi voice model (Indic Parler)
+        if: steps.engine.outputs.parler == '1'
         uses: actions/cache@v4
         with:
-          path: ~/.cache/huggingface
-          key: hf-models-p${{ steps.engine.outputs.parler }}-c${{ steps.engine.outputs.chatterbox }}-v1
-          restore-keys: hf-models-
+          path: |
+            ~/.cache/huggingface/hub/models--ai4bharat--indic-parler-tts
+            ~/.cache/huggingface/hub/models--google--flan-t5-large
+          key: hf-parler-v1
+      - name: Cache English voice model (Chatterbox)
+        if: steps.engine.outputs.chatterbox == '1'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub/models--ResembleAI--*
+          key: hf-chatterbox-v1
       - name: Install Indic Parler-TTS (CPU)
         if: steps.engine.outputs.parler == '1'
         run: ./tools/setup_parler.sh
