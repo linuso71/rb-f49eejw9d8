@@ -201,6 +201,9 @@ def main() -> None:
             from src import article
             article.attach(sc, story)
             sc.setdefault("track", config.env("NEWS_TRACK", "Voxel Revolution"))   # the AI-news sound
+            if config.LANG == "en" and config.env("NEWS_VOICE", "chatterbox") == "chatterbox":
+                for scn in sc["scenes"]:   # human-sounding narrator: Chatterbox cloned from Sadachbia
+                    scn.setdefault("chatterbox", {"ref": "assets/voices/host_m.wav"})
             meta = {"mode": "news",
                     "story": {"title": story.title, "url": story.url, "source": story.source,
                               "also_in": story.also_in, "image": story.image, "images": story.images,
