@@ -208,6 +208,57 @@ def with_hook(frame_iter, hook: Image.Image, hold: float | None = None):
         yield out
 
 
+def prefetch(script: dict, wd: Path, seed: str, article_img: str = "") -> None:
+    """Fetch / generate everything render() needs that does not depend on the voice (real photos, stock and AI
+    scene images, story photos, characters, stickers, music), several at a time. Run it in a background thread
+    while the lines are voiced: results land in the on-disk caches that render() then reads instantly."""
+    import time as _t
+    t0 = _t.time()
+    scenes = script["scenes"]
+    if script.get("song"):
+        return
+    num_seed = zlib.crc32(seed.encode()) % 100000
+    diag_idx = {i for i, sc in enumerate(scenes) if sc.get("diagram") or sc.get("world")}
+    from . import article
+    arts = article.articles(script)
+    art_at = lambda i: arts[min(article.art_of(script, i), len(arts) - 1)] if arts else {}
+    art_idx = {i for i, sc in enumerate(scenes) if sc.get("_quote") and art_at(i).get("paragraphs")} - diag_idx
+
+    def photos_for_scenes():
+        if arts:
+            for i, im in article.real_images(script, wd, diag_idx | art_idx).items():
+                if not (wd / f"image_{i}.jpg").exists():
+                    im.save(wd / f"image_{i}.jpg", quality=92)
+            for a in arts:
+                article.hero_path(a, wd)
+        if len(diag_idx | art_idx) < len(scenes):
+            visuals.scene_images(scenes, article_img, num_seed, wd, skip=diag_idx | art_idx)
+
+    jobs = [photos_for_scenes]
+    for k, prompt in enumerate((script.get("photos") or {}).values()):
+        jobs.append(lambda k=k, prompt=prompt: visuals.ai_image(
+            prompt, num_seed + 700 + k, size=(1024, 1024), suffix=script.get("photo_style", "vintage illustration, no text")))
+    for k, desc in enumerate((script.get("characters") or {}).values()):
+        jobs.append(lambda k=k, desc=desc: visuals.ai_image(
+            visuals.pose_prompt(desc, script.get("pose_style"), script.get("pose_action", "dance")),
+            num_seed + 300 + k, size=(1024, 1024), suffix=visuals.POSE_SUFFIX))
+    for k, prompt in enumerate((script.get("stickers") or {}).values()):
+        jobs.append(lambda k=k, prompt=prompt: visuals.ai_image(
+            prompt, num_seed + 100 + k, size=(1024, 1024), suffix=script.get("sticker_suffix") or visuals.STICKER_SUFFIX))
+    tracks = [c["track"] for c in script.get("soundtrack") or []] + ([script["track"]] if script.get("track") else [])
+    for t in tracks:
+        jobs.append(lambda t=t: music.fetch_track(t))
+
+    def safe(fn):
+        try:
+            fn()
+        except Exception as e:   # never fatal: render() simply tries again
+            print(f"  ! prefetch: {str(e)[:160]}")
+    with ThreadPoolExecutor(max_workers=3) as ex:
+        list(ex.map(safe, jobs))
+    print(f"  (images and music ready in {_t.time() - t0:.0f}s, while the voice was being made)")
+
+
 def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
            label: str, article_img: str = "", mood: str = "news") -> tuple[Path, str]:
     theme = visuals.pick_theme(seed)

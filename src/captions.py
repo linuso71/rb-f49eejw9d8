@@ -51,6 +51,11 @@ def apply(script: dict, mode: str | None, lang: str | None = None) -> dict:
     scenes = script["scenes"]
     script["caption_mode"] = mode
     native = (mode == "hindi" and lang == "hi") or (mode == "english" and lang == "en")
+    if mode == "english" and lang == "en":     # English video: captions and post caption already are English
+        for sc in scenes:
+            sc.pop("sub", None)
+        print("  captions: english (spoken words)")
+        return script
     need_subs = not native
     if mode == "hinglish" and lang == "hi" and all(sc.get("sub") and sc["sub"] != sc["say"] for sc in scenes):
         need_subs = False          # the writer already gave Roman transliterations

@@ -303,13 +303,17 @@ def hn_search(topic: str, days: int = 7) -> list[Story]:
 
 def _candidates(con: sqlite3.Connection, client: httpx.Client, topic: str = "") -> list[Story]:
     print("Fetching news…" + (f" (topic: {topic})" if topic else ""))
+    from concurrent.futures import ThreadPoolExecutor
     stories: list[Story] = []
-    for name, url in config.FEEDS:
-        stories += fetch_feed(name.strip(), url.strip(), client)
+    with ThreadPoolExecutor(max_workers=8) as ex:   # all feeds (and the topic search) at once
+        hn = ex.submit(hn_search, topic) if topic else None
+        for got in ex.map(lambda f: fetch_feed(f[0].strip(), f[1].strip(), client), config.FEEDS):
+            stories += got
+        hn = hn.result() if hn else []
     if topic:
         stories = [s for s in stories if about(s, topic)]
         print(f"  {len(stories)} feed items about '{topic}'")
-        stories += hn_search(topic)
+        stories += hn
     ranked = sorted(cluster(stories), key=score, reverse=True)
     fresh = [s for s in ranked if not seen(con, s)]
     print(f"{len(stories)} items → {len(ranked)} stories → {len(fresh)} not yet posted")
@@ -340,12 +344,20 @@ def pick_stories(con: sqlite3.Connection, n: int = 4, topic: str = "") -> list[S
     """Several different readable stories for a roundup video (best first)."""
     with httpx.Client(headers={"User-Agent": UA}, follow_redirects=True) as client:
         out: list[Story] = []
-        for story in _candidates(con, client, topic)[:n + 8]:
+        cands = []
+        for story in _candidates(con, client, topic):   # distinct stories (not the same news from two outlets)
+            t = tokens(story.title)
+            if not any(len(t & tokens(o.title)) / max(1, min(len(t), len(tokens(o.title)))) >= 0.5 for o in cands):
+                cands.append(story)
+            if len(cands) == n + 8:
+                break
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=6) as ex:    # read the articles at once, keep the best order
+            ok = list(ex.map(lambda st: _readable(st, client), cands[:n + 4]))
+        out = [st for st, good in zip(cands[:n + 4], ok) if good][:n]
+        for st in cands[n + 4:]:                         # rarely needed: more unreadable ones than expected
             if len(out) == n:
                 break
-            t = tokens(story.title)
-            if any(len(t & tokens(o.title)) / max(1, min(len(t), len(tokens(o.title)))) >= 0.5 for o in out):
-                continue   # same news from another outlet
-            if _readable(story, client):
-                out.append(story)
+            if _readable(st, client):
+                out.append(st)
         return out

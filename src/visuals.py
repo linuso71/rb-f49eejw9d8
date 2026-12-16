@@ -204,10 +204,13 @@ def scene_images(scenes: list[dict], article_img_url: str, seed: int, wd: Path,
         elif src == "pexels":
             for i in missing:
                 out[i] = pexels_photo(scenes[i]["image"], used)
-        elif src == "ai":
-            for i in missing:
-                print(f"    ai image {i + 1}/{len(scenes)}")
-                out[i] = ai_image(scenes[i]["image_prompt"], seed + i)
+        elif src == "ai":   # 3 at a time (network-bound)
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=3) as ex:
+                futs = {i: ex.submit(ai_image, scenes[i]["image_prompt"], seed + i) for i in missing}
+                for i, f in futs.items():
+                    out[i] = f.result()
+                    print(f"    ai image {i + 1}/{len(scenes)}")
         got = sum(im is not None for im in out)
         print(f"  images after '{src}': {got}/{len(scenes) - len(skip)}")
     for im, p in zip(out, cached):
@@ -478,6 +481,8 @@ STICKER_SUFFIX = ("cute 3D cartoon character, full body, centered, isolated on a
 
 _SEG = None
 SEG_URL = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/silueta.onnx"
+import threading as _threading
+_SEG_LOCK = _threading.Lock()
 
 
 def ml_mask(img: Image.Image) -> np.ndarray | None:
@@ -492,8 +497,9 @@ def ml_mask(img: Image.Image) -> np.ndarray | None:
             r = httpx.get(SEG_URL, timeout=120, follow_redirects=True)
             r.raise_for_status()
             path.write_bytes(r.content)
-        if _SEG is None:
-            _SEG = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+        with _SEG_LOCK:
+            if _SEG is None:
+                _SEG = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
         x = np.asarray(img.convert("RGB").resize((320, 320), Image.LANCZOS)).astype(np.float32)
         x = x / max(1.0, x.max())
         x = (x - np.array([0.485, 0.456, 0.406])) / np.array([0.229, 0.224, 0.225])
@@ -682,18 +688,24 @@ def _figure_boxes(img: Image.Image, n: int) -> list[tuple[int, int, int, int]]:
              min(h, int((y1 + 1) * k) + pad)) for _, x0, y0, x1, y1 in comps]
 
 
+POSE_SUFFIX = "full body, consistent character design"
+
+
+def pose_prompt(desc: str, style: str | None = None, action: str = "dance") -> str:
+    look = style or "3D Pixar style, bright colours"
+    return (f"character sheet of ONE {desc} shown four times in a 2 by 2 grid, the exact same character in "
+            f"{POSE_ACTIONS.get(action, POSE_ACTIONS['dance'])}, {look}, " +
+            # NOTE: images are cached by their exact prompt, so keep this wording stable (changing it
+            # silently regenerates every character)
+            ("each pose clearly separated, on a solid flat bright green chroma key background (#00FF00), "
+             "no green clothing, no text" if GREEN else
+             "each pose separated with white space, plain pure white background, no text"))
+
+
 def pose_sheet(desc: str, seed: int, style: str | None = None, action: str = "dance") -> list[Image.Image] | None:
     """One image with the same character in 4 poses (2x2) -> 4 cut-out stickers of equal canvas size,
     bottom-aligned so swapping poses looks like movement, not jumping. Pose 0 is the idle/first pose."""
-    look = style or "3D Pixar style, bright colours"
-    prompt = (f"character sheet of ONE {desc} shown four times in a 2 by 2 grid, the exact same character in "
-              f"{POSE_ACTIONS.get(action, POSE_ACTIONS['dance'])}, {look}, " +
-              # NOTE: images are cached by their exact prompt, so keep this wording stable (changing it
-              # silently regenerates every character)
-              ("each pose clearly separated, on a solid flat bright green chroma key background (#00FF00), "
-               "no green clothing, no text" if GREEN else
-               "each pose separated with white space, plain pure white background, no text"))
-    img = ai_image(prompt, seed, size=(1024, 1024), suffix="full body, consistent character design")
+    img = ai_image(pose_prompt(desc, style, action), seed, size=(1024, 1024), suffix=POSE_SUFFIX)
     if img is None:
         return None
     poses = [cutout(img.crop(b)) for b in _figure_boxes(img, 4)]

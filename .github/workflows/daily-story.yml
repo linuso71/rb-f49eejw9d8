@@ -108,6 +108,7 @@ jobs:
           CF_ACCOUNT_ID2: ${{ secrets.CF_ACCOUNT_ID2 }}
           CF_API_TOKEN2: ${{ secrets.CF_API_TOKEN2 }}
           KEY_PROFILE: prod
+          PYTHONUNBUFFERED: "1"   # log lines appear when they happen (real timings in the run log)
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HANDLE: ${{ vars.HANDLE }}
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}

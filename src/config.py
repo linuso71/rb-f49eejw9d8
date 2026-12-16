@@ -95,3 +95,37 @@ SFX_DB = float(env("SFX_DB", "-14"))
 
 W, H, FPS = 1080, 1920, 30
 MUSIC_LUFS = float(env("MUSIC_LUFS", "-32"))   # music bed loudness (voice ends up ~-14)
+
+
+# ---- LANG per thread (for --lang both) --------------------------------------------------------------------------
+# config.LANG is read everywhere. In --lang both the English script is written in a background thread while the
+# Hindi video is rendered, so that one thread gets its own LANG (thread_lang("en")); every other thread, including
+# render worker threads, keeps using the shared value.
+import sys as _sys
+import threading as _threading
+import types as _types
+
+_tl = _threading.local()
+
+
+class _Config(_types.ModuleType):
+    @property
+    def LANG(self):
+        own = getattr(_tl, "lang", None)
+        return own if own else self.__dict__["_LANG"]
+
+    @LANG.setter
+    def LANG(self, value):
+        if getattr(_tl, "lang", None):
+            _tl.lang = value
+        else:
+            self.__dict__["_LANG"] = value
+
+
+def thread_lang(value: str) -> None:
+    """Give the calling thread its own LANG."""
+    _tl.lang = value
+
+
+_LANG = globals().pop("LANG")
+_sys.modules[__name__].__class__ = _Config

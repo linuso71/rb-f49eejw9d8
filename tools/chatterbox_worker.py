@@ -19,7 +19,8 @@ MODEL = os.environ.get("CHATTERBOX_MODEL", "turbo")
 
 def main(path):
     jobs = json.load(open(path))
-    torch.set_num_threads(os.cpu_count() or 2)
+    cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 2)
+    torch.set_num_threads(int(os.environ.get("CHATTERBOX_THREADS") or cores))
     t0 = time.time()
     if MODEL == "turbo":
         from chatterbox.tts_turbo import ChatterboxTurboTTS

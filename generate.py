@@ -139,17 +139,38 @@ def main() -> None:
         return
     # both languages: Hindi first, then English about the very same subject
     import copy
-    failed, first = [], None
-    for lang in ("hi", "en"):
-        a = copy.deepcopy(args)
-        a.lang = lang
-        if first:
-            _same_subject(a, first)
+    from concurrent.futures import ThreadPoolExecutor
+    failed = []
+    a_hi, a_en = copy.deepcopy(args), copy.deepcopy(args)
+    a_hi.lang, a_en.lang = "hi", "en"
+    try:
+        job_hi = write(a_hi)
+    except (Exception, SystemExit) as e:
+        print(f"\n!! hi video failed: {str(e)[:300]}")
+        failed.append("hi")
+        job_hi = None
+    if job_hi:
+        _same_subject(a_en, (job_hi[1], job_hi[2]))
+
+    def write_en():   # its own thread (and its own config.LANG): the Hindi video is voiced and rendered meanwhile
+        config.thread_lang("en")
+        return write(a_en)
+    pool = ThreadPoolExecutor(max_workers=1)
+    fut_en = pool.submit(write_en)
+    if job_hi:
         try:
-            first = make(a) or first
+            produce(a_hi, *job_hi)
         except (Exception, SystemExit) as e:
-            print(f"\n!! {lang} video failed: {str(e)[:300]}")
-            failed.append(lang)
+            print(f"\n!! hi video failed: {str(e)[:300]}")
+            failed.append("hi")
+    try:
+        job_en = fut_en.result()
+        if job_en:
+            produce(a_en, *job_en)
+    except (Exception, SystemExit) as e:
+        print(f"\n!! en video failed: {str(e)[:300]}")
+        failed.append("en")
+    pool.shutdown()
     if failed:
         sys.exit(f"{', '.join(failed)} video failed (the other one was made)" if len(failed) == 1 else "both videos failed")
 
@@ -215,6 +236,13 @@ def _same_subject(a, first: tuple[str, dict]) -> None:
 
 def make(args):
     """Make one video. Returns (job_id, meta), or None for song reels."""
+    job = write(args)
+    return produce(args, *job) if job else None
+
+
+def write(args):
+    """Stage 1: pick the subject and write the script (+ meta.json). Returns (wd, job_id, meta, t0), or None for
+    song reels (made completely here)."""
     t0 = time.time()
     con = news.db()
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
@@ -384,17 +412,29 @@ def make(args):
         meta |= {"job_id": job_id, "lang": config.LANG, "script": sc,
                  "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         (wd / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
+    return wd, job_id, meta, t0
 
+
+def produce(args, wd, job_id, meta, t0):
+    """Stage 2: voice, render, caption, bookkeeping. Images and music are fetched in the background while the
+    lines are voiced (voicing is CPU-bound, fetching is network-bound)."""
+    from concurrent.futures import ThreadPoolExecutor
+    config.LANG = meta.get("lang", config.LANG)
+    con = news.db()
     sc = meta["script"]
     if sc.get("style") == "podcast":
         from src import podcast
         podcast.prepare(sc)
+    pool = ThreadPoolExecutor(max_workers=1)
+    pre = pool.submit(render.prefetch, sc, wd, job_id, meta["story"].get("image", ""))
     print(f"\nVoicing ({config.VOICES[config.LANG]})…")
     if sc.get("song"):
         from src import sing
         voice = sing.make(sc, wd)
     else:
         voice = tts.synth_scenes(sc["scenes"], wd)
+    pre.result()
+    pool.shutdown()
     print("\nRendering…")
     video, credit = render.render(sc, voice, meta["story"]["source"], wd, seed=job_id,
                                   label=args.label or meta["label"], article_img=meta["story"].get("image", ""),
