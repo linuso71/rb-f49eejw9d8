@@ -36,12 +36,13 @@ def _text_arg(v: str | None) -> str | None:
     return p.read_text() if len(v) < 300 and p.exists() and p.is_file() else v
 
 
-def write_story(topic: str | None = None, content: str | None = None, script_text: str | None = None) -> dict:
+def write_story(topic: str | None = None, content: str | None = None, script_text: str | None = None,
+                instructions: str | None = None) -> dict:
     """Ask the LLM for a story (spec format of src/storyreel.py): auto-picked, about a topic, from content, or
     from the user's own script."""
     from src import storyreel
     done = json.loads(STORIES.read_text()) if STORIES.exists() else []
-    prompt = storyreel.story_prompt([d["topic"] for d in done], topic, content, script_text)
+    prompt = storyreel.story_prompt([d["topic"] for d in done], topic, content, script_text, config.LANG, instructions)
     for name in [p for p in config.LLM_ORDER if p in script.PROVIDERS]:
         for attempt in range(3):
             try:
@@ -60,19 +61,21 @@ def write_story(topic: str | None = None, content: str | None = None, script_tex
     raise RuntimeError("no LLM could write a story (set GEMINI_API_KEY or GROQ_API_KEY)")
 
 
-def write_learn(topic: str | None = None, content: str | None = None, script_text: str | None = None) -> dict:
-    """Ask the LLM for a system-design lesson spec (src/learnreel.py format)."""
-    from src import learnreel
+def write_learn(topic: str | None = None, content: str | None = None, script_text: str | None = None,
+                instructions: str | None = None, podcast: bool = False) -> dict:
+    """Ask the LLM for a lesson spec (src/learnreel.py format) or, with podcast=True, a two-host podcast spec."""
+    from src import learnreel, podcast as pod
     done = json.loads(LEARN_DONE.read_text()) if LEARN_DONE.exists() else []
-    prompt = learnreel.prompt([d["topic"] for d in done], topic, content, script_text, config.LANG)
+    writer = pod.prompt if podcast else learnreel.prompt
+    prompt = writer([d["topic"] for d in done], topic, content, script_text, config.LANG, instructions)
     for name in [p for p in config.LLM_ORDER if p in script.PROVIDERS]:
         for attempt in range(3):
             try:
                 raw = script.PROVIDERS[name](prompt)
                 raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M)
                 spec = json.loads(raw)
-                script.validate(learnreel.build(spec))          # dry-run the layout: catch problems now
-                spec["_kind"], spec["_provider"] = "learn", name
+                script.validate(pod.build_spec(spec, config.LANG) if podcast else learnreel.build(spec))   # dry-run
+                spec["_kind"], spec["_provider"] = ("podcast" if podcast else "learn"), name
                 print(f"  lesson by {name}: {spec.get('topic')} ({len(spec['scenes'])} scenes)")
                 return spec
             except Exception as e:
@@ -84,7 +87,25 @@ def write_learn(topic: str | None = None, content: str | None = None, script_tex
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lang", choices=["en", "hi"], help="narration language (default from LANG_MODE)")
+    ap.add_argument("--lang", choices=["en", "hi", "both"],
+                    help="narration language (default from LANG_MODE); both = a Hindi and an English video")
+    ap.add_argument("--kind", choices=["story", "learn", "news", "podcast"],
+                    help="video type (with --mode/--text: one way to ask for every type)")
+    ap.add_argument("--mode", choices=["auto", "topic", "content", "script", "instructions"], default="auto",
+                    help="auto = AI picks · topic · content = your notes/article · script = your own lines · "
+                         "instructions = tell the AI what to make, in your words")
+    ap.add_argument("--text", default="", help="the topic / content / script / instructions (text or a .txt file)")
+    ap.add_argument("--caption", choices=["default", "hindi", "hinglish", "english"], default="default",
+                    help="caption language: on-screen subtitles and the post caption")
+    ap.add_argument("--instructions", help="extra instructions for the writer (any video type)")
+    ap.add_argument("--news-content", help="news video from this article text (pasted) instead of a link")
+    ap.add_argument("--news-script", help="news video from your own narration (text or a .txt file)")
+    ap.add_argument("--podcast", action="store_true", help="two-host podcast reel; the LLM writes it")
+    ap.add_argument("--podcast-topic", help="--podcast about this topic")
+    ap.add_argument("--podcast-content", help="--podcast from these notes/article")
+    ap.add_argument("--podcast-script", help="--podcast from your own lines")
+    ap.add_argument("--podcast-file", type=Path, help="podcast reel from a saved podcast spec JSON (bundle)")
+    ap.add_argument("--urls", nargs="*", help=argparse.SUPPRESS)   # roundup stories (second language of --lang both)
     ap.add_argument("--topic", help="explainer topic instead of news, e.g. 'rate limiting'")
     ap.add_argument("--script", type=Path, help="use a ready script JSON (same schema the LLM returns)")
     ap.add_argument("--label", help="top-left pill text (default: AI NEWS / SYSTEM DESIGN)")
@@ -111,6 +132,89 @@ def main() -> None:
     ap.add_argument("--from-job", type=Path, help="re-render a story from a saved job folder (uses its bundle/: "
                                                   "story + images + voices; only changed parts are regenerated)")
     args = ap.parse_args()
+    _from_kind(args)
+    (config.OUT / "jobs.txt").unlink(missing_ok=True)
+    if args.lang != "both":
+        make(args)
+        return
+    # both languages: Hindi first, then English about the very same subject
+    import copy
+    failed, first = [], None
+    for lang in ("hi", "en"):
+        a = copy.deepcopy(args)
+        a.lang = lang
+        if first:
+            _same_subject(a, first)
+        try:
+            first = make(a) or first
+        except (Exception, SystemExit) as e:
+            print(f"\n!! {lang} video failed: {str(e)[:300]}")
+            failed.append(lang)
+    if failed:
+        sys.exit(f"{', '.join(failed)} video failed (the other one was made)" if len(failed) == 1 else "both videos failed")
+
+
+def _from_kind(args) -> None:
+    """--kind/--mode/--text -> the older per-type flags."""
+    k, m, t = args.kind, args.mode, _text_arg(args.text.strip()) if args.text.strip() else ""
+    if not k:
+        return
+    if m == "auto" and t:     # text given without a mode: treat it as the topic (news: link / topic / roundup)
+        m = args.mode = "topic"
+    if m == "instructions":
+        args.instructions = t
+    if k == "story":
+        args.story = True
+        args.story_topic, args.story_content, args.story_script = (t if m == x else None for x in ("topic", "content", "script"))
+    elif k == "learn":
+        args.learn = True
+        args.learn_topic, args.learn_content, args.learn_script = (t if m == x else None for x in ("topic", "content", "script"))
+    elif k == "podcast":
+        if t.lstrip().startswith("{") or t.strip().endswith(".json"):   # a ready podcast script (file or pasted)
+            if t.lstrip().startswith("{"):          # pasted script JSON
+                f = config.OUT / "_podcast_input.json"
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(t)
+                t = str(f)
+            args.script = Path(t.strip())
+            return
+        args.podcast = True
+        args.podcast_topic, args.podcast_content, args.podcast_script = (t if m == x else None for x in ("topic", "content", "script"))
+    elif k == "news":
+        if m in ("topic", "instructions"):
+            args.news = t              # link / topic / roundup words (instructions: roundup + link detection)
+        elif m == "content":
+            args.news_content = t
+        elif m == "script":
+            args.news_script = t
+
+
+def _same_subject(a, first: tuple[str, dict]) -> None:
+    """Second language of --lang both: make it about exactly what the first video was about."""
+    _, meta = first
+    a._second = True
+    if meta["mode"] == "news":
+        urls = [s["url"] for s in meta.get("stories") or [] if s.get("url")]
+        if len(urls) > 1:
+            a.urls = urls
+        elif urls:
+            a.url = urls[0]
+        a.news = None
+        return
+    topic = meta["story"]["title"]
+    kind = (meta.get("story_spec") or {}).get("_kind")
+    if a.story_file or a.learn_file or a.script:
+        return
+    if kind == "learn" and not (a.learn_content or a.learn_script):
+        a.learn_topic = a.learn_topic or topic
+    elif kind == "podcast" and not (a.podcast_content or a.podcast_script):
+        a.podcast_topic = a.podcast_topic or topic
+    elif kind is None and a.story and not (a.story_content or a.story_script):
+        a.story_topic = a.story_topic or topic
+
+
+def make(args):
+    """Make one video. Returns (job_id, meta), or None for song reels."""
     t0 = time.time()
     con = news.db()
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
@@ -133,7 +237,7 @@ def main() -> None:
             if p.name.startswith("seg_") or p.name in {"video.mp4", "segs.txt", "sfx.wav", "silence.wav"}:
                 p.unlink()
         print(f"\n✅ {video}  (built in {time.time() - t0:.0f}s)")
-        return
+        return None
 
     if args.rerender:
         wd = config.OUT / args.rerender
@@ -152,17 +256,33 @@ def main() -> None:
                     if not dst.exists():
                         shutil.copy2(f, dst)
             spec_file = b / "story.json"
-            if json.loads(spec_file.read_text()).get("_kind") == "learn":
+            kind = json.loads(spec_file.read_text()).get("_kind")
+            if kind == "learn":
                 args.learn_file = spec_file
+            elif kind == "podcast":
+                args.podcast_file = spec_file
             else:
                 args.story_file = spec_file
             print(f"Re-rendering from {b} (reusing saved images and voices)")
-        if args.learn or args.learn_topic or args.learn_content or args.learn_script or args.learn_file:
+        if args.podcast or args.podcast_topic or args.podcast_content or args.podcast_script or args.podcast_file:
+            from src import podcast as pod
+            if args.podcast_file:
+                spec = json.loads(args.podcast_file.read_text())
+            else:
+                spec = write_learn(args.podcast_topic, _text_arg(args.podcast_content), _text_arg(args.podcast_script),
+                                   args.instructions, podcast=True)
+            spec["_kind"] = "podcast"
+            sc = script.validate(pod.build_spec(spec, config.LANG))
+            sc["provider"] = spec.get("_provider", "file")
+            meta = {"mode": "topic", "story": {"title": sc["topic"], "url": "", "source": "", "image": ""},
+                    "label": args.label or sc["label"], "mood": "learn", "story_spec": spec}
+        elif args.learn or args.learn_topic or args.learn_content or args.learn_script or args.learn_file:
             from src import learnreel
             if args.learn_file:
                 spec = json.loads(args.learn_file.read_text())
             else:
-                spec = write_learn(args.learn_topic, _text_arg(args.learn_content), _text_arg(args.learn_script))
+                spec = write_learn(args.learn_topic, _text_arg(args.learn_content), _text_arg(args.learn_script),
+                                   args.instructions)
             spec["_kind"] = "learn"
             sc = script.validate(learnreel.build(spec))
             sc["provider"] = spec.get("_provider", "file")
@@ -173,10 +293,11 @@ def main() -> None:
             if args.story_file:
                 story = json.loads(args.story_file.read_text())
             else:
-                story = write_story(args.story_topic, _text_arg(args.story_content), _text_arg(args.story_script))
+                story = write_story(args.story_topic, _text_arg(args.story_content), _text_arg(args.story_script),
+                                    args.instructions)
             done = json.loads(STORIES.read_text()) if STORIES.exists() else []
             recent = {t for d in done[-3:] for t in d.get("music", [])}   # don't reuse the last 3 videos' music
-            sc = script.validate(storyreel.build(story, recent, args.bubble_style))
+            sc = script.validate(storyreel.build(story, recent, args.bubble_style, config.LANG))
             sc["provider"] = story.get("_provider", "file")
             meta = {"mode": "topic", "story": {"title": sc["topic"], "url": "", "source": "", "image": ""},
                     "label": args.label or sc["label"], "mood": "history", "story_spec": story}
@@ -204,13 +325,32 @@ def main() -> None:
             topic = args.news_topic or req.get("topic", "")
             n_round = args.roundup or (req.get("n", 4) if req.get("roundup") else 0)
             from src import article
-            if n_round and not url:
+            user_text = _text_arg(args.news_content) or _text_arg(args.news_script)
+            if user_text and not url:       # pasted article text or the user's own narration, no feed / link
+                first = next((l.strip() for l in user_text.splitlines() if l.strip()), "News")
+                story = news.Story(title=first[:90].rstrip(".") if args.news_content else "", url="", source="",
+                                   published=time.time(), body=user_text if args.news_content else "")
+                stories = [story]
+                print("\nWriting script from your " + ("article text…" if args.news_content else "script…"))
+                sc = script.write_script(story, args.instructions, None if args.news_content else user_text)
+                if not story.title:
+                    story.title = sc["title"]
+                article.attach(sc, story)
+            elif args.urls:                  # the same roundup in a second language
+                stories = [s for s in (news.story_from_url(u) for u in args.urls) if s]
+                if len(stories) < 2:
+                    sys.exit("No video made: could not re-read the roundup's articles")
+                print("\nWriting script…")
+                sc = script.write_roundup(stories, args.instructions)
+                article.attach_many(sc, stories)
+                story = stories[0]
+            elif n_round and not url:
                 stories = news.pick_stories(con, n=max(2, min(5, n_round)), topic=topic)
                 if len(stories) < 2:
                     sys.exit("No video made: fewer than 2 readable fresh stories" + (f" about '{topic}'" if topic else ""))
                 print("\nRoundup:\n" + "\n".join(f"  {k + 1}. {s.title}  [{s.source}]" for k, s in enumerate(stories)))
                 print("\nWriting script…")
-                sc = script.write_roundup(stories)
+                sc = script.write_roundup(stories, args.instructions)
                 article.attach_many(sc, stories)
                 story = stories[0]
             else:
@@ -221,7 +361,7 @@ def main() -> None:
                 stories = [story]
                 print(f"\nStory: {story.title}\n  {story.source} — {story.url}\n  also in: {story.also_in}")
                 print("\nWriting script…")
-                sc = script.write_script(story)
+                sc = script.write_script(story, args.instructions)
                 article.attach(sc, story)
             sc.setdefault("track", config.env("NEWS_TRACK", "Voxel Revolution"))   # the AI-news sound
             if config.LANG == "en" and config.env("NEWS_VOICE", "chatterbox") == "chatterbox":
@@ -235,6 +375,9 @@ def main() -> None:
                               "info": story.info},
                     "stories": [{"title": s.title, "url": s.url, "source": s.source} for s in stories],
                     "label": args.label or config.BRAND_LABEL}
+        if args.caption != "default":
+            from src import captions
+            captions.apply(sc, args.caption, config.LANG)
         job_id = f"{stamp}-{config.LANG}-{slug(meta['story']['title'])}"
         wd = config.OUT / job_id
         wd.mkdir(parents=True, exist_ok=True)
@@ -292,6 +435,7 @@ def main() -> None:
     if report:
         (wd / "VOICE_REPORT.txt").write_text(report)
         (config.OUT / "voice_status.txt").write_text("fallback\n" if fallback else "ok\n")
+        (wd / "voice_status.txt").write_text("fallback\n" if fallback else "ok\n")
         print("\n" + report.split("\n\n")[0])
     if meta.get("story_spec"):  # project bundle: everything needed to re-render this video later
         from src import visuals
@@ -306,8 +450,10 @@ def main() -> None:
             shutil.copy2(f, b / "cache" / "voice" / Path(f).name)
         print(f"  bundle saved: {len(visuals.USED)} images, {len(tts.USED)} voice lines")
     (config.OUT / "latest.txt").write_text(job_id + "\n")   # the GitHub upload step reads this (every video type)
-    if meta.get("story_spec") and not args.rerender and not args.from_job:
-        log = LEARN_DONE if meta["story_spec"].get("_kind") == "learn" else STORIES
+    with (config.OUT / "jobs.txt").open("a") as f:            # every video made by this run (--lang both: two)
+        f.write(job_id + "\n")
+    if meta.get("story_spec") and not args.rerender and not args.from_job and not getattr(args, "_second", False):
+        log = LEARN_DONE if meta["story_spec"].get("_kind") in ("learn", "podcast") else STORIES
         done = json.loads(log.read_text()) if log.exists() else []
         done.append({"topic": meta["story"]["title"], "job_id": job_id,
                      "date": datetime.now(timezone.utc).date().isoformat(),
@@ -316,6 +462,7 @@ def main() -> None:
         log.write_text(json.dumps(done, indent=2, ensure_ascii=False))
     print(f"\n✅ {video}  ({meta['duration']}s, built in {time.time() - t0:.0f}s)")
     print(f"Title: {sc['title']}\n\n{caption}")
+    return job_id, meta
 
 
 if __name__ == "__main__":

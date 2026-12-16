@@ -27,7 +27,20 @@ LANG_RULES = {
 CTA = {"en": "Follow for daily AI news.", "hi": "ऐसी ही AI news के लिए follow करो।"}
 
 
-def build_prompt(s: Story) -> str:
+def user_parts(instructions: str | None = None, user_script: str | None = None) -> str:
+    """Extra prompt text for the 'instructions' and 'script' input modes (shared by the news writers)."""
+    out = ""
+    if user_script:
+        out += ("\nUSER SCRIPT — the user wrote the narration below. Split it into the scenes, keeping their words and "
+                "order (fix only obvious typos; if it is in another language than asked, translate it faithfully). "
+                "Fill in all the other fields yourself.\n" + user_script[:6000] + "\n")
+    if instructions:
+        out += ("\nUSER INSTRUCTIONS — follow them (angle, tone, points to cover, length), as long as every fact comes "
+                "from the article(s) and the JSON format is kept:\n" + instructions[:3000] + "\n")
+    return out
+
+
+def build_prompt(s: Story, instructions: str | None = None, user_script: str | None = None) -> str:
     lang = config.LANG
     words = int(config.TARGET_SECONDS * WORDS_PER_SEC[lang])
     facts = s.body or s.summary or "(only the headline is available)"
@@ -58,7 +71,7 @@ BODY (scenes 2…n-1): what happened → the key detail → why it matters to th
 - Write numbers the way they're spoken ("2 billion dollars", not "$2B").
 
 LAST SCENE: one sharp takeaway or question for the viewer, then exactly: "{CTA[lang]}"
-
+{user_parts(instructions, user_script)}
 SHOW THE REAL ARTICLE AND REAL PHOTOS (viewers trust what they can see):
 - "quote": on 2–3 key scenes (never the hook, never the last scene), ONE sentence copied EXACTLY, character for
   character, from the Article above that proves what this scene says. The video shows the article page there and
@@ -101,7 +114,7 @@ def roundup_seconds(n: int) -> int:
     return 12 + 13 * n
 
 
-def build_roundup_prompt(stories: list[Story]) -> str:
+def build_roundup_prompt(stories: list[Story], instructions: str | None = None) -> str:
     lang = config.LANG
     n = len(stories)
     secs = roundup_seconds(n)
@@ -136,7 +149,7 @@ Scenes in this order:
    Each scene adds NEW information. Use ONLY facts from that story's article. No invented numbers, quotes, names.
    Write numbers the way they're spoken ("2 billion dollars", not "$2B").
 3. LAST scene ("story": null): ask which story surprised them most, then exactly: "{ROUNDUP_CTA[lang]}"
-
+{user_parts(instructions)}
 - "hook_text": 2–5 word ON-SCREEN hook, huge, ALL CAPS for English, e.g. "{n} AI SHOCKS *TODAY*". Wrap the ONE key word in *stars*.
 - "cover_text": THUMBNAIL text, 3–6 words, clickbait but TRUE. Hindi videos: Hinglish in Roman letters. ONE word in *stars*.
 
@@ -174,9 +187,9 @@ def template_roundup(stories: list[Story]) -> dict:
             "scenes": scenes, "caption": "\n".join(s.title for s in stories), "hashtags": ["#ai", "#ainews"]}
 
 
-def write_roundup(stories: list[Story]) -> dict:
+def write_roundup(stories: list[Story], instructions: str | None = None) -> dict:
     secs = roundup_seconds(len(stories))
-    d = _generate(build_roundup_prompt(stories), template=lambda: template_roundup(stories),
+    d = _generate(build_roundup_prompt(stories, instructions), template=lambda: template_roundup(stories),
                   extra={"target_seconds": secs})
     n = len(stories)
     for sc in d["scenes"]:     # keep "story" a valid index or None
@@ -365,8 +378,11 @@ def write_topic_script(topic: str) -> dict:
     return _generate(build_topic_prompt(topic), template=None)
 
 
-def write_script(s: Story) -> dict:
-    return _generate(build_prompt(s), template=lambda: template_script(s))
+def write_script(s: Story, instructions: str | None = None, user_script: str | None = None) -> dict:
+    extra = {"target_seconds": max(config.TARGET_SECONDS, int(len(user_script.split()) / WORDS_PER_SEC[config.LANG]) + 5)} \
+        if user_script else None
+    return _generate(build_prompt(s, instructions, user_script),
+                     template=None if (instructions or user_script) else (lambda: template_script(s)), extra=extra)
 
 
 def _generate(prompt: str, template, extra: dict | None = None) -> dict:

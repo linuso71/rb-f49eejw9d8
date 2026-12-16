@@ -117,9 +117,75 @@ def icon(d: ImageDraw.ImageDraw, kind: str, cx, cy, r, colr):
         d.ellipse([cx - r * .6, cy - r * .6, cx + r * .6, cy + r * .6], outline=colr, width=w)
         d.ellipse([cx - r * .25, cy - r * .6, cx + r * .25, cy + r * .6], outline=colr, width=w)
         d.line([cx - r * .6, cy, cx + r * .6, cy], fill=colr, width=w)
-    else:  # api / anything else: "{ }"
-        f = _font(r * 1.0)
-        d.text((cx, cy), "{ }", font=f, fill=colr, anchor="mm")
+    elif k == "bulb":
+        d.ellipse([cx - r * .42, cy - r * .66, cx + r * .42, cy + r * .16], outline=colr, width=w)
+        d.rectangle([cx - r * .2, cy + r * .2, cx + r * .2, cy + r * .5], outline=colr, width=w)
+        d.line([cx - r * .14, cy + r * .62, cx + r * .14, cy + r * .62], fill=colr, width=w)
+    elif k == "heart":
+        d.ellipse([cx - r * .6, cy - r * .5, cx, cy + r * .06], fill=colr)
+        d.ellipse([cx, cy - r * .5, cx + r * .6, cy + r * .06], fill=colr)
+        d.polygon([(cx - r * .57, cy - r * .1), (cx + r * .57, cy - r * .1), (cx, cy + r * .62)], fill=colr)
+    elif k == "book":
+        d.polygon([(cx, cy - r * .4), (cx - r * .62, cy - r * .55), (cx - r * .62, cy + r * .45), (cx, cy + r * .6)],
+                  outline=colr, width=w)
+        d.polygon([(cx, cy - r * .4), (cx + r * .62, cy - r * .55), (cx + r * .62, cy + r * .45), (cx, cy + r * .6)],
+                  outline=colr, width=w)
+    elif k == "clock":
+        d.ellipse([cx - r * .6, cy - r * .6, cx + r * .6, cy + r * .6], outline=colr, width=w)
+        d.line([cx, cy, cx, cy - r * .4], fill=colr, width=w)
+        d.line([cx, cy, cx + r * .3, cy + r * .1], fill=colr, width=w)
+    elif k == "leaf":   # pointed leaf (lens shape, tilted) with a midrib
+        pts = []
+        for j in range(41):
+            u = j / 40
+            along, wid = -0.68 + 1.36 * u, 0.36 * math.sin(math.pi * u)
+            pts.append((along, wid))
+        pts += [(a, -w_) for a, w_ in reversed(pts)]
+        c, s_ = math.cos(-math.pi / 4), math.sin(-math.pi / 4)
+        d.polygon([(cx + r * (a * c - b * s_), cy + r * (a * s_ + b * c)) for a, b in pts], fill=colr)
+        d.line([cx - r * .48 * c, cy - r * .48 * s_, cx + r * .48 * c, cy + r * .48 * s_], fill=(255, 255, 255),
+               width=max(1, w // 2))
+    elif k == "sun":
+        d.ellipse([cx - r * .32, cy - r * .32, cx + r * .32, cy + r * .32], fill=colr)
+        for a in range(8):
+            ang = a * math.pi / 4
+            d.line([cx + math.cos(ang) * r * .45, cy + math.sin(ang) * r * .45,
+                    cx + math.cos(ang) * r * .66, cy + math.sin(ang) * r * .66], fill=colr, width=w)
+    elif k == "drop":
+        d.ellipse([cx - r * .42, cy - r * .1, cx + r * .42, cy + r * .66], fill=colr)
+        d.polygon([(cx, cy - r * .66), (cx - r * .38, cy + r * .12), (cx + r * .38, cy + r * .12)], fill=colr)
+    elif k == "fire":   # flame: round base + three tongues
+        d.ellipse([cx - r * .45, cy - r * .05, cx + r * .45, cy + r * .66], fill=colr)
+        d.polygon([(cx - r * .45, cy + r * .3), (cx - r * .38, cy - r * .3), (cx - r * .15, cy + r * .05),
+                   (cx, cy - r * .7), (cx + r * .15, cy + r * .05), (cx + r * .38, cy - r * .3),
+                   (cx + r * .45, cy + r * .3)], fill=colr)
+        d.ellipse([cx - r * .16, cy + r * .25, cx + r * .16, cy + r * .58], fill=(255, 255, 255))
+    elif k == "star":
+        pts = [(cx + math.cos(-math.pi / 2 + j * math.pi / 5) * r * (.66 if j % 2 == 0 else .28),
+                cy + math.sin(-math.pi / 2 + j * math.pi / 5) * r * (.66 if j % 2 == 0 else .28)) for j in range(10)]
+        d.polygon(pts, fill=colr)
+    elif k == "house":
+        d.polygon([(cx, cy - r * .66), (cx - r * .62, cy - r * .06), (cx + r * .62, cy - r * .06)], outline=colr, width=w)
+        d.rectangle([cx - r * .45, cy - r * .06, cx + r * .45, cy + r * .6], outline=colr, width=w)
+        d.rectangle([cx - r * .12, cy + r * .2, cx + r * .12, cy + r * .6], fill=colr)
+    elif k == "people":
+        for ox, sc_ in ((-.3, .8), (.3, .8), (0, 1.0)):
+            cxx = cx + r * ox
+            d.ellipse([cxx - r * .18 * sc_, cy - r * .5 * sc_, cxx + r * .18 * sc_, cy - r * .14 * sc_], outline=colr, width=w)
+            d.arc([cxx - r * .36 * sc_, cy - r * .08, cxx + r * .36 * sc_, cy + r * .66], 180, 360, fill=colr, width=w)
+    elif k in ("check", "cross"):
+        if k == "check":
+            d.line([cx - r * .5, cy, cx - r * .12, cy + r * .4, cx + r * .55, cy - r * .45], fill=colr, width=w + 3)
+        else:
+            d.line([cx - r * .45, cy - r * .45, cx + r * .45, cy + r * .45], fill=colr, width=w + 3)
+            d.line([cx - r * .45, cy + r * .45, cx + r * .45, cy - r * .45], fill=colr, width=w + 3)
+    else:   # money / percent / question / brain / robot / any 1-3 character symbol: draw it as text
+        glyph = {"money": "₹", "rupee": "₹", "dollar": "$", "percent": "%", "question": "?", "warning": "!",
+                 "brain": "IQ", "robot": "AI", "ai": "AI", "plus": "+", "minus": "−"}.get(k)
+        if glyph is None:
+            glyph = k if 0 < len(str(k)) <= 3 and k not in ("api",) else "{ }"
+        f = _font(r * (1.25 if len(glyph) == 1 else 0.95 if len(glyph) == 2 else 0.75))
+        d.text((cx, cy), glyph, font=f, fill=colr, anchor="mm")
 
 
 # ---- pieces ----------------------------------------------------------------------------------

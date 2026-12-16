@@ -44,10 +44,16 @@ def prepare(script: dict) -> dict:
     """Fill each scene's voice from its host (Chatterbox clone, edge-tts fallback) and make every scene a
     diagram scene (an empty one keeps the previous diagram on screen)."""
     hosts = {k: {**DEFAULT_HOSTS[k], **((script.get("hosts") or {}).get(k) or {})} for k in ("A", "B")}
+    hindi = (script.get("lang") or config.LANG) == "hi"
     for sc in script["scenes"]:
-        h = hosts.get(sc.get("host", "A"), hosts["A"])
-        sc.setdefault("chatterbox", h.get("chatterbox") or {"ref": f"assets/voices/host_{'m' if h is hosts['A'] else 'f'}.wav"})
-        sc.setdefault("voice", h.get("edge") or EDGE[sc.get("host", "A")])
+        key = sc.get("host", "A") if sc.get("host") in hosts else "A"
+        h = hosts[key]
+        if hindi:   # Chatterbox speaks only English: Hindi podcasts use Indic Parler (edge-tts as fallback)
+            sc.setdefault("parler", HI_PARLER[key])
+            sc.setdefault("voice", HI_EDGE[key])
+        else:
+            sc.setdefault("chatterbox", h.get("chatterbox") or {"ref": f"assets/voices/host_{'m' if key == 'A' else 'f'}.wav"})
+            sc.setdefault("voice", h.get("edge") or EDGE[key])
         sc.setdefault("diagram", {"keep": True, "items": []})
     return script
 
@@ -200,3 +206,95 @@ def background(scene: dict, words: list[dict], dur: float, hosts: dict, show: st
         return im
 
     return frame
+
+
+# ---- writer: topic / content / script / instructions -> podcast script ------------------------------------------
+
+HI_PARLER = {   # Hindi podcast: Indic Parler voices (Chatterbox only speaks English)
+    "A": "Aman's voice is clear and natural, speaking at a moderate pace with a friendly, curious tone like a "
+         "podcast host. The recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+    "B": "Divya's voice is warm, lively and expressive, speaking at a moderate pace like a podcast co-host. The "
+         "recording is of very high quality, with the speaker's voice sounding clear and very close up.",
+}
+HI_EDGE = {"A": "hi-IN-MadhurNeural", "B": "hi-IN-SwaraNeural"}
+FOLLOW = {"en": "Follow for more conversations like this!", "hi": "ऐसी और बातचीत के लिए follow करो!"}
+
+
+def prompt(done_topics: list[str], topic: str | None = None, content: str | None = None,
+           script_text: str | None = None, lang: str = "en", instructions: str | None = None) -> str:
+    from . import learnreel
+    task = learnreel.task_text(done_topics, topic, content, script_text, instructions,
+                               "Pick ONE interesting topic people argue or wonder about (tech, AI, science, money, "
+                               "careers, everyday life) that suits a two-person conversation.")
+    language = ("Write `say` in conversational Devanagari Hindi, keeping English terms in English letters (AI, "
+                "server, job, data…). `sub` = the same line transliterated to Roman letters (NOT translated). "
+                "No sound tags." if lang == "hi" else
+                "Write `say` in natural spoken Indian English; `sub` = same text. You may start a few lines with a "
+                "sound tag [laugh] or [chuckle] where it fits (max 3 in the whole script).")
+    return f"""You write 60-80 second vertical PODCAST reels: two hosts talk at a studio desk, with an animated
+box-and-arrow diagram above them that illustrates what they say.
+Host A = Arjun (explains, knows the topic). Host B = Meera (asks the questions the viewer would ask, pushes back,
+reacts, sometimes jokes). They sound like friends, not a lecture.
+
+{task}
+
+{language}
+
+Rules:
+- 10 to 14 lines alternating mostly A/B (a host may speak twice in a row rarely). Each `say` 8-24 words.
+  Line 1 is a hook by B or A: a surprising question or claim. End with a clear takeaway, then the LAST line ends with
+  exactly: "{FOLLOW[lang]}"
+- If the topic is a debate ("good or bad", "worth it or not"), give BOTH sides fairly with concrete examples, then
+  a balanced conclusion. Accurate facts only; no personal medical, legal or investment advice.
+- `react` (optional) = how the LISTENING host reacts on that line: "shock", "think" or "laugh".
+- `show`: the podcast name, 2-4 words ALL CAPS (e.g. "AI CHAI", "MONEY TALKS", "SYSTEM DESIGN CHAI").
+- `label`: subject in 1-2 words ALL CAPS ("AI", "TECH", "MONEY", "SCIENCE", "SYSTEM DESIGN").
+- `nodes`: 3-6 boxes on a grid with rows 0-1 (only TWO rows) and cols 0-2; `icon` one of: {", ".join(learnreel.ICONS)} or a 1-3
+  character symbol ("₹", "%", "?"). `color` one of: {", ".join(learnreel.COLORS)}. `kind` "stack" (can fill up /
+  run out) or "card". Labels max 14 chars, English.
+- Line `actions` (0-3 per line) happen on a spoken `cue` word copied exactly from that line's `say`: show, connect
+  (from,to; optional dashed), glow, note (max 16 chars), pill (a number/short tag), fill, expire (text). A line
+  may have no actions (the diagram stays). Show a node before glowing / annotating it.
+- title: catchy, one emoji, max 70 chars. cover_text: THUMBNAIL text, 3-6 words, clickbait but TRUE, ONE word in
+  *stars* ({"Hinglish in Roman letters" if lang == "hi" else "English"}).
+  caption: 2-3 lines {"in Hinglish (Roman letters)" if lang == "hi" else "in English"}, ends with a question. hashtags: 8-10, no @handles.
+
+Return ONLY JSON:
+{{"topic": "...", "show": "AI CHAI", "label": "AI", "title": "...", "cover_text": "...", "caption": "...",
+ "hashtags": ["#podcast", ...],
+ "nodes": [{{"id": "ai", "label": "AI", "icon": "robot", "color": "purple", "row": 0, "col": 1, "kind": "card"}}],
+ "scenes": [{{"host": "B", "react": "think", "say": "...", "sub": "...", "actions": [{{"do": "show", "node": "ai", "cue": "..."}}]}}]}}
+"""
+
+
+def build_spec(spec: dict, lang: str = "en") -> dict:
+    """Writer spec -> render script (style "podcast"). The diagram uses the learning-video layout, squeezed into
+    the area above the studio."""
+    from . import learnreel
+    spec = dict(spec)
+    spec["_no_cta"] = True
+    nodes = [dict(n) for n in spec.get("nodes") or [] if isinstance(n, dict)][:6]   # two rows fit above the studio
+    for n in nodes:
+        try:
+            n["row"] = min(1, max(0, int(n.get("row", 0))))
+        except (TypeError, ValueError):
+            n["row"] = 0
+    spec["nodes"] = nodes
+    tech = learnreel.build(spec, lang, y_range=(6, 62))
+    src_scenes = learnreel.normalize(spec)["scenes"]
+    scenes = []
+    for k, (sc, src) in enumerate(zip(tech["scenes"], src_scenes)):
+        host = src.get("host") if src.get("host") in ("A", "B") else ("B" if k % 2 == 0 else "A")
+        out = {"host": host, "say": sc["say"], "sub": sc["sub"], "emphasis": [], "diagram": sc["diagram"]}
+        if src.get("react") in ("shock", "think", "laugh"):
+            out["react"] = src["react"]
+        if k == len(src_scenes) - 1 and "follow" not in sc["say"].lower():
+            out["say"] = f"{out['say']} {FOLLOW[lang]}"
+            out["sub"] = f"{out['sub']} {FOLLOW[lang]}" if lang == "en" else out["sub"]
+        scenes.append(out)
+    show = str(spec.get("show") or "TECH CHAI").upper()[:24]
+    return {"topic": tech["topic"], "style": "podcast", "show": show, "label": tech["label"], "mood": "learn",
+            "track": spec.get("track") or "Chill Wave", "title": tech["title"], "hook_text": "",
+            "cover_text": tech.get("cover_text", ""), "cover": {"badge": show, **(spec.get("cover") or {})},
+            "target_seconds": 85, "caption": tech["caption"], "hashtags": tech["hashtags"], "lang": lang,
+            "scenes": scenes}

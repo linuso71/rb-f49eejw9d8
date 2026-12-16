@@ -22,8 +22,9 @@ import re
 
 from . import config
 
-ICONS = ["user", "browser", "phone", "lb", "server", "api", "db", "cache", "queue", "cloud", "bucket", "lock",
-         "gear", "chart", "mail", "globe"]
+ICONS = ["user", "people", "browser", "phone", "lb", "server", "api", "db", "cache", "queue", "cloud", "bucket",
+         "lock", "gear", "chart", "mail", "globe", "bulb", "heart", "book", "clock", "leaf", "sun", "drop", "fire",
+         "star", "house", "check", "cross", "money", "percent", "question", "brain", "robot"]
 COLORS = ["blue", "orange", "purple", "red", "teal", "green", "pink", "yellow"]
 COLS = [20, 50, 80]            # x (% of width) for grid columns 0..2
 ROWS = [0, 1, 2, 3]            # grid rows; used rows are spread evenly over SPREAD[n] (y, % of diagram height)
@@ -33,6 +34,12 @@ TEACHER = ("Aman explains a technical topic in a clear, calm and friendly voice 
 EN_VOICE = "en-US-ChristopherNeural"
 CTA = {"hi": "रोज़ एक system design concept के लिए follow करो!",
        "en": "Follow for one system design concept every day!"}
+CTA_ANY = {"hi": "रोज़ कुछ नया सीखने के लिए follow करो!", "en": "Follow to learn something new every day!"}
+AUTO_AREA = config.env("LEARN_AUTO_AREA", "system design")   # what "auto" picks topics from
+
+
+def cta(label: str, lang: str) -> str:
+    return (CTA if "SYSTEM" in (label or "").upper() else CTA_ANY)[lang]
 
 
 def _cue(cue, say: str):
@@ -67,7 +74,8 @@ def normalize(spec: dict) -> dict:
         raise ValueError(f"need 2-12 nodes, got {len(nodes)}")
     for k, n in enumerate(nodes):
         n["id"] = str(n["id"])
-        n["icon"] = n.get("icon") if n.get("icon") in ICONS else "server"
+        ic = str(n.get("icon") or "")
+        n["icon"] = ic if ic in ICONS or 0 < len(ic) <= 3 else "bulb"
         n["color"] = n.get("color") if n.get("color") in COLORS else COLORS[k % len(COLORS)]
         n["kind"] = "stack" if n.get("kind") == "stack" else "card"
         n["label"] = str(n.get("label") or n["id"])[:18]
@@ -79,13 +87,17 @@ def normalize(spec: dict) -> dict:
     return spec
 
 
-def build(spec: dict, lang: str | None = None) -> dict:
-    """Spec -> render script (style "tech")."""
+def build(spec: dict, lang: str | None = None, y_range: tuple[float, float] | None = None) -> dict:
+    """Spec -> render script (style "tech"). y_range: squeeze the diagram into this band (podcast: above the studio)."""
     lang = lang or config.LANG
     spec = normalize(spec)
+    label = str(spec.get("label") or "SYSTEM DESIGN").upper()[:22]
     ids = {n["id"]: n for n in spec["nodes"]}
     pos, nrows = _place(spec["nodes"])
-    size = "s" if nrows == 4 else "m"
+    y_lo, y_hi = y_range or (5, 97)
+    if y_range:
+        pos = {k: (x, y_lo + 4 + (y - 11) * (y_hi - y_lo - 8) / 78) for k, (x, y) in pos.items()}
+    size = "s" if nrows == 4 or y_range else "m"
     shown, edges, ann = set(), set(), {}
     out_scenes = []
 
@@ -100,8 +112,8 @@ def build(spec: dict, lang: str | None = None) -> dict:
 
     for si, sc in enumerate(spec["scenes"]):
         say = sc["say"].strip()
-        if si == len(spec["scenes"]) - 1 and "follow" not in say.lower():
-            say = f"{say} {CTA[lang]}"
+        if si == len(spec["scenes"]) - 1 and "follow" not in say.lower() and not spec.get("_no_cta"):
+            say = f"{say} {cta(label, lang)}"
         items = []
         for a in sc.get("actions") or []:
             if not isinstance(a, dict):
@@ -133,19 +145,21 @@ def build(spec: dict, lang: str | None = None) -> dict:
             elif do == "expire" and node in shown and ids[node]["kind"] == "stack":
                 items.append({"id": node, "seal_on": cue or 0.5, "seal_text": str(a.get("text") or "expired")[:12]})
             elif do in ("note", "pill") and a.get("text"):
-                x, y = pos.get(node, (50, 50))
+                x, y = pos.get(node, (50, y_hi - 6) if y_range else (50, 50))   # free spot when not near a box
                 k = ann.get(node, 0)
                 ann[node] = k + 1
-                gap = 15 if nrows == 4 else 17
+                gap = (15 if nrows == 4 else 17) * (0.6 if y_range else 1)
                 side = -1 if x >= 50 else 1                      # free side: toward the screen edge / outside
                 spots = [(side * 0, -gap), (side * 0, gap), (side * 22, -gap * 0.6), (-side * 22, -gap * 0.6)]
                 if x == 50:                                       # centre column: connectors run up/down, go beside
                     spots = [(-28, -gap * 0.5), (28, -gap * 0.5), (-28, gap * 0.5), (28, gap * 0.5)]
+                if y_range:   # squeezed (podcast): just under / over the card, or beside it, never on a connector
+                    spots = [(0, 13), (0, 19.5), (0, 26), (0, -12)]   # columns are close: stack tags under the box
                 dx, dy = spots[k % 4]
                 if y < 20 and dy < 0:
                     dy = -dy
                 ax = min(88, max(12, x + dx))
-                ay = min(97, max(5, y + dy))
+                ay = min(y_hi, max(y_lo, y + dy))
                 color = a.get("color") if a.get("color") in COLORS + ["white"] else ("teal" if do == "note" else "orange")
                 it = {"type": do, "text": str(a["text"])[:22], "x": ax, "y": ay, "on": cue, "color": color}
                 if do == "note":
@@ -170,32 +184,49 @@ def build(spec: dict, lang: str | None = None) -> dict:
     if not shown:
         raise ValueError("no node was ever shown")
     tags = [t if str(t).startswith("#") else f"#{t}" for t in spec.get("hashtags") or [] if isinstance(t, str)]
-    return {"topic": spec.get("topic") or spec.get("title"), "style": "tech", "label": "SYSTEM DESIGN",
-            "mood": "learn", "title": (spec.get("title") or spec.get("topic") or "System Design")[:95],
+    return {"topic": spec.get("topic") or spec.get("title"), "style": "tech", "label": label,
+            "mood": "learn", "title": (spec.get("title") or spec.get("topic") or label.title())[:95],
             "hook_text": spec.get("hook_text") or "", "target_seconds": 80, "scenes": out_scenes,
             "cover_text": spec.get("cover_text") or "", "cover": spec.get("cover") or {},
             "caption": spec.get("caption") or spec.get("title") or "", "hashtags": tags[:12]}
 
 
-def prompt(done_topics: list[str], topic: str | None = None, content: str | None = None,
-           script_text: str | None = None, lang: str = "hi") -> str:
+def task_text(done_topics: list[str], topic: str | None, content: str | None, script_text: str | None,
+              instructions: str | None, auto_hint: str) -> str:
+    """The 'what to make' part shared by the learning and podcast writers."""
     if script_text:
-        task = f"Turn the user's own script into the reel. Keep their words (fix only obvious typos):\n{script_text}"
+        task = ("Turn the user's own script into the reel. Keep their words and order (fix only obvious typos; if it is "
+                f"in a different language than asked below, translate it faithfully):\n{script_text[:6000]}")
     elif content:
-        task = f"Teach the core idea from this material:\n{content}"
+        task = f"Teach the core idea from this material (use only its facts):\n{content[:8000]}"
     elif topic:
         task = f"Topic: {topic}"
+    elif instructions:
+        task = "Pick the topic from the user's instructions below."
     else:
         recent = "; ".join(done_topics[-60:]) or "none"
-        task = ("Pick ONE classic system design / backend concept that beginners search for (e.g. load balancer, "
-                "rate limiting, CDN, database sharding, message queue, consistent hashing, API gateway, "
-                f"replication, idempotency, websockets…). NOT one of these already done: {recent}")
-    language = ("Hinglish teaching voice: write `say` in Devanagari Hindi, but keep tech words in English "
-                "letters (cache, server, database, request, Redis…). Simple spoken Hindi, like explaining to a "
+        task = f"{auto_hint} NOT one of these already done: {recent}"
+    if instructions:
+        task += ("\n\nUSER INSTRUCTIONS — follow them (topic, angle, tone, points to cover, length), as long as the "
+                 f"facts stay accurate and the JSON format below is kept:\n{instructions[:3000]}")
+    return task
+
+
+def prompt(done_topics: list[str], topic: str | None = None, content: str | None = None,
+           script_text: str | None = None, lang: str = "hi", instructions: str | None = None) -> str:
+    auto = AUTO_AREA.lower()
+    hint = ("Pick ONE classic system design / backend concept that beginners search for (e.g. load balancer, "
+            "rate limiting, CDN, database sharding, message queue, consistent hashing, API gateway, "
+            "replication, idempotency, websockets…)." if "system" in auto else
+            f"Pick ONE {AUTO_AREA} concept that people search for and that a diagram explains well.")
+    task = task_text(done_topics, topic, content, script_text, instructions, hint)
+    language = ("Hinglish teaching voice: write `say` in Devanagari Hindi, but keep technical/English terms in English "
+                "letters (cache, server, interest, vaccine, Redis…). Simple spoken Hindi, like explaining to a "
                 "friend. `sub` = the same line transliterated to Roman letters (NOT translated)."
-                if lang == "hi" else "Write `say` in simple spoken English; `sub` = same text.")
-    return f"""You write 45-70 second vertical explainer reels that teach one system design concept with an
-animated box-and-arrow diagram (dark canvas, glowing icon cards, curved connectors with flowing data dots).
+                if lang == "hi" else "Write `say` in simple spoken Indian English; `sub` = same text.")
+    return f"""You write 45-70 second vertical explainer reels that teach ONE concept with an animated box-and-arrow
+diagram (dark canvas, glowing icon cards, curved connectors with flowing data dots). The concept can be from ANY
+subject: technology, system design, science, health, money and finance, history, psychology, business, everyday life…
 
 {task}
 
@@ -203,26 +234,29 @@ animated box-and-arrow diagram (dark canvas, glowing icon cards, curved connecto
 
 Rules:
 - 9 to 11 scenes, each `say` is one or two spoken sentences (14-26 words); whole reel 55-75 seconds. Hook in scene 1 (a relatable
-  everyday problem), build the diagram step by step, real-world example near the end (which big app uses it).
+  everyday problem or surprising fact), build the diagram step by step, a real-world example near the end.
+- Accurate facts only; for health / money topics stay general and safe (no personal medical or investment advice).
 - Acronyms in CAPS; the first time one is used say its full form, e.g. "TTL यानी Time To Live".
-- Last scene ends with: "{CTA[lang]}"
+- `label`: the subject in 1-2 words, ALL CAPS, shown as the top pill: "SYSTEM DESIGN" for system design / backend
+  topics, else e.g. "SCIENCE", "MONEY", "HEALTH", "AI", "HISTORY", "PSYCHOLOGY".
+- The last scene ends with a follow line: system design topics exactly "{CTA[lang]}", other subjects exactly "{CTA_ANY[lang]}".
 - `nodes`: 3-8 boxes on a grid with rows 0-3 (top to bottom) and cols 0-2 (left to right); one box per cell.
-  Prefer 3 rows; use row 3 only if really needed.
-  Usual flow goes top to bottom (user at row 0). `icon` one of: {", ".join(ICONS)}.
-  `color` one of: {", ".join(COLORS)}. `kind` "stack" = a memory/storage block that can fill up / expire,
-  otherwise "card". Labels max 14 chars, English.
+  Prefer 3 rows; use row 3 only if really needed. Usual flow goes top to bottom.
+  `icon` one of: {", ".join(ICONS)} — or any 1-3 character symbol (e.g. "₹", "%", "CO2", "1", "?").
+  `color` one of: {", ".join(COLORS)}. `kind` "stack" = something that can fill up / run out / expire (memory,
+  savings, battery, stock), otherwise "card". Labels max 14 chars, English.
 - Each scene has `actions` that happen on a spoken `cue` word — the cue MUST be a single word copied exactly
   from that scene's `say`. Actions: show (node appears), connect (from,to; optional dashed), glow (highlight),
   note (short handwritten remark near a node, max 16 chars, Hinglish ok), pill (a number/metric tag like
-  "200 ms", "TTL = 60s"), fill (stack fills), expire (stack turns stale; text). 1-4 actions per scene.
+  "200 ms", "8% a year"), fill (stack fills), expire (stack turns stale; text). 1-4 actions per scene.
   Every node must be shown (or connected) before it is glowed or annotated.
-- title: catchy Hindi/English title with one emoji, max 70 chars. hook_text: 2-4 word big hook.
+- title: catchy title with one emoji, max 70 chars. hook_text: 2-4 word big hook.
   cover_text: THUMBNAIL text, 3–6 words, clickbait but TRUE (a shocking claim, a big number, a "nobody tells you" angle). Hindi videos: Hinglish in Roman letters. Wrap the ONE most clickable word in *stars*, e.g. "Redis *100x* fast kaise?".
-  caption: 2-3 lines in Hinglish (Hindi in Roman/English letters, NOT Devanagari, e.g. "Cache ke bina
-  har app slow ho jaata 😅"), ending in a question to the viewer. hashtags: 8-10 (#systemdesign first). No @handles.
+  caption: 2-3 lines {"in Hinglish (Hindi in Roman/English letters, NOT Devanagari)" if lang == "hi" else "in English"},
+  ending in a question to the viewer. hashtags: 8-10 (the subject's main tag first). No @handles.
 
 Return ONLY JSON:
-{{"topic": "...", "title": "...", "hook_text": "...", "cover_text": "...", "caption": "...", "hashtags": ["#systemdesign", ...],
+{{"topic": "...", "label": "SYSTEM DESIGN", "title": "...", "hook_text": "...", "cover_text": "...", "caption": "...", "hashtags": ["#...", ...],
  "nodes": [{{"id": "user", "label": "User", "icon": "user", "color": "blue", "row": 0, "col": 1, "kind": "card"}}],
  "scenes": [{{"say": "...", "sub": "...", "actions": [{{"do": "show", "node": "user", "cue": "..."}}]}}]}}
 """

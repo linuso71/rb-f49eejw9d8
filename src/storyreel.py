@@ -55,9 +55,14 @@ MALE_NARRATOR = {
 }
 
 
-def voice_for(kind: str, emotion: str | None, narrator: str = "female") -> dict:
+EN_EDGE = {"hi-IN-SwaraNeural": "en-IN-NeerjaNeural", "hi-IN-MadhurNeural": "en-IN-PrabhatNeural"}
+
+
+def voice_for(kind: str, emotion: str | None, narrator: str = "female", lang: str = "hi") -> dict:
     table = {**VOICES, **MALE_NARRATOR} if narrator == "male" else VOICES
     v = dict(table.get(kind, table["male"]))
+    if lang == "en" and v.get("voice") in EN_EDGE:
+        v["voice"] = EN_EDGE[v["voice"]]
     if "parler" in v:
         v["parler"] = v["parler"] + (" " + EMOTION[emotion] if emotion in EMOTION else "") + _Q
     return v
@@ -133,9 +138,11 @@ def normalize(story: dict) -> dict:
     return story
 
 
-def build(story: dict, avoid_tracks: set | None = None, bubble_style: str | None = None) -> dict:
+def build(story: dict, avoid_tracks: set | None = None, bubble_style: str | None = None,
+          lang: str | None = None) -> dict:
     """avoid_tracks: music used in the last few videos, so consecutive stories don't sound the same."""
     story = normalize(story)
+    lang = lang or story.get("lang") or config.LANG
     chars = {c["id"]: c for c in story.get("characters", [])
              if c.get("id", "").lower() != "narrator" and c.get("name", "").lower() != "narrator"}
     color = {cid: TAG_COLORS[k % len(TAG_COLORS)] for k, cid in enumerate(chars)}
@@ -195,7 +202,7 @@ def build(story: dict, avoid_tracks: set | None = None, bubble_style: str | None
             items.append({"type": "label", "text": str(sc["banner"]).upper(), "x": 50, "y": 3, "on": 0.0,
                           "size": 40})
         voice = voice_for(chars[spk].get("voice", "male") if spk in chars else "narrator", sc.get("emotion"),
-                          narrator)
+                          narrator, lang)
         scenes.append({"say": sc["say"], "sub": sc.get("sub"), "emphasis": [], "image": "history",
                        "image_prompt": "history", "diagram": {"items": items, "dark": bool(sc.get("dark"))},
                        **voice})
@@ -221,8 +228,20 @@ def build(story: dict, avoid_tracks: set | None = None, bubble_style: str | None
     }
 
 
+CTA = {"hi": "अगली कहानी आप किस पर सुनना चाहते हैं? कमेंट में बताइए, और ऐसी ही गुमनाम कहानियों के लिए फॉलो करें!",
+       "en": "Which story should we tell next? Tell us in the comments, and follow for more forgotten Indian stories!"}
+LINES = {
+    "hi": ('"say" = Hindi in Devanagari (write numbers/years in Hindi words, e.g. "सत्रह सौ बानवे"; English names in '
+           'Devanagari). "sub" = the SAME words as "say", just written in Roman letters (years as digits) - a '
+           'transliteration, NOT a translation: write "Purtgaali", "Angrez", "Arab Sagar", never "Portuguese", '
+           '"British", "Arabian Sea", so the subtitles match exactly what the viewer hears.'),
+    "en": ('"say" = simple spoken Indian English (years as words the way they are said, e.g. "seventeen ninety-two"; '
+           'keep Indian names and places as they are). "sub" = the same line with years as digits.'),
+}
+
+
 def story_prompt(done_topics: list[str], topic: str | None = None, content: str | None = None,
-                 script: str | None = None) -> str:
+                 script: str | None = None, lang: str = "hi", instructions: str | None = None) -> str:
     """auto: the LLM picks a new topic. topic: write about that topic. content: use ONLY the given notes/article.
     script: keep the user's own lines word-for-word and only add what the video needs."""
     avoid = "\n".join(f"- {t}" for t in done_topics[-60:]) or "- (none yet)"
@@ -244,14 +263,31 @@ USER CONTENT:
     elif topic:
         task = f"""Write the story about this topic chosen by the user: "{topic}".
 Use only well-documented facts about it."""
+    elif instructions:
+        task = "Pick the story the user's instructions below ask for (real and well documented)."
     else:
         task = f"""Pick ONE story that is real, well documented, and NOT widely known (avoid the famous ones everyone has
 heard: Bhagat Singh, Rani Laxmibai, Shivaji's main battles, Taj Mahal, zero, Aryabhata, etc.). Good areas: forgotten
 scientists, healers, traders, navies, women warriors, inventors, kingdoms, engineering feats, everyday heroes.
 Do NOT repeat any of these already-made topics:
 {avoid}"""
+    if instructions:
+        task += ("\n\nUSER INSTRUCTIONS - follow them (story, angle, tone, characters, points to cover), as long as the "
+                 "facts stay documented and the JSON format below is kept:\n" + instructions[:3000])
+    if script and lang == "en":
+        task = task.replace('convert each line to Devanagari for "say" (if it is in Roman Hinglish) and Roman letters for "sub"',
+                            'if a line is not in English, translate it faithfully into simple Indian English for "say"')
+    hi = lang == "hi"
+    narration = "Narration in conversational Hindi." if hi else "Narration in simple, warm Indian English."
+    lines = LINES[lang]
+    words_hint = ("Use simple, common Hindi words that are easy to pronounce; avoid rare Sanskrit-heavy words when a "
+                  "simpler one exists." if hi else "Use simple, common English words; short sentences.")
+    hook_lang = "Hindi" if hi else "English"
+    cover_lang = "Hinglish" if hi else "English"
+    title_lang = "Hindi/Hinglish" if hi else "English"
+    cap_lang = "in Hinglish (Hindi words written in English/Roman letters, NOT Devanagari)" if hi else "in English"
     return f"""You write 60–90 second Instagram Reels for an Indian channel "Gumnaam Bharat": TRUE, lesser-known stories
-from Indian history that make Indians proud. Audience: Indian youth. Narration in conversational Hindi.
+from Indian history that make Indians proud. Audience: Indian youth. {narration}
 
 {task}
 
@@ -265,12 +301,9 @@ STRUCTURE (10–13 scenes, 170–220 spoken words total):
 4. 2–3 short dialogue scenes spoken BY characters (speaker = character id), each one line.
 5. The turning point / achievement.
 6. Proof / legacy (what the world got from it, what it is called today).
-7. Final scene: one proud line, then exactly: "अगली कहानी आप किस पर सुनना चाहते हैं? कमेंट में बताइए, और ऐसी ही गुमनाम कहानियों के लिए फॉलो करें!"
+7. Final scene: one proud line, then exactly: "{CTA[lang]}"
 
-Each scene has exactly one speaker. "say" = Hindi in Devanagari (write numbers/years in Hindi words, e.g.
-"सत्रह सौ बानवे"; English names in Devanagari). "sub" = the SAME words as "say", just written in Roman letters (years as digits) — a transliteration,
-NOT a translation: write "Purtgaali", "Angrez", "Arab Sagar", never "Portuguese", "British", "Arabian Sea",
-so the subtitles match exactly what the viewer hears.
+Each scene has exactly one speaker. {lines}
 2–4 characters. voice: one of female, female_young, male, male_young, male_old, male_deep, foreigner, kid.
 "look": English description for a flat cartoon (clothes, era, age) — no real photos, no text.
 Photos: 5–8 English prompts for vintage storybook illustrations of places/objects/scenes (no gore, no text,
@@ -280,17 +313,17 @@ each scene may reference one photo id. "banner": a short ALL CAPS place/date lab
 "narrator": "male" or "female" — pick the narrator voice that best fits this story's mood (e.g. war, kings,
 explorers, adventure -> often male; science, social reform, emotional or women-led stories -> often female; vary it).
 "emotion" per scene (how the line is spoken): calm | excited | sad | angry | whisper | proud | fear | suspense.
-Use simple, common Hindi words that are easy to pronounce; avoid rare Sanskrit-heavy words when a simpler one exists.
+{words_hint}
 Write acronyms in CAPITALS (they are spoken letter by letter) and give the full form the first time, e.g.
 "TTL, यानी Time To Live".
 "dark": true for night / war / sad scenes.
 
 Return ONLY JSON:
-{{"topic": "short English topic name", "title": "Hindi/Hinglish reel title with an emoji, max 70 chars", "narrator": "male",
- "hook_text": "2–5 word Hindi on-screen hook", "cover_text": "3–6 word Hinglish thumbnail text, one *starred* word, clickbait but true", "label": "GUMNAAM BHARAT",
+{{"topic": "short English topic name", "title": "{title_lang} reel title with an emoji, max 70 chars", "narrator": "male",
+ "hook_text": "2–5 word {hook_lang} on-screen hook", "cover_text": "3–6 word {cover_lang} thumbnail text, one *starred* word, clickbait but true", "label": "GUMNAAM BHARAT",
  "characters": [{{"id": "...", "name": "Name", "look": "...", "voice": "..."}}],
  "photos": [{{"id": "...", "prompt": "...", "label": "SHORT CAPTION"}}],
  "scenes": [{{"speaker": "narrator", "say": "...", "sub": "...", "photo": "id or null", "banner": "... or null",
               "show": ["character ids visible"], "dark": false, "music": "mystery", "emotion": "suspense"}}],
- "caption": "Instagram caption in Hinglish (Hindi words written in English/Roman letters, NOT Devanagari), 2–3 lines, emojis, ends with a question; NO @handles or account names",
+ "caption": "Instagram caption {cap_lang}, 2–3 lines, emojis, ends with a question; NO @handles or account names",
  "hashtags": ["#indianhistory", "... 8–12 total"]}}"""
