@@ -137,54 +137,32 @@ def _cf_one(acc: str, tok: str, prompt: str, n: int) -> Image.Image | None:
     return None
 
 
+class ImageError(RuntimeError):
+    """An AI image could not be made. There is no backup generator: the run stops with this error."""
+
+
 def ai_image(prompt: str, seed: int, size: tuple[int, int] = (1080, 1920),
-             suffix: str = "vertical 9:16, cinematic photo, high detail, no text, no watermark") -> Image.Image | None:
-    """AI image, cached by prompt. Cloudflare Workers AI first (fast) if configured, else Pollinations.ai
-    (free but 1 image / 45 s per IP without POLLINATIONS_API_KEY, so we wait politely)."""
+             suffix: str = "vertical 9:16, cinematic photo, high detail, no text, no watermark") -> Image.Image:
+    """AI image from Cloudflare Workers AI (FLUX), cached by prompt. No backup generator: raises ImageError if
+    Cloudflare can't make it (not configured, daily allowance used up on every account, or errors)."""
     full = f"{prompt}, {suffix}"
     key = prompt if size == (1080, 1920) else f"{prompt}|{size}|{suffix}"
     cache = config.OUT / "_cache" / "ai" / (hashlib.sha1(key.encode()).hexdigest()[:16] + ".jpg")
-    cache_cf = cache.with_name(cache.stem + "-cf.jpg")  # Cloudflare images carry no watermark
+    cache_cf = cache.with_name(cache.stem + "-cf.jpg")
     if cache_cf.exists():
         USED.add(cache_cf)
         return Image.open(cache_cf).convert("RGB")
-    if cache.exists():
-        USED.add(cache)
-        return _strip_mark(Image.open(cache).convert("RGB"))
+    if not config.CF_ACCOUNTS:
+        raise ImageError("AI image needed but Cloudflare is not configured (CF_ACCOUNT_ID / CF_API_TOKEN)")
     im = cloudflare_image(full, seed)
-    if im is not None:
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        im.save(cache_cf, quality=92)
-        USED.add(cache_cf)
-        return im
-    url = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(full)
-    params = {"width": size[0], "height": size[1], "seed": seed, "nologo": "true", "model": "flux"}
-    headers = dict(UA)
-    if config.POLLINATIONS_API_KEY:
-        headers["Authorization"] = f"Bearer {config.POLLINATIONS_API_KEY}"
-    for attempt in range(7):
-        try:
-            r = httpx.get(url, params=params, headers=headers, timeout=150, follow_redirects=True)
-            if r.status_code >= 500:
-                print(f"    image server error {r.status_code}, retrying in 25s…")
-                time.sleep(25)
-                continue
-            if r.status_code in (402, 429):
-                m = re.search(r"[Rr]etry after (\d+)", r.text)
-                wait = int(m.group(1)) + 2 if m else 46
-                print(f"    rate-limited, waiting {wait}s…")
-                time.sleep(wait)
-                continue
-            r.raise_for_status()
-            if (im := _load(r.content)):
-                cache.parent.mkdir(parents=True, exist_ok=True)
-                im.save(cache, quality=92)
-                USED.add(cache)
-                BACKUP.append(prompt[:60])
-                return _strip_mark(im)
-        except Exception as e:
-            print(f"  ! ai image attempt {attempt + 1}: {str(e)[:120]}")
-    return None
+    if im is None:
+        why = ("daily allowance used up on every Cloudflare account" if len(_CF_DEAD) == len(config.CF_ACCOUNTS)
+               else "Cloudflare kept failing (see the errors above)")
+        raise ImageError(f"AI image failed ({why}): {prompt[:80]}")
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    im.save(cache_cf, quality=92)
+    USED.add(cache_cf)
+    return im
 
 
 def scene_images(scenes: list[dict], article_img_url: str, seed: int, wd: Path,
@@ -216,11 +194,9 @@ def scene_images(scenes: list[dict], article_img_url: str, seed: int, wd: Path,
     for im, p in zip(out, cached):
         if im is not None and not p.exists():
             im.save(p, quality=90)
-    # never leave a scene bare if some other scene got an image: reuse (Ken Burns differs per scene)
-    have = [im for im in out if im is not None]
-    if have:
-        out = [im if (im is not None or i in skip) else ImageOps.mirror(have[i % len(have)])
-               for i, im in enumerate(out)]
+    bare = [i + 1 for i, im in enumerate(out) if im is None and i not in skip]
+    if bare:
+        raise ImageError(f"no image for scene(s) {bare} from any source ({', '.join(config.IMAGE_SOURCES)})")
     return out
 
 

@@ -25,6 +25,9 @@ def slug(text: str) -> str:
 
 
 STORIES = config.DATA / "stories.json"
+# Hindi AI news narrator (Indic Parler): Aman, the stories' male narrator, read like a news anchor
+NEWS_PARLER_HI = ("Aman's voice is clear and confident, reading the news at a moderate pace with a slightly expressive "
+                  "tone. The recording is of very high quality, with the speaker's voice sounding clear and very close up.")
 LEARN_DONE = config.DATA / "learn_topics.json"
 
 
@@ -137,42 +140,24 @@ def main() -> None:
     if args.lang != "both":
         make(args)
         return
-    # both languages: Hindi first, then English about the very same subject
+    # both languages: Hindi first, then English about the very same subject. Any error stops the run.
     import copy
     from concurrent.futures import ThreadPoolExecutor
-    failed = []
     a_hi, a_en = copy.deepcopy(args), copy.deepcopy(args)
     a_hi.lang, a_en.lang = "hi", "en"
-    try:
-        job_hi = write(a_hi)
-    except (Exception, SystemExit) as e:
-        print(f"\n!! hi video failed: {str(e)[:300]}")
-        failed.append("hi")
-        job_hi = None
-    if job_hi:
-        _same_subject(a_en, (job_hi[1], job_hi[2]))
+    job_hi = write(a_hi)
+    _same_subject(a_en, (job_hi[1], job_hi[2]))
 
     def write_en():   # its own thread (and its own config.LANG): the Hindi video is voiced and rendered meanwhile
         config.thread_lang("en")
         return write(a_en)
     pool = ThreadPoolExecutor(max_workers=1)
     fut_en = pool.submit(write_en)
-    if job_hi:
-        try:
-            produce(a_hi, *job_hi)
-        except (Exception, SystemExit) as e:
-            print(f"\n!! hi video failed: {str(e)[:300]}")
-            failed.append("hi")
     try:
-        job_en = fut_en.result()
-        if job_en:
-            produce(a_en, *job_en)
-    except (Exception, SystemExit) as e:
-        print(f"\n!! en video failed: {str(e)[:300]}")
-        failed.append("en")
-    pool.shutdown()
-    if failed:
-        sys.exit(f"{', '.join(failed)} video failed (the other one was made)" if len(failed) == 1 else "both videos failed")
+        produce(a_hi, *job_hi)
+        produce(a_en, *fut_en.result())
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
 
 def _from_kind(args) -> None:
@@ -395,6 +380,9 @@ def write(args):
             if config.LANG == "en" and config.env("NEWS_VOICE", "chatterbox") == "chatterbox":
                 for scn in sc["scenes"]:   # human-sounding narrator: Chatterbox cloned from Sadachbia
                     scn.setdefault("chatterbox", {"ref": "assets/voices/host_m.wav"})
+            if config.LANG == "hi" and config.env("NEWS_VOICE_HI", "parler") == "parler":
+                for scn in sc["scenes"]:   # same Indic Parler voices as the stories (edge-tts Swara stays the fallback)
+                    scn.setdefault("parler", NEWS_PARLER_HI)
             roundup = len(stories) > 1
             meta = {"mode": "news",
                     "story": {"title": sc["title"] if roundup else story.title, "url": story.url,
@@ -467,11 +455,6 @@ def produce(args, wd, job_id, meta, t0):
         con.commit()
 
     fallback, report = tts.voice_report(voice, sc["scenes"]) if not sc.get("song") else (False, "")
-    from src import visuals as _v
-    if report and _v.BACKUP:  # images from the backup generator are lower quality: say so loudly
-        fallback = True
-        report = report.replace("VOICE REPORT\n", "VOICE REPORT\nIMAGES: %d new image(s) came from the BACKUP generator "
-                                "(Cloudflare unavailable or out of daily allowance) - check characters\n" % len(_v.BACKUP), 1)
     if report:
         (wd / "VOICE_REPORT.txt").write_text(report)
         (config.OUT / "voice_status.txt").write_text("fallback\n" if fallback else "ok\n")
@@ -506,4 +489,20 @@ def produce(args, wd, job_id, meta, t0):
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as e:
+        import os
+        if isinstance(e.code, str) and os.environ.get("GITHUB_ACTIONS"):
+            print(f"::error title=Video not made::{e.code.strip()[:900]}")
+        raise
+    except KeyboardInterrupt:
+        raise
+    except Exception as e:   # stop with the real error (no backup voices / images); GitHub shows it at the top
+        import os
+        import traceback
+        traceback.print_exc()
+        msg = f"{type(e).__name__}: {e}".replace("\n", " ")[:900]
+        if os.environ.get("GITHUB_ACTIONS"):
+            print(f"::error title=Video not made::{msg}")
+        sys.exit(f"\nFAILED: {msg}")

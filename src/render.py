@@ -249,13 +249,18 @@ def prefetch(script: dict, wd: Path, seed: str, article_img: str = "") -> None:
     for t in tracks:
         jobs.append(lambda t=t: music.fetch_track(t))
 
+    errors = []
+
     def safe(fn):
         try:
             fn()
-        except Exception as e:   # never fatal: render() simply tries again
-            print(f"  ! prefetch: {str(e)[:160]}")
+        except Exception as e:
+            errors.append(e)
+            print(f"  ! image/music: {str(e)[:200]}")
     with ThreadPoolExecutor(max_workers=3) as ex:
         list(ex.map(safe, jobs))
+    if errors:
+        raise errors[0]
     print(f"  (images and music ready in {_t.time() - t0:.0f}s, while the voice was being made)")
 
 
@@ -325,25 +330,22 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
         print(f"    photo {k + 1}/{len(script['photos'])}: {name}")
         im = visuals.ai_image(prompt, num_seed + 700 + k, size=(1024, 1024),
                               suffix=script.get("photo_style", "vintage illustration, no text"))
-        if im is not None:
-            diagram.PHOTOS[name] = im
+        diagram.PHOTOS[name] = im          # ai_image raises if it can't be made (no backup)
     if cartoon:  # dancing characters: one 4-pose sheet each
         for k, (name, desc) in enumerate((script.get("characters") or {}).items()):
             print(f"    character {k + 1}/{len(script['characters'])}: {name} (4 poses)")
             poses = visuals.pose_sheet(desc, num_seed + 300 + k, script.get("pose_style"),
                                        script.get("pose_action", "dance"))
-            if poses:
-                diagram.STICKERS[name] = poses
-            else:
-                print(f"  ! character '{name}' could not be generated")
+            if not poses:
+                raise visuals.ImageError(f"character '{name}' could not be drawn (no usable poses in the image)")
+            diagram.STICKERS[name] = poses
     if cartoon:  # characters: AI-generated on white, cut out as stickers (cached by prompt)
         for k, (name, prompt) in enumerate((script.get("stickers") or {}).items()):
             print(f"    sticker {k + 1}/{len(script['stickers'])}: {name}")
             im = visuals.sticker(prompt, num_seed + 100 + k, script.get("sticker_suffix"))
-            if im is not None:
-                diagram.STICKERS[name] = im
-            else:
-                print(f"  ! sticker '{name}' could not be generated: scenes using it will miss a character")
+            if im is None:
+                raise visuals.ImageError(f"sticker '{name}' could not be cut out")
+            diagram.STICKERS[name] = im
     backgrounds = {}
     if cartoon:  # illustrated scene backgrounds, referenced from a scene's diagram as "bg": name
         for k, (name, prompt) in enumerate((script.get("backgrounds") or {}).items()):
@@ -501,7 +503,6 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
         cover.make(wd / "final.mp4", wd / "cover.jpg", spec, accent=accent, kind="story" if world_style else "podcast" if podcast_style else "tech",
                    fallback_text=script.get("cover_text") or script.get("hook_text") or script.get("title", ""))
         print("  cover: clickbait thumbnail")
-    except Exception as e:
-        print(f"  cover failed ({e}); using a frame")
-        run(["ffmpeg", "-y", "-ss", "0.5", "-i", "final.mp4", "-frames:v", "1", "-q:v", "3", "cover.jpg"], cwd=wd)
+    except Exception as e:   # no plain-frame backup cover: stop and show why
+        raise RuntimeError(f"cover image failed: {e}") from e
     return wd / "final.mp4", credit

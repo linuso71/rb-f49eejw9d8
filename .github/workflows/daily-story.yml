@@ -69,7 +69,7 @@ jobs:
           P=0; C=0   # which voice engines this run needs (edge-tts needs nothing)
           for l in $LANGS; do
             case "$T:$l" in
-              gumnaam-kahaniyan:*|learning-videos:hi|podcast:hi) P=1 ;;
+              gumnaam-kahaniyan:*|learning-videos:hi|podcast:hi|ai-news:hi) P=1 ;;
               ai-news:en|podcast:en) C=1 ;;
             esac
           done

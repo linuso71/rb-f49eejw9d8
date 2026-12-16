@@ -239,7 +239,7 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
                 jobs.append({"text": spell_acronyms(sc["say"], config.LANG), "description": sc["parler"],
                              "out": str(raw[i])})
     if jobs and not parler_batch(jobs, workdir):
-        raw = {}
+        raise RuntimeError(f"Indic Parler failed, no backup voice is used: {parler_batch.error or 'unknown error'}")
     cb_jobs = []
     model = config.env("CHATTERBOX_MODEL", "turbo")
     for i, sc in enumerate(scenes):   # "chatterbox": {"ref": "assets/voices/host_f.wav", "exaggeration": 0.5}
@@ -255,15 +255,19 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
                                 "exaggeration": cb.get("exaggeration", 0.5), "cfg": cb.get("cfg", 0.5),
                                 "temperature": cb.get("temperature", 0.8), "seed": cb.get("seed", 7)})
     if cb_jobs and not chatterbox_batch(cb_jobs, workdir):
-        raw = {i: p for i, p in raw.items() if not scenes[i].get("chatterbox")}
+        raise RuntimeError(f"Chatterbox failed, no backup voice is used: {chatterbox_batch.error or 'unknown error'}")
     USED.update(p for p in raw.values() if Path(p).exists())
     USED.update(p for p in raw.values() if Path(p).exists())
     out = []
     for i, sc in enumerate(scenes):
         words = None
         audio = workdir / f"scene_{i}.wav"
-        wanted = ("chatterbox" if sc.get("chatterbox") else "parler" if sc.get("parler")
-                  else "gemini" if sc.get("gemini_voice") else "edge")
+        forced_edge = config.env("TTS_ENGINE", "parler") == "edge"      # an explicit choice, not a fallback
+        wanted = ("edge" if forced_edge else "chatterbox" if sc.get("chatterbox") else
+                  "parler" if sc.get("parler") and config.env("TTS_ENGINE", "parler") == "parler" else
+                  "gemini" if sc.get("gemini_voice") else "edge")
+        if wanted in ("parler", "chatterbox") and not (i in raw and Path(raw[i]).exists()):
+            raise RuntimeError(f"scene {i + 1}: {wanted} produced no audio (no backup voice is used)")
         if i in raw and Path(raw[i]).exists():
             _trim(raw[i], audio)
             engine = "chatterbox" if sc.get("chatterbox") else "parler"
@@ -272,6 +276,8 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
                                                    workdir / f"scene_{i}_raw.wav"):
             _trim(workdir / f"scene_{i}_raw.wav", audio)
             engine = "gemini"
+        elif wanted == "gemini":
+            raise RuntimeError(f"scene {i + 1}: Gemini TTS failed for voice {sc['gemini_voice']} (no backup voice is used)")
         else:
             engine = "edge"
             audio = workdir / f"scene_{i}.mp3"
