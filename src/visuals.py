@@ -322,6 +322,95 @@ def hook_card(text: str, theme, out: Path) -> Path:
     return out
 
 
+def hook_anim(text: str, theme):
+    """Animated hook: each line on a black strip that wipes in, words punch in one by one, the key word
+    (one with *stars*, else a number, else the longest) in a yellow box, landing last. Returns f(t) -> RGBA."""
+    raw = [w.replace("\u00a0", " ") for w in text.split()]
+    hl = {i for i, w in enumerate(raw) if "*" in w}
+    words = [w.replace("*", "") for w in raw]
+    if config.LANG == "en":
+        words = [w.upper() for w in words]
+    if not hl and words:
+        num = [i for i, w in enumerate(words) if re.search(r"\d", w)]
+        hl = {num[0] if num else max(range(len(words)), key=lambda i: len(words[i]))}
+    fpath = display_font()
+    lh_k = 1.02 if config.LANG == "en" else 1.3
+    size = 170
+    while size > 70:
+        f = font(fpath, size)
+        lines = wrap(words, f, 900)
+        if len(lines) <= 3 and all(f.getlength(" ".join(l)) <= 900 for l in lines):
+            break
+        size -= 6
+    # map wrapped lines back to word indexes
+    idx, k = [], 0
+    for line in lines:
+        idx.append(list(range(k, k + len(line))))
+        k += len(line)
+    sp = f.getlength(" ")
+    pad_x, pad_y, gap = 30, int(size * 0.10), int(size * 0.16)
+    lh = int(size * lh_k) + 2 * pad_y
+    block_h = len(lines) * lh + (len(lines) - 1) * gap
+    y0 = 760 - block_h // 2
+    boxes, sprites = [], []
+    order = 0
+    for li, ws in enumerate(idx):
+        widths = [f.getlength(words[i]) for i in ws]
+        line_w = sum(widths) + sp * (len(ws) - 1) + 2 * pad_x
+        x = (W - line_w) / 2
+        y = y0 + li * (lh + gap)
+        boxes.append((x, y, x + line_w, y + lh, li * 0.07))
+        cx = x + pad_x
+        for i, w_ in zip(ws, widths):
+            key = i in hl
+            im = Image.new("RGBA", (int(w_ + 60), lh + 40), (0, 0, 0, 0))
+            d = ImageDraw.Draw(im)
+            if key:
+                d.rounded_rectangle([6, 14, w_ + 54, lh + 26], radius=14, fill=(255, 214, 0))
+            gb = f.getbbox(words[i])            # centre the actual letters in the strip
+            d.text((30 - gb[0] + (w_ - (gb[2] - gb[0])) / 2, im.height / 2 - (gb[1] + gb[3]) / 2), words[i], font=f,
+                   fill=(12, 12, 14) if key else WHITE)
+            start = 0.10 + 0.07 * order if not key else None
+            sprites.append([im, cx + w_ / 2, y + lh / 2, start, key])
+            cx += w_ + sp
+            order += 1
+    last = 0.10 + 0.07 * order
+    for spr in sprites:
+        if spr[4]:
+            spr[3] = last + 0.04            # the key word lands last, with a bigger punch
+    ang = -2.5
+
+    def frame(t: float) -> Image.Image:
+        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        for x0, y_, x1, y1, st in boxes:
+            p = min(1.0, max(0.0, (t - st) / 0.16))
+            if p <= 0:
+                continue
+            p = 1 - (1 - p) ** 3
+            d.rectangle([x0, y_, x0 + (x1 - x0) * p, y1], fill=(14, 14, 18, 238))
+            d.rectangle([x0, y_, x0 + 10, y1], fill=theme[3] + (255,) if len(theme[3]) == 3 else theme[3])
+        for im, cx, cy, st, key in sprites:
+            if t < st:
+                continue
+            p = min(1.0, (t - st) / (0.16 if key else 0.12))
+            sc = 1 + (0.9 if key else 0.45) * (1 - p) ** 2
+            if key and p >= 1:
+                sc = 1 + 0.03 * math.sin((t - st) * 7)        # the key word keeps breathing
+            spr = im if abs(sc - 1) < 0.005 else im.resize((int(im.width * sc), int(im.height * sc)), Image.BILINEAR)
+            layer.alpha_composite(spr, (int(cx - spr.width / 2), int(cy - spr.height / 2)))
+        top, bot = int(y0 - 120), int(y0 + block_h + 120)
+        region = layer.crop((0, top, W, bot)).rotate(ang, resample=Image.BICUBIC, center=(W / 2, (bot - top) / 2))
+        out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        sh = Image.new("RGBA", region.size, (0, 0, 0, 0))
+        sh.paste((0, 0, 0, 150), (0, 0), region.getchannel("A"))
+        out.alpha_composite(sh.filter(ImageFilter.GaussianBlur(12)), (8, top + 14))
+        out.alpha_composite(region, (0, top))
+        return out
+
+    return frame
+
+
 def frame_overlay(theme, source: str, label: str, out: Path, light: bool = False) -> Path:
     """Persistent layer: top/bottom shading for legibility, brand pill + date + source, handle."""
     accent = theme[3]

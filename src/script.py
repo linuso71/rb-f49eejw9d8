@@ -49,7 +49,7 @@ THE HOOK (scene 1) decides everything. Viewers swipe in 1.5 seconds.
 - Max 14 words. Spoken like you're telling a friend something shocking.
 - Good patterns: "X just did Y — and nobody's talking about it." / "This could change how you Z." / "X says Y. The evidence says otherwise." / a direct question with stakes.
 - Banned: "In today's video", "Hey guys", "Did you know", "Welcome back", repeating the headline word-for-word.
-- "hook_text": 2–5 word ON-SCREEN version of the hook — huge, punchy, ALL CAPS for English. Different wording from the narration.
+- "hook_text": 2–5 word ON-SCREEN version of the hook — huge, punchy, ALL CAPS for English. Different wording from the narration. Wrap the ONE key word in *stars* (it gets a yellow box), e.g. "AI NOW *CONTROLS* YOUR MAC".
 - "cover_text": THUMBNAIL text, 3–6 words, clickbait but TRUE (a shocking claim, a big number, a "nobody tells you" angle). Hindi videos: Hinglish in Roman letters. Wrap the ONE most clickable word in *stars*, e.g. "Redis *100x* fast kaise?".
 
 BODY (scenes 2…n-1): what happened → the key detail → why it matters to the viewer → what happens next.
@@ -220,7 +220,7 @@ TOPIC: {topic}
 Write a {config.TARGET_SECONDS}-second explainer: about {words} spoken words total (hard max {words + 15}), 6–8 scenes.
 
 HOOK (scene 1): open with a concrete, relatable problem or a surprising fact — e.g. how a famous app survives a huge spike, what breaks at scale, a classic interview trap. Max 14 words. No "In today's video", "Hey guys", "Did you know".
-"hook_text": 2–5 word ON-SCREEN hook, huge and punchy (ALL CAPS for English), different wording from the narration.
+"hook_text": 2–5 word ON-SCREEN hook, huge and punchy (ALL CAPS for English), different wording from the narration. Wrap the ONE key word in *stars* (it gets a yellow box).
 "cover_text": THUMBNAIL text, 3–6 words, clickbait but TRUE (a shocking claim, a big number, a "nobody tells you" angle). Hindi videos: Hinglish in Roman letters. Wrap the ONE most clickable word in *stars*, e.g. "Redis *100x* fast kaise?".
 
 BODY: the naive approach and why it fails → the idea, with one everyday analogy → how it works, step by step → one real-world example (only well-known, accurate facts) → the trade-off or interview tip.

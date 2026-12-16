@@ -156,6 +156,18 @@ def kenburns_frames(i: int, dur: float, plate: Image.Image):
 
 def with_hook(frame_iter, hook: Image.Image, hold: float | None = None):
     """Hook text slams in (scale 1.5 → 1); if `hold` is set it fades out then (diagram scenes)."""
+    if callable(hook):   # animated hook (visuals.hook_anim): composite its frame, fade out after hold
+        for f, frame in enumerate(frame_iter):
+            t = f / FPS
+            alpha = 1.0 if hold is None or t < hold else 1 - (t - hold) / 0.3
+            out = frame.convert("RGBA")
+            if alpha > 0:
+                ov = hook(t)
+                if alpha < 1:
+                    ov.putalpha(ov.getchannel("A").point(lambda v, a=alpha: int(v * a)))
+                out.alpha_composite(ov)
+            yield out
+        return
     bbox = hook.getbbox() or (0, 0, W, H)
     hook_c = hook.crop(bbox)
     hcx, hcy = (bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2
@@ -269,7 +281,8 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
             backgrounds[name] = prompt
     hook = None
     if script.get("hook_text"):
-        hook = Image.open(visuals.hook_card(script["hook_text"], theme, wd / "hook.png")).convert("RGBA")
+        hook = visuals.hook_anim(script["hook_text"], theme)
+        hook(3.0).save(wd / "hook.png")
 
     def scene_frames(i):
         if world_style:

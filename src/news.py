@@ -158,8 +158,11 @@ def score(s: Story) -> float:
             - 10 * junk)
 
 
-SKIP_IMG = re.compile(r"\.svg|\.gif|logo|avatar|icon|sprite|gravatar|[?&]w=(?:[1-3]\d\d|\d\d)\b|1x1|pixel|badge",
-                      re.I)
+SKIP_IMG = re.compile(r"\.svg|\.gif|logo|avatar|icon|sprite|gravatar|[?&]w=(?:[1-3]\d\d|\d\d)\b|1x1|pixel|badge|"
+                      r"branding|headshot|author|profile|\d+dp\b|-(?:\d{2,3})x(?:\d{2,3})(?:-\d)?\.|"
+                      r"banner-ad|/ads?/|sponsor|promo", re.I)
+SKIP_ALT = re.compile(r"download|report|sponsor|advert|subscribe|newsletter|webinar|register|sign up|free trial|"
+                      r"headshot|logo", re.I)
 
 
 def article_images(page: str, base: str, og: str) -> list[dict]:
@@ -179,7 +182,7 @@ def article_images(page: str, base: str, og: str) -> list[dict]:
         u = urljoin(base, html.unescape(src.group(1)))
         alt = re.search(r'\salt="([^"]*)"', tag)
         alt = html.unescape(alt.group(1)).strip() if alt else ""
-        if not u.startswith("http") or SKIP_IMG.search(u) or u.split("?")[0] in seen_u:
+        if not u.startswith("http") or SKIP_IMG.search(u) or SKIP_ALT.search(alt) or u.split("?")[0] in seen_u:
             continue
         if alt and len(alt.split()) <= 3 and alt.istitle() and "-" not in alt:   # an author's name -> headshot
             continue
@@ -210,6 +213,26 @@ def fetch_body(s: Story, client: httpx.Client) -> str:
     except Exception as e:
         print(f"  ! article fetch failed: {e}")
         return ""
+
+
+def story_from_url(url: str) -> Story | None:
+    """A news story from one article link (instead of the feeds)."""
+    import time
+    from urllib.parse import urlparse
+    with httpx.Client(headers={"User-Agent": UA}, follow_redirects=True) as client:
+        s = Story(title="", url=url, source=urlparse(url).netloc.removeprefix("www."), published=time.time())
+        s.body = fetch_body(s, client)
+        if len(s.body) < 400:
+            print(f"  ! could not read the article at {url}")
+            return None
+        try:
+            import trafilatura
+            meta = trafilatura.extract_metadata(client.get(url, timeout=20).text)
+            s.title = (meta.title if meta else "") or s.body.split(".")[0][:90]
+        except Exception:
+            s.title = s.body.split(".")[0][:90]
+        s.source = s.info.get("site") or s.source
+        return s
 
 
 def pick_story(con: sqlite3.Connection, skip: int = 0) -> Story | None:

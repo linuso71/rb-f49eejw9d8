@@ -126,7 +126,7 @@ def _load(data: bytes, min_side: int = 380) -> Image.Image | None:
         return None
 
 
-def fetch_image(url: str, cache_dir: Path, headers=UA) -> Image.Image | None:
+def fetch_image(url: str, cache_dir: Path, headers=UA, photo: bool = True) -> Image.Image | None:
     if not url:
         return None
     p = cache_dir / f"real_{zlib.crc32(url.encode()):08x}.jpg"
@@ -138,6 +138,9 @@ def fetch_image(url: str, cache_dir: Path, headers=UA) -> Image.Image | None:
         im = _load(r.content)
     except Exception as e:
         print(f"  ! image {url[:70]}: {e}")
+        return None
+    if im is not None and photo and (im.width / im.height > 2.4 or im.height / im.width > 2.4):
+        print(f"  ~ skipped banner-shaped image {im.size}: {url[:60]}")     # ad banners, not news photos
         return None
     if im is not None:
         im.save(p, quality=92)
@@ -155,7 +158,7 @@ def wiki_image(title: str, cache_dir: Path) -> Image.Image | None:
             url = (pg.get("thumbnail") or {}).get("source")
             if url:
                 print(f"    wiki '{title}' -> {pg.get('title')}")
-                return fetch_image(url, cache_dir, WIKI_UA)
+                return fetch_image(url, cache_dir, WIKI_UA, photo=False)
     except Exception as e:
         print(f"  ! wiki image '{title}': {e}")
     return None

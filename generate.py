@@ -87,6 +87,7 @@ def main() -> None:
     ap.add_argument("--topic", help="explainer topic instead of news, e.g. 'rate limiting'")
     ap.add_argument("--script", type=Path, help="use a ready script JSON (same schema the LLM returns)")
     ap.add_argument("--label", help="top-left pill text (default: AI NEWS / SYSTEM DESIGN)")
+    ap.add_argument("--url", help="news video from this article link instead of the feeds")
     ap.add_argument("--skip", type=int, default=0, help="news mode: skip the N top-ranked stories")
     ap.add_argument("--dry", action="store_true", help="don't record the job in posted.db")
     ap.add_argument("--rerender", metavar="JOB_ID", help="re-render out/JOB_ID from its meta.json")
@@ -190,7 +191,7 @@ def main() -> None:
                     "label": args.label or sc.get("label") or config.env("TOPIC_LABEL", "SYSTEM DESIGN"),
                     "mood": sc.get("mood", "topic")}
         else:
-            story = news.pick_story(con, skip=args.skip)
+            story = news.story_from_url(args.url) if args.url else news.pick_story(con, skip=args.skip)
             if not story:
                 print("No fresh stories. Nothing to do.")
                 return
@@ -199,6 +200,7 @@ def main() -> None:
             sc = script.write_script(story)
             from src import article
             article.attach(sc, story)
+            sc.setdefault("track", config.env("NEWS_TRACK", "Voxel Revolution"))   # the AI-news sound
             meta = {"mode": "news",
                     "story": {"title": story.title, "url": story.url, "source": story.source,
                               "also_in": story.also_in, "image": story.image, "images": story.images,
