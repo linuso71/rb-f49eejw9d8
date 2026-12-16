@@ -278,7 +278,7 @@ def main() -> None:
         for f in tts.USED:
             shutil.copy2(f, b / "cache" / "voice" / Path(f).name)
         print(f"  bundle saved: {len(visuals.USED)} images, {len(tts.USED)} voice lines")
-        (config.OUT / "latest.txt").write_text(job_id + "\n")
+    (config.OUT / "latest.txt").write_text(job_id + "\n")   # the GitHub upload step reads this (every video type)
     if meta.get("story_spec") and not args.rerender and not args.from_job:
         log = LEARN_DONE if meta["story_spec"].get("_kind") == "learn" else STORIES
         done = json.loads(log.read_text()) if log.exists() else []
