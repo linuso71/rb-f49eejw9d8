@@ -24,6 +24,21 @@ uv run generate.py --script scripts/consistent-hashing.en.json   # explainer fro
 
 Output per job in `out/<job_id>/`: `final.mp4`, `cover.jpg`, `caption.txt` (caption + hashtags), `meta.json` (story, script, title), `captions.ass`.
 
+## Landscape slide videos (YouTube long-form)
+
+A separate pipeline for 16:9 videos made of narrated PPT-style screens (items build in on cue words):
+
+```bash
+uv run deck.py scripts/deck/goal-system.en.json            # full video
+uv run deck.py scripts/deck/goal-system.en.json --stills   # each slide's finished look as PNG (no voice, fast)
+uv run deck.py scripts/deck/goal-system.en.json --only 5-9 # just slides 5..9
+```
+
+English decks are voiced by Chatterbox (`"chatterbox": {"ref": "assets/voices/host_m.wav"}`; word timings from
+faster-whisper), other languages by edge-tts. Output in `out/<date>-deck-.../`: `final.mp4` (1920×1080),
+`thumbnail.jpg`, `subtitles.srt`, `description.txt` (with YouTube chapters + music credit), `meta.json`.
+Slide and block format: top of `src/deck.py`.
+
 ## Tuning
 
 Everything is in `.env` (see `.env.example`): niche, language (Hinglish works), voice, speed, length,

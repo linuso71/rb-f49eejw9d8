@@ -1,0 +1,268 @@
+{
+  "title": "Why Your Goals Fail by February (and the 3-Step System That Fixes It)",
+  "lang": "en",
+  "chatterbox": {"ref": "assets/voices/host_m.wav", "seed": 7},
+  "footer": "Goal System · 3 moves",
+  "music": ["Deliberate Thought", "Wallpaper", "Airport Lounge", "Lobby Time"],
+  "description": "Most goals die quietly by February. Not because you're lazy, but because the goal was never built to survive a bad week. In this video: a simple 3-move system. See your whole life with the Wheel of Life, write the goal so it can actually be checked, and make it stick when life gets in the way.\n\nResearch mentioned:\n- Dai, Milkman & Riis (2014), The Fresh Start Effect, Management Science.\n- Hershfield et al. (2009), Neural correlates of the future self, Social Cognitive and Affective Neuroscience.\n- Wilson et al. (2019), The Eighty Five Percent Rule for optimal learning, Nature Communications.\n- Harkin et al. (2016), Does monitoring goal progress promote goal attainment? Psychological Bulletin.",
+  "slides": [
+    {
+      "layout": "cover", "chapter": "Intro",
+      "eyebrow": "A SIMPLE SYSTEM",
+      "heading": "Goals that survive February", "mark": "February",
+      "sub": "3 moves  ·  1 wheel  ·  90 days",
+      "say": "Every January, we write big goals. Get fit. Save money. Learn something new. And by February, most of them have quietly disappeared. In this video, I'll show you a simple system, just three moves, that turns a wish into a goal you actually finish."
+    },
+    {
+      "heading": "Why most goals die", "mark": "die",
+      "say": "First, let's be honest about why goals fail. Usually the goal is too vague, so you never know if you're winning. Or it's too big, so it feels impossible. There's no way to track it week by week. And one bad week makes you feel like you've already failed, so you quit.",
+      "body": {"type": "bullets", "items": [
+        {"text": "Too vague", "note": "you can't tell if you're winning", "on": "vague"},
+        {"text": "Too big", "note": "it feels impossible from day one", "on": "big"},
+        {"text": "Nothing to track", "note": "no weekly signal", "on": "track"},
+        {"text": "One bad week = quit", "note": "all-or-nothing thinking", "on": "bad"}
+      ]}
+    },
+    {
+      "heading": "The fresh start effect", "mark": "fresh start",
+      "sub": "Dai, Milkman & Riis, 2014",
+      "say": "Researchers call the January rush the fresh start effect. People are more likely to start a new goal after a landmark, like a new year, a birthday, or even a Monday. That motivation is real. But it fades. So we need a system that keeps going after the motivation is gone.",
+      "body": {"type": "pills", "items": [
+        {"text": "New year", "on": "year", "color": "coral"},
+        {"text": "Birthday", "on": "birthday", "color": "gold"},
+        {"text": "Monday", "on": "Monday", "color": "teal"},
+        {"text": "Motivation fades \u2192 system stays", "on": "system", "color": "navy"}
+      ]}
+    },
+    {
+      "heading": "The plan for today",
+      "say": "Here's the plan. Move one: see your whole life before choosing anything. Move two: write the goal the right way, so it can actually be measured. And move three: make it stick, even when life gets messy.",
+      "body": {"type": "steps", "items": [
+        {"text": "See your whole life", "desc": "the Wheel of Life", "on": "one"},
+        {"text": "Write the goal right", "desc": "90 days, one number, one weekly action", "on": "two"},
+        {"text": "Make it stick", "desc": "for the weeks when life gets messy", "on": "three"}
+      ]}
+    },
+    {
+      "layout": "section", "chapter": "Move 1: See your whole life",
+      "number": "01", "heading": "See your whole life", "mark": "whole life",
+      "sub": "before you pick a single goal",
+      "say": "Move one. See your whole life, before you pick a single goal."
+    },
+    {
+      "heading": "Everything is connected", "mark": "connected",
+      "say": "Here's why this matters. Your life areas are connected. You sleep late, so you're tired at work. You're tired, so you skip the workout. You skip the workout, so you feel low. And when you feel low, you stay up late scrolling. One weak area quietly pulls the others down.",
+      "body": {"type": "cycle", "items": [
+        {"text": "Sleep late", "on": "sleep"},
+        {"text": "Tired at work", "on": "tired"},
+        {"text": "Skip the workout", "on": "skip"},
+        {"text": "Feel low", "on": "feel"}
+      ]}
+    },
+    {
+      "heading": "The Wheel of Life", "mark": "Wheel",
+      "sub": "8 areas · score each one from 1 to 10",
+      "say": "The tool I use is called the Wheel of Life. You split your life into eight areas: health, mind, career, money, family, friends, fun, and growth. Use your own names if you like. The point is to see everything at once.",
+      "body": {"type": "pills", "items": [
+        {"text": "Health", "on": "health"}, {"text": "Mind", "on": "mind"},
+        {"text": "Career", "on": "career"}, {"text": "Money", "on": "money"},
+        {"text": "Family", "on": "family"}, {"text": "Friends", "on": "friends"},
+        {"text": "Fun", "on": "fun"}, {"text": "Growth", "on": "growth"}
+      ]}
+    },
+    {
+      "heading": "Score each area honestly", "mark": "honestly",
+      "say": "Now give each area a score from one to ten. Not where you want to be. Where you are today. Ten means it's exactly how you want it. One means it really needs attention. This takes five minutes, and it's usually a little uncomfortable. That's a good sign.",
+      "body": [
+        {"type": "wheel", "weight": 1.3, "areas": [
+          {"label": "Health", "score": 4}, {"label": "Mind", "score": 6}, {"label": "Career", "score": 7},
+          {"label": "Money", "score": 3}, {"label": "Family", "score": 8}, {"label": "Friends", "score": 6},
+          {"label": "Fun", "score": 5}, {"label": "Growth", "score": 7}
+        ]},
+        {"type": "bullets", "weight": 0.9, "align": "left", "size": 36, "items": [
+          {"text": "10 = exactly how I want it", "color": "teal", "on": "Ten"},
+          {"text": "1 = needs attention now", "color": "coral", "on": "One"},
+          {"text": "Today, not someday", "color": "gold", "on": "five"}
+        ]}
+      ]
+    },
+    {
+      "heading": "Look at the lowest scores", "mark": "lowest",
+      "say": "Now look at the lowest scores. In this example, money is at three, and health is at four. These are the areas pulling everything else down. And this is where the trap starts, because the natural reaction is to fix everything at once.",
+      "body": {"type": "wheel", "highlight": ["Money", "Health"], "highlight_on": "pulling", "areas": [
+        {"label": "Health", "score": 4}, {"label": "Mind", "score": 6}, {"label": "Career", "score": 7},
+        {"label": "Money", "score": 3}, {"label": "Family", "score": 8}, {"label": "Friends", "score": 6},
+        {"label": "Fun", "score": 5}, {"label": "Growth", "score": 7}
+      ]}
+    },
+    {
+      "heading": "Pick only one or two areas", "mark": "one or two",
+      "say": "Don't. Pick only one or two areas for the next ninety days. Every extra goal steals energy from the others. When you focus on one or two, each one actually gets your attention, and you'll often see the other areas lift on their own.",
+      "body": {"type": "big", "label": "FOCUS FOR 90 DAYS", "value": "1\u20132 areas", "size": 170,
+               "sub": "every extra goal steals energy from the others", "on": "Pick"}
+    },
+    {
+      "layout": "section", "chapter": "Move 2: Write the goal right",
+      "number": "02", "heading": "Write the goal right", "mark": "right",
+      "sub": "a wish is not a goal",
+      "say": "Move two. Write the goal right, because a wish is not a goal."
+    },
+    {
+      "heading": "A wish vs. a goal", "mark": "goal",
+      "say": "Most of us write wishes, not goals. Save more money is a wish. How much? By when? You can't check it. A goal sounds like this: save twenty thousand rupees by the thirty-first of March. Now you know exactly what winning looks like.",
+      "body": {"type": "cards", "arrows": true, "items": [
+        {"tag": "Wish", "icon": "?", "title": "\u201cSave more money\u201d", "text": "How much? By when? Can't be checked.", "color": "muted", "on": "wish"},
+        {"tag": "Goal", "icon": "check", "title": "\u20b920,000 by 31 March", "text": "A number and a date. You know when you've won.", "color": "teal", "on": "goal"}
+      ]}
+    },
+    {
+      "heading": "Shrink it to 90 days", "mark": "90 days",
+      "say": "Notice the date. Not one year. Ninety days. A year is so far away that your brain treats it like someone else's problem. Brain scans even show that thinking about your future self looks a lot like thinking about a stranger. Ninety days is close enough to feel real, and long enough to change something.",
+      "body": {"type": "timeline", "mark": 3, "items": [
+        {"label": "Day 1", "text": "start", "on": "Ninety"},
+        {"label": "Day 30", "text": "first check", "on": "brain"},
+        {"label": "Day 60", "text": "adjust", "on": "stranger"},
+        {"label": "Day 90", "text": "goal done", "on": "real"}
+      ]}
+    },
+    {
+      "heading": "Future you feels like a stranger", "mark": "stranger",
+      "sub": "Hershfield et al., 2009",
+      "say": "That's why a one-year goal is so easy to push off. Today's you wants comfort. Future you is a stranger, and it's easy to let a stranger do the hard work. A ninety-day goal brings future you much closer to today.",
+      "body": {"type": "duo", "symbol": "\u2260", "items": [
+        {"text": "Me", "sub": "today", "color": "teal", "on": "Today's"},
+        {"text": "?", "sub": "me in a year = a stranger", "color": "muted", "dashed": true, "on": "stranger"}
+      ]}
+    },
+    {
+      "heading": "One clear number", "mark": "number",
+      "say": "So our money goal becomes one clear number: twenty thousand rupees in ninety days. That's about fifteen hundred rupees every week. One number you can check any time.",
+      "body": {"type": "big", "label": "90-DAY TARGET", "value": "\u20b920,000", "size": 210,
+               "sub": "\u2248 \u20b91,500 every week, by 31 March", "on": "twenty", "color": "teal"}
+    },
+    {
+      "heading": "The reality check", "mark": "reality",
+      "sub": "Wilson et al., 2019 · the 85% rule",
+      "say": "Before you lock it in, do a reality check. One study on learning found a sweet spot. We improve fastest when we succeed about eighty-five percent of the time. Too easy, and you get bored. Too hard, and you give up. Aim for that sweet spot.",
+      "body": {"type": "meter", "value": 85, "zone": [78, 92], "on": "sweet", "marker_on": "eighty-five"}
+    },
+    {
+      "heading": "Check it against your real life", "mark": "real life",
+      "say": "So check the goal against your real life. Look at your calendar, your budget, and your energy. Say your first plan was three thousand rupees a week. After two weeks, you've hit only forty percent. That's too tight. Shrink it to fifteen hundred a week, and suddenly you're on track almost every week.",
+      "body": {"type": "cards", "arrows": true, "card_w": 520, "items": [
+        {"tag": "First plan", "title": "\u20b93,000 a week", "text": "After 2 weeks: 40% done", "bar": {"value": 40, "color": "red"}, "stamp": "too tight", "on": "first"},
+        {"tag": "Adjusted", "title": "\u20b91,500 a week", "text": "On track almost every week", "bar": {"value": 88, "color": "green"}, "stamp": "just right", "stamp_color": "green", "on": "Shrink"}
+      ]}
+    },
+    {
+      "heading": "Isn't this just SMART goals?", "mark": "SMART",
+      "say": "Now, you might be thinking, isn't this just smart goals? Specific, measurable, achievable, relevant, time-bound. Partly, yes. But a perfectly smart goal can still fail, because it only describes the result. It doesn't tell you what to do on a Tuesday evening.",
+      "body": {"type": "letters", "items": [
+        {"letter": "S", "word": "specific", "on": "Specific"},
+        {"letter": "M", "word": "measurable", "on": "measurable"},
+        {"letter": "A", "word": "achievable", "on": "achievable"},
+        {"letter": "R", "word": "relevant", "on": "relevant"},
+        {"letter": "T", "word": "time-bound", "on": "time"}
+      ]}
+    },
+    {
+      "heading": "Control the process, not the result", "mark": "process",
+      "say": "So add one more piece: a process goal. The result is twenty thousand rupees saved. You don't fully control that. The process is: transfer fifteen hundred rupees every Monday. You fully control that. Every week, you just ask one question. Did I do the transfer?",
+      "body": {"type": "cards", "items": [
+        {"tag": "The result", "icon": "star", "title": "\u20b920,000 saved", "text": "You don't fully control it", "color": "gold", "on": "result"},
+        {"tag": "The process", "icon": "check", "title": "Transfer \u20b91,500 every Monday", "text": "You control it, every single week", "color": "teal", "on": "process"}
+      ]}
+    },
+    {
+      "heading": "Your goal checklist", "mark": "checklist",
+      "say": "Quick checklist before we move on. One or two life areas. A ninety-day window. One clear number. And one weekly action you control. If your goal has all four, it's ready.",
+      "body": {"type": "checks", "items": [
+        {"text": "One or two life areas", "on": "areas"},
+        {"text": "A 90-day window", "on": "window"},
+        {"text": "One clear number", "on": "number"},
+        {"text": "One weekly action you control", "on": "action"}
+      ]}
+    },
+    {
+      "layout": "section", "chapter": "Move 3: Make it stick",
+      "number": "03", "heading": "Make it stick", "mark": "stick",
+      "sub": "for the weeks when life gets messy",
+      "say": "Move three. Make it stick, even in the weeks when life gets messy."
+    },
+    {
+      "heading": "What really kills goals", "mark": "kills",
+      "say": "Here's what really kills most goals. It's not one missed week. It's what happens after it. You do great for three weeks. Then you miss once. And because the streak is broken, you think, what's the point, and you just stop.",
+      "body": {"type": "streak", "marks": "vvvx...", "step": 0.35, "labels": ["W1", "W2", "W3", "W4", "W5", "W6", "W7"],
+               "on": "great", "caption": "\u2026and then you just stop", "caption_on": "stop", "caption_color": "muted"}
+    },
+    {
+      "heading": "Never miss twice", "mark": "twice",
+      "say": "So use one simple rule: never miss twice. Missing once is normal. It happens to everyone. Missing twice is the start of a new habit, the habit of not doing it. So after a miss, the only job is to show up the next time.",
+      "body": {"type": "streak", "marks": "vvvxvvv", "step": 0.3, "labels": ["W1", "W2", "W3", "W4", "W5", "W6", "W7"],
+               "on": "rule", "caption": "Miss once: fine.  Miss twice: danger.", "caption_on": "twice", "caption_color": "coral"}
+    },
+    {
+      "heading": "Every goal has a minimum version", "mark": "minimum",
+      "say": "To make that easier, give every goal a minimum version, the smallest action that still counts. No time for the gym? Do ten push-ups. Too tired to read? Read one page. Money tight this week? Save one hundred rupees. The minimum keeps the chain alive.",
+      "body": {"type": "cards", "items": [
+        {"tag": "Gym, 1 hour", "icon": "down", "title": "10 push-ups", "color": "coral", "on": "gym"},
+        {"tag": "Read 30 pages", "icon": "down", "title": "Read 1 page", "color": "plum", "on": "read"},
+        {"tag": "Save \u20b91,500", "icon": "down", "title": "Save \u20b9100", "color": "teal", "on": "Money"}
+      ]}
+    },
+    {
+      "heading": "A 10-minute weekly review", "mark": "weekly review",
+      "sub": "Harkin et al., 2016 · tracking progress helps you reach goals",
+      "say": "Then, once a week, do a ten-minute review. A large review of studies found that people who track their progress are more likely to reach their goals, especially when they write it down. Ask three questions. Did I do the action? What got in the way? What will I change next week?",
+      "body": {"type": "bullets", "numbered": true, "items": [
+        {"text": "Did I do the action?", "on": "action"},
+        {"text": "What got in the way?", "on": "way"},
+        {"text": "What will I change next week?", "on": "change"}
+      ]}
+    },
+    {
+      "heading": "Re-score the wheel every 90 days", "mark": "Re-score",
+      "say": "After ninety days, score your wheel again. Here, money went from three to six, and health from four to five. Notice that mind and fun went up too, without a separate goal. That's the connection we saw earlier, working for you this time.",
+      "body": [
+        {"type": "wheel", "weight": 1.3, "highlight": ["Money", "Health"], "areas": [
+          {"label": "Health", "score": 5, "before": 4, "on": "health"}, {"label": "Mind", "score": 7, "before": 6, "on": "mind"},
+          {"label": "Career", "score": 7, "before": 7}, {"label": "Money", "score": 6, "before": 3, "on": "money"},
+          {"label": "Family", "score": 8, "before": 8}, {"label": "Friends", "score": 6, "before": 6},
+          {"label": "Fun", "score": 6, "before": 5, "on": "fun"}, {"label": "Growth", "score": 7, "before": 7}
+        ]},
+        {"type": "bullets", "weight": 0.9, "align": "left", "size": 34, "items": [
+          {"text": "Money: 3 \u2192 6", "color": "coral", "on": "three"},
+          {"text": "Health: 4 \u2192 5", "color": "coral", "on": "four"},
+          {"text": "Mind & fun rose too", "color": "teal", "on": "Notice"}
+        ]}
+      ]
+    },
+    {
+      "heading": "Every goal gets one decision", "mark": "decision",
+      "sub": "no guilt, just adjust",
+      "say": "Then every goal gets one decision. Keep going, if it's working. Scale it down, if it was too much. Or switch it, if a different area needs you more now. No guilt. Adjusting a goal is not failing. It's the system doing its job.",
+      "body": {"type": "cards", "items": [
+        {"icon": "check", "title": "Keep going", "text": "it's working", "color": "green", "on": "Keep"},
+        {"icon": "down", "title": "Scale down", "text": "it was too much", "color": "gold", "on": "Scale"},
+        {"icon": "swap", "title": "Switch it", "text": "another area needs you more", "color": "sky", "on": "switch"}
+      ]}
+    },
+    {
+      "heading": "Recap", "chapter": "Recap",
+      "say": "Let's recap. One: see your whole life with the wheel, and pick only one or two areas. Two: write the goal right. Ninety days, one number, one weekly action. Three: make it stick. Never miss twice, keep a minimum version, and review every week.",
+      "body": {"type": "steps", "done": [0, 1, 2], "items": [
+        {"text": "See your whole life", "desc": "score the wheel, pick 1\u20132 areas", "on": "whole"},
+        {"text": "Write the goal right", "desc": "90 days \u00b7 one number \u00b7 one weekly action", "on": "write"},
+        {"text": "Make it stick", "desc": "never miss twice \u00b7 minimum version \u00b7 weekly review", "on": "stick"}
+      ]}
+    },
+    {
+      "layout": "cover",
+      "eyebrow": "YOUR TURN",
+      "heading": "Pick one area today", "mark": "one area",
+      "sub": "Which area are you choosing? Tell me in the comments.",
+      "say": "So here's your homework. Draw your wheel today, and pick just one area. Then tell me in the comments which one you chose. If this helped, subscribe, and I'll see you in the next one.",
+      "tail": 2.5
+    }
+  ]
+}
