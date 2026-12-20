@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Reels control panel</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --card: #ffffff; --ink: #1d2433; --muted: #6b7280; --line: #e5e0d6;
+    --accent: #1f6feb; --ok: #1a7f37; --bad: #cf222e; --warn: #9a6700; --chip: #eef2f8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11151c; --card: #1a2029; --ink: #e8ecf2; --muted: #9aa4b2; --line: #2a323e;
+            --accent: #4c8dff; --ok: #3fb950; --bad: #f85149; --warn: #d29922; --chip: #222a36; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif; }
+  header { padding: 18px 16px 6px; max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 20px; margin: 0; flex: 1; }
+  main { max-width: 760px; margin: 0 auto; padding: 6px 12px 40px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 12px 0; }
+  h2 { font-size: 16px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  h2 .grow { flex: 1; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  select, input, textarea { width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  textarea { min-height: 84px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 11px 16px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; font-weight: 600; width: 100%; margin-top: 14px; }
+  button.ghost { background: var(--chip); color: var(--ink); padding: 7px 12px; font-size: 14px; }
+  button:disabled { opacity: .55; cursor: default; }
+  .msg { font-size: 14px; margin-top: 10px; min-height: 1.2em; }
+  .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); }
+  .run { border-top: 1px solid var(--line); padding: 10px 0; }
+  .run:first-child { border-top: 0; }
+  .run .top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .run .title { font-weight: 600; flex: 1; min-width: 160px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--chip); white-space: nowrap; }
+  .pill.ok { color: var(--ok); } .pill.bad { color: var(--bad); } .pill.run { color: var(--warn); }
+  .jobs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .jobs span { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--chip); }
+  .jobs .ok { color: var(--ok); } .jobs .bad { color: var(--bad); } .jobs .run { color: var(--warn); }
+  .checks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .checks label { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 12px; border: 1px solid var(--line);
+    border-radius: 10px; color: var(--ink); font-size: 14px; cursor: pointer; }
+  .checks input { width: auto; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tabs button { background: var(--chip); color: var(--ink); padding: 6px 12px; font-size: 14px; }
+  .tabs button.on { background: var(--accent); color: #fff; }
+  ul.list { list-style: none; margin: 0; padding: 0; }
+  ul.list li { padding: 8px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; }
+  ul.list li:first-child { border-top: 0; }
+  ul.list .date { color: var(--muted); font-size: 13px; white-space: nowrap; min-width: 86px; }
+  a { color: var(--accent); }
+  details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .hide { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 Reels control panel</h1>
+  <button class="ghost" id="settingsBtn">⚙️ Settings</button>
+</header>
+<main>
+
+  <section id="setup" class="hide">
+    <h2>🔑 Connect to GitHub</h2>
+    <p class="muted">This page only works with your GitHub key. It is saved in <b>this browser only</b> and is sent only
+      to GitHub. Anyone else who opens this page can't start anything.</p>
+    <details>
+      <summary>How to make the key (2 minutes)</summary>
+      <ol class="muted">
+        <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained token</a>.</li>
+        <li>Name: <i>reels panel</i>. Expiration: 90 days (or longer).</li>
+        <li>Repository access: <b>Only select repositories</b> → pick <b id="repoName">this repo</b>.</li>
+        <li>Permissions → Repository: <b>Actions: Read and write</b>, <b>Variables: Read and write</b>.</li>
+        <li>Generate, copy, paste below.</li>
+      </ol>
+    </details>
+    <label for="token">GitHub key</label>
+    <input id="token" type="password" autocomplete="off" placeholder="github_pat_…">
+    <label for="repo">Repository (owner/name)</label>
+    <input id="repo" placeholder="owner/repo">
+    <label for="drive">Google Drive folder link (reels-bot), optional</label>
+    <input id="drive" placeholder="https://drive.google.com/drive/folders/…">
+    <button class="primary" id="saveBtn">Save</button>
+    <button class="ghost" id="forgetBtn" style="margin-top:10px">Forget the key on this browser</button>
+    <div class="msg" id="setupMsg"></div>
+  </section>
+
+  <section id="make">
+    <h2>▶️ Make a video</h2>
+    <label for="type">Video type</label>
+    <select id="type">
+      <option value="gumnaam-kahaniyan">Gumnaam Kahaniyan (forgotten true history)</option>
+      <option value="ulti-kahani">Ulti Kahani (famous tale, hidden twist)</option>
+      <option value="learning-videos">Learning video</option>
+      <option value="ai-news">AI news</option>
+      <option value="podcast">Podcast</option>
+    </select>
+    <label for="mode">What should it be about?</label>
+    <select id="mode">
+      <option value="auto">AI picks a new topic</option>
+      <option value="topic">A topic I give</option>
+      <option value="instructions">Instructions in my words</option>
+      <option value="content">My notes / an article</option>
+      <option value="script">My own script (lines kept)</option>
+    </select>
+    <div id="textBox" class="hide">
+      <label for="text" id="textLabel">Topic</label>
+      <textarea id="text"></textarea>
+    </div>
+    <details style="margin-top:12px">
+      <summary>More options</summary>
+      <div class="row">
+        <div><label for="lang">Language</label>
+          <select id="lang"><option value="auto">Auto</option><option value="hi">Hindi</option>
+            <option value="en">English</option><option value="both">Both (2 videos)</option></select></div>
+        <div><label for="caption">Captions</label>
+          <select id="caption"><option value="default">Default</option><option value="hindi">Hindi</option>
+            <option value="hinglish">Hinglish</option><option value="english">English</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="news">AI news: stories in one video</label>
+          <select id="news"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+        <div><label for="rerender">Re-render old video (Drive folder name)</label>
+          <input id="rerender" placeholder="leave empty for a new video"></div>
+      </div>
+    </details>
+    <button class="primary" id="startBtn">Start</button>
+    <div class="msg" id="startMsg"></div>
+  </section>
+
+  <section>
+    <h2><span class="grow">⏳ Runs</span><button class="ghost" id="refreshBtn">↻ Refresh</button></h2>
+    <div id="runs" class="muted">Loading…</div>
+  </section>
+
+  <section>
+    <h2>📅 Every morning (05:47 IST)</h2>
+    <p class="muted" style="margin-top:0">Video types the daily run makes, side by side.</p>
+    <div class="checks" id="daily">
+      <label><input type="checkbox" value="gumnaam-kahaniyan"> Gumnaam Kahaniyan</label>
+      <label><input type="checkbox" value="ulti-kahani"> Ulti Kahani</label>
+      <label><input type="checkbox" value="learning-videos"> Learning</label>
+      <label><input type="checkbox" value="ai-news"> AI news</label>
+      <label><input type="checkbox" value="podcast"> Podcast</label>
+    </div>
+    <button class="primary" id="dailyBtn">Save daily list</button>
+    <div class="msg" id="dailyMsg"></div>
+  </section>
+
+  <section>
+    <h2><span class="grow">✅ Videos made</span><a id="driveLink" class="hide" target="_blank" rel="noopener">Open Drive ↗</a></h2>
+    <div class="tabs" id="tabs">
+      <button data-f="stories.json" class="on">Gumnaam</button>
+      <button data-f="otherside.json">Ulti Kahani</button>
+      <button data-f="learn_topics.json">Learning</button>
+    </div>
+    <ul class="list" id="made"><li class="muted">Loading…</li></ul>
+  </section>
+
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const WORKFLOW = "daily-story.yml";
+  const store = { get: k => localStorage.getItem("reels." + k) || "", set: (k, v) => localStorage.setItem("reels." + k, v),
+                  del: k => localStorage.removeItem("reels." + k) };
+
+  // owner/repo: from settings, else from the Pages address (owner.github.io/repo/)
+  function guessRepo() {
+    const h = location.hostname;
+    if (h.endsWith(".github.io")) return h.split(".")[0] + "/" + (location.pathname.split("/")[1] || "");
+    return "";
+  }
+  const repo = () => store.get("repo") || guessRepo();
+  const token = () => store.get("token");
+
+  async function gh(path, opts = {}) {
+    const headers = { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+    if (token()) headers["Authorization"] = "Bearer " + token();
+    if (opts.body) headers["Content-Type"] = "application/json";
+    const r = await fetch("https://api.github.com/repos/" + repo() + path, { ...opts, headers });
+    if (!r.ok && r.status !== 404) {
+      let m = r.status + " " + r.statusText;
+      try { m = (await r.json()).message || m; } catch (e) {}
+      throw new Error(r.status === 401 ? "the key is wrong or expired (Settings)" :
+                      r.status === 403 ? "the key lacks a permission: " + m : m);
+    }
+    return r.status === 204 ? null : (r.status === 404 ? { notFound: true } : r.json());
+  }
+
+  function msg(el, text, cls) { el.textContent = text; el.className = "msg " + (cls || ""); }
+
+  // ---- settings
+  function showSetup(on) { $("setup").classList.toggle("hide", !on); }
+  $("settingsBtn").onclick = () => showSetup($("setup").classList.contains("hide"));
+  $("repo").value = repo(); $("drive").value = store.get("drive");
+  $("repoName").textContent = repo() || "this repo";
+  $("saveBtn").onclick = async () => {
+    if ($("token").value.trim()) store.set("token", $("token").value.trim());
+    if ($("repo").value.trim()) store.set("repo", $("repo").value.trim());
+    store.set("drive", $("drive").value.trim());
+    $("token").value = "";
+    try {
+      await gh("/actions/workflows/" + WORKFLOW);
+      msg($("setupMsg"), "Connected ✓", "ok");
+      setTimeout(() => showSetup(false), 800);
+      refreshAll();
+    } catch (e) { msg($("setupMsg"), "Not connected: " + e.message, "bad"); }
+  };
+  $("forgetBtn").onclick = () => { store.del("token"); msg($("setupMsg"), "Key removed from this browser.", "ok"); };
+  if (!token()) showSetup(true);
+
+  // ---- start a video
+  const LABELS = { topic: "Topic", instructions: "Instructions (what to make, in your words)",
+                   content: "Your notes or article", script: "Your script" };
+  $("mode").onchange = () => {
+    const m = $("mode").value;
+    $("textBox").classList.toggle("hide", m === "auto");
+    $("textLabel").textContent = LABELS[m] || "Text";
+  };
+  $("startBtn").onclick = async () => {
+    if (!token()) { showSetup(true); return; }
+    const mode = $("mode").value, text = $("text").value.trim();
+    if (mode !== "auto" && !text && !$("rerender").value.trim()) { msg($("startMsg"), "Please fill in the text.", "bad"); return; }
+    $("startBtn").disabled = true;
+    msg($("startMsg"), "Starting…");
+    try {
+      await gh("/actions/workflows/" + WORKFLOW + "/dispatches", { method: "POST", body: JSON.stringify({
+        ref: "main", inputs: { video_type: $("type").value, input_mode: mode, input_text: mode === "auto" ? "" : text,
+          news_stories: $("news").value, language: $("lang").value, caption: $("caption").value,
+          rerender: $("rerender").value.trim() } }) });
+      msg($("startMsg"), "Started ✓  It shows under Runs in a few seconds.", "ok");
+      $("text").value = "";
+      setTimeout(loadRuns, 4000); setTimeout(loadRuns, 10000);
+    } catch (e) { msg($("startMsg"), "Could not start: " + e.message, "bad"); }
+    $("startBtn").disabled = false;
+  };
+
+  // ---- runs
+  const ago = t => { const s = (Date.now() - new Date(t)) / 1000;
+    return s < 90 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago"
+      : new Date(t).toLocaleDateString(); };
+  const mins = (a, b) => Math.max(1, Math.round((new Date(b || Date.now()) - new Date(a)) / 60000)) + " min";
+  const state = j => j.status !== "completed" ? ["run", j.status === "queued" ? "waiting" : "working"]
+    : j.conclusion === "success" ? ["ok", "done"] : j.conclusion === "skipped" ? ["", "skipped"] : ["bad", j.conclusion];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let timer = null;
+
+  async function loadRuns() {
+    try {
+      const d = await gh("/actions/workflows/" + WORKFLOW + "/runs?per_page=8");
+      const runs = (d && d.workflow_runs) || [];
+      if (!runs.length) { $("runs").innerHTML = "No runs yet."; return; }
+      const parts = await Promise.all(runs.map(async (r, i) => {
+        const [cls, word] = state(r);
+        let jobs = "";
+        if (i < 3) {   // job steps for the latest runs: plan -> voice x3 -> final
+          const j = await gh("/actions/runs/" + r.id + "/jobs?per_page=30").catch(() => null);
+          jobs = ((j && j.jobs) || []).filter(x => x.conclusion !== "skipped" && x.name !== "setup").map(x => {
+            const [c, w] = state(x);
+            return `<span class="${c}">${esc(x.name.replace(/[()]/g, ""))}: ${w}${x.started_at ? " · " + mins(x.started_at, x.completed_at) : ""}</span>`;
+          }).join("");
+        }
+        const how = r.event === "schedule" ? "daily" : "manual";
+        return `<div class="run"><div class="top"><span class="title">${esc(r.display_title || r.name)}</span>
+          <span class="pill ${cls}">${word}</span></div>
+          <div class="muted">${how} · ${ago(r.created_at)} · ${mins(r.run_started_at || r.created_at, r.status === "completed" ? r.updated_at : null)}
+          · <a href="${esc(r.html_url)}" target="_blank" rel="noopener">log</a></div>
+          ${jobs ? `<div class="jobs">${jobs}</div>` : ""}</div>`;
+      }));
+      $("runs").innerHTML = parts.join("");
+      clearTimeout(timer);
+      if (runs.some(r => r.status !== "completed")) timer = setTimeout(loadRuns, 20000);   // live while one runs
+    } catch (e) { $("runs").innerHTML = `<span class="msg bad">${esc(e.message)}</span>`; }
+  }
+  $("refreshBtn").onclick = () => refreshAll();
+
+  // ---- daily list (repo variable DAILY_TYPES)
+  async function loadDaily() {
+    if (!token()) return;
+    try {
+      const v = await gh("/actions/variables/DAILY_TYPES");
+      const list = (v && !v.notFound && v.value ? v.value : "gumnaam-kahaniyan").split(",").map(s => s.trim());
+      document.querySelectorAll("#daily input").forEach(c => c.checked = list.includes(c.value));
+    } catch (e) { msg($("dailyMsg"), e.message, "bad"); }
+  }
+  $("dailyBtn").onclick = async () => {
+    if (!token()) { showSetup(true); return; }
+    const list = [...document.querySelectorAll("#daily input:checked")].map(c => c.value).join(",");
+    if (!list) { msg($("dailyMsg"), "Pick at least one type.", "bad"); return; }
+    try {
+      const body = JSON.stringify({ name: "DAILY_TYPES", value: list });
+      const r = await gh("/actions/variables/DAILY_TYPES", { method: "PATCH", body });
+      if (r && r.notFound) await gh("/actions/variables", { method: "POST", body });
+      msg($("dailyMsg"), "Saved ✓  Tomorrow's run makes: " + list.replaceAll(",", ", "), "ok");
+    } catch (e) { msg($("dailyMsg"), "Not saved: " + e.message, "bad"); }
+  };
+
+  // ---- videos made (public topic logs in the repo)
+  async function loadMade(file) {
+    $("made").innerHTML = '<li class="muted">Loading…</li>';
+    try {
+      const r = await fetch(`https://raw.githubusercontent.com/${repo()}/main/data/${file}?t=${Date.now()}`);
+      const list = r.ok ? await r.json() : [];
+      const items = list.slice().reverse().slice(0, 40);
+      $("made").innerHTML = items.length ? items.map(x =>
+        `<li><span class="date">${esc(x.date || "")}</span><span>${esc(x.topic || x.title || x.job_id || "")}</span></li>`).join("")
+        : '<li class="muted">None yet.</li>';
+    } catch (e) { $("made").innerHTML = `<li class="msg bad">${esc(e.message)}</li>`; }
+  }
+  $("tabs").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+    loadMade(b.dataset.f);
+  };
+  if (store.get("drive")) { $("driveLink").href = store.get("drive"); $("driveLink").classList.remove("hide"); }
+
+  function refreshAll() { loadRuns(); loadDaily(); loadMade(document.querySelector("#tabs .on").dataset.f); }
+  refreshAll();
+})();
+</script>
+</body>
+</html>
