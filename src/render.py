@@ -328,9 +328,10 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
     tech = script.get("style") in ("tech", "podcast")
     for k, (name, prompt) in enumerate((script.get("photos") or {}).items()):
         print(f"    photo {k + 1}/{len(script['photos'])}: {name}")
-        im = visuals.ai_image(prompt, num_seed + 700 + k, size=(1024, 1024),
-                              suffix=script.get("photo_style", "vintage illustration, no text"))
-        diagram.PHOTOS[name] = im          # ai_image raises if it can't be made (no backup)
+        from . import library   # reuse a library picture when one fits; new ones are saved for later videos
+        im = library.picture(prompt, num_seed + 700 + k, (script.get("photo_labels") or {}).get(name, ""),
+                             suffix=script.get("photo_style", "vintage illustration, no text"))
+        diagram.PHOTOS[name] = im          # raises if it can't be made (no backup)
     if cartoon:  # dancing characters: one 4-pose sheet each
         for k, (name, desc) in enumerate((script.get("characters") or {}).items()):
             print(f"    character {k + 1}/{len(script['characters'])}: {name} (4 poses)")

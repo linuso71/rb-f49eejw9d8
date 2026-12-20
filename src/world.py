@@ -14,7 +14,8 @@ Scene spec (script scene["world"]):
               "emote": "!", "emote_on": "cue", "tears": false, "scale": 1.0, "color": "white"}],
   "props": [{"type": "tree" | "pine" | "bush" | "thorns" | "rock" | "finish" | "sign" | "pond" | "crowd" | "flowers",
              "x": 900, "text": "...", "front": false, "n": 6}],
-  "card": {"text": "10 मिनट पहले…", "on": "cue"}   # big board in the sky (like a highway gantry sign)
+  "card": {"text": "10 मिनट पहले…", "on": "cue"},  # big board in the sky (like a highway gantry sign)
+  "picture": {"image": "<script photos id>", "label": "...", "on": "cue"}   # framed AI picture in the sky
 }
 World x is in pixels along one long continuous world, so every scene of a video shares the same landscape.
 """
@@ -562,6 +563,16 @@ def draw_prop(img: Image.Image, p: dict, sx: float, t: float, pal: dict, tint):
             d.ellipse([fx - 9, fy - 9, fx + 9, fy + 9], fill=c)
     elif kind == "crowd":
         n = int(p.get("n", 6))
+        if p.get("people"):   # history crowd: small villagers in mixed clothes, cheering
+            looks = [{"outfit": "villager", "skin": "brown"}, {"outfit": "woman", "skin": "wheat", "color": "green"},
+                     {"outfit": "villager", "skin": "wheat", "color": "saffron"}, {"outfit": "woman", "skin": "brown"},
+                     {"outfit": "child", "skin": "wheat"}, {"outfit": "villager", "skin": "dark", "color": "blue"}]
+            for k in range(n):
+                ax = x - (n - 1) * 60 + k * 120
+                spr = actor_sprite("person", t + k * 0.41, p.get("action", "cheer"), (t + k * 0.3) % 1,
+                                   1 if ax < x else -1, 0.62, tint, look=looks[k % len(looks)])
+                img.alpha_composite(spr, (int(ax - spr.width / 2), int(GY - 70 - spr.height)))
+            return
         for k in range(n):
             kind2 = ("hare", "tortoise", "fawn")[k % 3]
             ax = x - (n - 1) * 70 + k * 140
@@ -714,6 +725,49 @@ def zzz(frame, x, y, t):
                fill=(255, 255, 255, int(255 * (1 - ph))), anchor="mm")
 
 
+_PIC_CACHE: dict = {}
+
+
+def picture(frame, name, label, p, rot=-3):
+    """A framed AI picture (storybook illustration) that pops into the sky, for things the code world can't draw
+    (an invention, a document, a map...). Images come from the script's "photos" (render loads them into
+    diagram.PHOTOS)."""
+    if p <= 0:
+        return
+    from .diagram import PHOTOS
+    img = PHOTOS.get(name)
+    if img is None:
+        return
+    key = (name, label, rot)
+    if key not in _PIC_CACHE:
+        side, pad, lab_h = 620, 22, (84 if label else 22)
+        card = Image.new("RGBA", (side + 2 * pad, side + pad + lab_h), (252, 248, 238, 255))
+        im = img.convert("RGB")
+        k = side / min(im.size)
+        im = im.resize((int(im.width * k) + 1, int(im.height * k) + 1), Image.LANCZOS)
+        im = im.crop(((im.width - side) // 2, (im.height - side) // 2, (im.width - side) // 2 + side,
+                      (im.height - side) // 2 + side))
+        card.paste(im, (pad, pad))
+        if label:
+            d = ImageDraw.Draw(card)
+            f = _font(44)
+            while f.getlength(label) > side and f.size > 24:
+                f = _font(f.size - 4)
+            d.text((card.width / 2, side + pad + lab_h / 2 - 4), label, font=f, fill=(60, 44, 34), anchor="mm")
+        shadow = Image.new("RGBA", (card.width + 60, card.height + 60), (0, 0, 0, 0))
+        ImageDraw.Draw(shadow).rectangle([30, 42, 30 + card.width, 42 + card.height], fill=(0, 0, 0, 110))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(14))
+        shadow.alpha_composite(card, (30, 30))
+        _PIC_CACHE[key] = shadow.rotate(rot, resample=Image.BICUBIC, expand=True)
+    base = _PIC_CACHE[key]
+    s = (0.55 + 0.45 * ease(p / 0.3)) if p < 0.3 else 1.0 + 0.015 * math.sin(p * 1.3)
+    im = base.resize((max(1, int(base.width * s)), max(1, int(base.height * s))), Image.BILINEAR)
+    if p < 0.3:
+        a = im.getchannel("A").point(lambda v: int(v * min(1.0, p / 0.18)))
+        im.putalpha(a)
+    frame.alpha_composite(im, (int(W / 2 - im.width / 2), int(600 - im.height / 2)))
+
+
 # ---------------------------------------------------------------- scene renderer
 
 def _cue_time(cue, words, default=None):
@@ -745,6 +799,8 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
     shake = _cue_time(spec.get("shake_on"), words)
     card = spec.get("card")
     card_t = _cue_time(card.get("on"), words, 0.3) if card else None
+    pic = spec.get("picture")
+    pic_t = _cue_time(pic.get("on"), words, 0.4) if pic else None
     st = []
     for a in actors:
         mv = _cue_time(a.get("move_on"), words, 0.0)
@@ -852,6 +908,8 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
                 draw_prop(frame, dict(p, front=True), p.get("x", 0) - cx, t, pal, tint)
         if card:
             sky_card(frame, card["text"], t - card_t)
+        if pic:
+            picture(frame, pic.get("image"), pic.get("label", ""), t - pic_t)
         wk = spec.get("weather")
         if fx_t is not None and t >= fx_t:
             wk = spec["fx_on"].get("weather")

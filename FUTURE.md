@@ -44,10 +44,12 @@ Ideas and planned work that are not built yet. Move an item to "Done" (or delete
 
 ## Animated world style (code-drawn, no AI images)
 
-- Gemini writes world-style scripts automatically (cast looks, places, actions on cue words).
-- History stories in the world style: **renderer built** (people with costumes, forts, palaces, ships, cannons,
-  horses, elephants, sea / desert / mountains / village / city / royal court); still needs the Gemini writer and
-  switching the daily Gumnaam Kahaniyan run to it.
+- **Done (Dec 20):** Gemini writes world-style stories (cast looks, places, actions and cue words; layout is done
+  in code by `storyreel.build_world`) and the daily Gumnaam Kahaniyan run uses them (`STORY_STYLE=world`, falls
+  back to the scrapbook style if no usable world story comes back). Framed AI pictures pop up in the sky for what
+  code can't draw; they come from the shared picture library `assets/library/` (reused across videos, new ones
+  committed by the workflow).
+- More places for science stories (lab, classroom, hospital, factory) and more props (machines, books, tools).
 - More animals and characters (elephant, ant, crow, monkey, lion…).
 - Fill the empty upper sky (birds, kites, distant mountains, more clouds).
 

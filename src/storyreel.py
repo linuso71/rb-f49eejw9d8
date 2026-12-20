@@ -240,8 +240,79 @@ LINES = {
 }
 
 
+SCRAPBOOK_VISUALS = """"look": English description for a flat cartoon (clothes, era, age) — no real photos, no text.
+Photos: 5–8 English prompts for vintage storybook illustrations of places/objects/scenes (no gore, no text,
+NEVER a portrait or face of the real historical person — show their work, tools, places, crowds from afar instead);
+each scene may reference one photo id. "banner": a short ALL CAPS place/date label or null.
+"dark": true for night / war / sad scenes.
+"""
+SCRAPBOOK_SCHEMA = """ "characters": [{"id": "...", "name": "Name", "look": "...", "voice": "..."}],
+ "photos": [{"id": "...", "prompt": "...", "label": "SHORT CAPTION"}],
+ "scenes": [{"speaker": "narrator", "say": "...", "sub": "...", "photo": "id or null", "banner": "... or null",
+              "show": ["character ids visible"], "dark": false, "music": "mystery", "emotion": "suspense"}],"""
+
+# ---- "world" style: an animated 2D cartoon world drawn in code (src/world.py, src/people.py) + a few AI pictures
+OUTFITS = ["king", "queen", "woman", "villager", "soldier", "sage", "scholar", "merchant", "british", "portuguese",
+           "child"]
+PLACES = ["meadow", "village", "city", "court", "sea", "desert", "mountains"]
+TIMES = ["day", "sunset", "night"]
+ACTIONS = ["idle", "walk", "talk", "point", "cheer", "fight", "sad", "bow", "think", "angry", "shock", "guard", "kneel"]
+PROPS = ["fort", "palace", "temple", "hut", "tent", "palm", "ship", "boat", "cannon", "throne", "flagpole", "torchpost",
+         "tree", "pine", "bush", "rock", "pond", "flowers", "crowd"]
+EFFECTS = ["rain", "fog", "fireflies", "leaves", "fire_arrows", "cannon_fire", "burning_ships"]
+LOOK_KEYS = {"skin": ["light", "wheat", "brown", "dark"],
+             "head": ["auto", "turban", "crown", "helmet", "morion", "bicorne", "cap", "veil", "none"],
+             "hold": ["none", "sword", "spear", "staff", "flag", "scroll", "telescope", "torch"],
+             "beard": ["none", "mustache", "beard", "white_beard"], "hair": ["black", "gray", "white", "brown"]}
+COLOR_NAMES = ["red", "maroon", "saffron", "orange", "yellow", "gold", "green", "blue", "navy", "purple", "pink",
+               "white", "black", "brown", "gray", "teal", "cream"]
+
+WORLD_VISUALS = f"""VISUALS: the video is an animated, flat 2D cartoon world DRAWN BY CODE. Use ONLY these building blocks.
+Character "look" (an object): {{"outfit": {"|".join(OUTFITS)}, "skin": {"|".join(LOOK_KEYS["skin"])},
+  "color": main clothes colour, "color2": second colour (colours: {", ".join(COLOR_NAMES)}),
+  "head": {"|".join(LOOK_KEYS["head"])}, "hold": {"|".join(LOOK_KEYS["hold"])},
+  "beard": {"|".join(LOOK_KEYS["beard"])}, "hair": {"|".join(LOOK_KEYS["hair"])}, "glasses": true|false,
+  "female": true|false}}. Pick the closest outfit: scientist/doctor/engineer/teacher -> scholar; farmer/worker/common
+  man -> villager; any woman -> woman (or queen); British officer -> british; any other European -> portuguese;
+  monk/saint -> sage; trader -> merchant. Indian characters: skin wheat or brown.
+Per scene:
+  "place": {"|".join(PLACES)} (court = inside a palace hall; city = town with buildings), "time": {"|".join(TIMES)}.
+  "cast": ids of characters on screen (0–4). The speaker MUST be in it (unless the speaker is the narrator).
+  "acts": {{"<id>": action}} for cast members; action: {"|".join(ACTIONS)} (bow = namaste, guard = standing guard).
+  "change": up to 2 of {{"who": id, "to": action, "on": "<ONE word copied exactly from this scene's say>"}}.
+  "enter": [ids that walk in from the side at the start], "horse": [ids riding a horse].
+  "props": up to 3 of {"|".join(PROPS)} (ship/boat only when place is sea; throne only in court).
+  "effect": null | {"|".join(EFFECTS)}, "effect_on": a word from say (when it starts).
+  "card": a 1–3 word sky signboard (a year, place or number), or null; "card_on": a word from say.
+  "picture": a picture id or null; "picture_on": a word from say. A picture is a framed illustration popping
+    up in the sky: use it to SHOW what the cartoon world cannot draw — an invention, machine, medicine,
+    document, map, building, landscape or object the line talks about.
+  "zoom_on": one dramatic word from say for a quick camera zoom, or null.
+"pictures": 3–6 pictures. Either a NEW one: {{"id", "prompt": English prompt for a vintage storybook illustration
+  (objects, inventions, places, maps, scenes from afar; no text, no gore, NEVER a portrait or face of a real person),
+  "label"}}, or one from the LIBRARY below when it fits: {{"id", "lib": "<library id>", "label"}}.
+Rules: every scene shows something: a cast or a picture. Same id = same look in every scene. A scene has a card or a
+picture, not both. Scene 1 has neither (the hook text is on screen). Vary place and time to follow the story.
+"""
+WORLD_SCHEMA = """ "characters": [{"id": "...", "name": "Name", "voice": "...", "look": {"outfit": "...", "skin": "...", "color": "...", "color2": "...", "head": "...", "hold": "...", "beard": "...", "female": false}}],
+ "pictures": [{"id": "...", "prompt": "...", "label": "SHORT CAPTION"}],
+ "scenes": [{"speaker": "narrator", "say": "...", "sub": "...", "emotion": "suspense", "music": "mystery",
+              "place": "village", "time": "day", "cast": ["..."], "acts": {"...": "talk"}, "change": [],
+              "enter": [], "horse": [], "props": ["hut"], "effect": null, "effect_on": null,
+              "card": null, "card_on": null, "picture": null, "picture_on": null, "zoom_on": null}],"""
+
+
+def _library_block(text: str) -> str:
+    from . import library
+    lines = library.shortlist(text, 30)
+    if not lines:
+        return ""
+    return "LIBRARY (pictures already made; reuse by id when one fits the line):\n" + "\n".join(lines) + "\n"
+
+
 def story_prompt(done_topics: list[str], topic: str | None = None, content: str | None = None,
-                 script: str | None = None, lang: str = "hi", instructions: str | None = None) -> str:
+                 script: str | None = None, lang: str = "hi", instructions: str | None = None,
+                 style: str = "scrapbook") -> str:
     """auto: the LLM picks a new topic. topic: write about that topic. content: use ONLY the given notes/article.
     script: keep the user's own lines word-for-word and only add what the video needs."""
     avoid = "\n".join(f"- {t}" for t in done_topics[-60:]) or "- (none yet)"
@@ -305,10 +376,6 @@ STRUCTURE (10–13 scenes, 170–220 spoken words total):
 
 Each scene has exactly one speaker. {lines}{config.numbers_rule(lang)}
 2–4 characters. voice: one of female, female_young, male, male_young, male_old, male_deep, foreigner, kid.
-"look": English description for a flat cartoon (clothes, era, age) — no real photos, no text.
-Photos: 5–8 English prompts for vintage storybook illustrations of places/objects/scenes (no gore, no text,
-NEVER a portrait or face of the real historical person — show their work, tools, places, crowds from afar instead);
-each scene may reference one photo id. "banner": a short ALL CAPS place/date label or null.
 "music" per scene: mystery | tension | thinking | proud | sad | adventure (change it only when the mood changes).
 "narrator": "male" or "female" — pick the narrator voice that best fits this story's mood (e.g. war, kings,
 explorers, adventure -> often male; science, social reform, emotional or women-led stories -> often female; vary it).
@@ -316,14 +383,230 @@ explorers, adventure -> often male; science, social reform, emotional or women-l
 {words_hint}
 Write acronyms in CAPITALS (they are spoken letter by letter) and give the full form the first time, e.g.
 "TTL, यानी Time To Live".
-"dark": true for night / war / sad scenes.
-
+{WORLD_VISUALS + _library_block(topic or instructions or content or "") if style == "world" else SCRAPBOOK_VISUALS}
 Return ONLY JSON:
 {{"topic": "short English topic name", "title": "{title_lang} reel title with an emoji, max 70 chars", "narrator": "male",
  "hook_text": "2–5 word {hook_lang} on-screen hook", "cover_text": "3–6 word {cover_lang} thumbnail text, one *starred* word, clickbait but true", "label": "GUMNAAM BHARAT",
- "characters": [{{"id": "...", "name": "Name", "look": "...", "voice": "..."}}],
- "photos": [{{"id": "...", "prompt": "...", "label": "SHORT CAPTION"}}],
- "scenes": [{{"speaker": "narrator", "say": "...", "sub": "...", "photo": "id or null", "banner": "... or null",
-              "show": ["character ids visible"], "dark": false, "music": "mystery", "emotion": "suspense"}}],
+{WORLD_SCHEMA if style == "world" else SCRAPBOOK_SCHEMA}
  "caption": "Instagram caption {cap_lang}, 2–3 lines, emojis, ends with a question; NO @handles or account names",
  "hashtags": ["#indianhistory", "... 8–12 total"]}}"""
+
+
+# ---- world style: story spec -> world script (layout decided here, never by the LLM) -------------------------------
+SLOTS = {1: [540], 2: [320, 760], 3: [230, 540, 850], 4: [160, 400, 680, 920]}   # screen x of the cast, by count
+BACK_SLOTS = [880, 170, 540]          # buildings behind the cast
+EDGE_SLOTS = [60, 1020, 1000, 80]     # small props at the edges
+PLACE_PROPS = {"village": ["hut", "palm"], "city": ["palace"], "court": ["throne"], "sea": ["palm", "ship"],
+               "desert": ["tent"], "mountains": ["pine", "rock"], "meadow": ["tree", "flowers"]}
+
+
+def _norm_word(w: str) -> str:
+    import re
+    return re.sub(r"[^\w\u0900-\u097F]|[\u0964\u0965]", "", str(w).lower())
+
+
+def _cue(cue, say: str, frac: float | None = 0.55):
+    """A cue word that really is in the line (the renderer matches its first word against spoken words).
+    Not found -> the word at about `frac` of the line (None: no cue)."""
+    toks = [t for t in say.split() if _norm_word(t)]
+    if not toks:
+        return None
+    if cue:
+        c = _norm_word(str(cue).split()[0]) if str(cue).split() else ""
+        for t in toks:
+            n = _norm_word(t)
+            if c and (n.startswith(c) or (len(n) >= 3 and c.startswith(n))):
+                return t.strip("…,.!?।\"'")
+    if frac is None:
+        return None
+    return toks[min(len(toks) - 1, int(len(toks) * frac))].strip("…,.!?।\"'")
+
+
+def _look(raw) -> dict:
+    """Coerce an LLM look (object or free text) into a people.py look with only known values."""
+    from . import people
+    if isinstance(raw, str):   # free text: guess the outfit from words in it
+        t = raw.lower()
+        guess = next((o for o, words in (
+            ("queen", ["queen", "rani"]), ("king", ["king", "raja", "maharaja"]),
+            ("british", ["british", "english officer"]), ("portuguese", ["portuguese", "dutch", "french", "european"]),
+            ("soldier", ["soldier", "warrior", "army"]), ("sage", ["sage", "monk", "saint", "rishi"]),
+            ("scholar", ["scientist", "doctor", "engineer", "teacher", "scholar", "professor"]),
+            ("merchant", ["merchant", "trader"]), ("child", ["child", "boy", "girl"]),
+            ("woman", ["woman", "lady", "mother"])) if any(w in t for w in words)), "villager")
+        raw = {"outfit": guess, "female": guess in ("queen", "woman") or "girl" in t}
+    look = {"outfit": raw.get("outfit") if raw.get("outfit") in OUTFITS else "villager"}
+    for k, allowed in LOOK_KEYS.items():
+        if raw.get(k) in allowed:
+            look[k] = raw[k]
+    for k in ("color", "color2"):
+        if isinstance(raw.get(k), str) and (raw[k].lower() in COLOR_NAMES or raw[k].startswith("#")):
+            look[k] = raw[k].lower()
+    for k in ("glasses", "female"):
+        if isinstance(raw.get(k), bool):
+            look[k] = raw[k]
+    look.setdefault("skin", "wheat" if look["outfit"] not in ("british", "portuguese") else "light")
+    if look["outfit"] in ("queen", "woman"):
+        look["female"] = True
+    people.resolve_look(look)    # raises on anything the renderer can't draw
+    return look
+
+
+def normalize_world(story: dict) -> dict:
+    """Coerce a world story into shape; raise ValueError if it isn't usable."""
+    story = dict(story)
+    chars = []
+    for k, c in enumerate(story.get("characters") or []):
+        if not isinstance(c, dict):
+            continue
+        c = dict(c)
+        c["id"] = str(c.get("id") or f"c{k}")
+        if c["id"].lower() == "narrator":
+            continue
+        c.setdefault("name", c["id"].replace("_", " ").title())
+        c.setdefault("voice", "male")
+        c["look"] = _look(c.get("look") or {})
+        chars.append(c)
+    if not chars:
+        raise ValueError("no characters")
+    story["characters"] = chars
+    pics = []
+    for k, p in enumerate(story.get("pictures") or story.get("photos") or []):
+        if isinstance(p, str):
+            p = {"id": f"p{k}", "prompt": p}
+        if isinstance(p, dict) and p.get("lib"):
+            from . import library
+            if str(p["lib"]) in library.index():
+                pics.append({"id": str(p.get("id") or f"p{k}"), "prompt": "lib:" + str(p["lib"]),
+                             "label": p.get("label") or library.index()[str(p["lib"])].get("label", "")})
+        elif isinstance(p, dict) and p.get("prompt"):
+            pics.append({"id": str(p.get("id") or f"p{k}"), "prompt": p["prompt"], "label": p.get("label") or ""})
+    story["pictures"] = pics
+    scenes = [dict(sc) for sc in story.get("scenes") or [] if isinstance(sc, dict) and sc.get("say")]
+    if len(scenes) < 6:
+        raise ValueError(f"only {len(scenes)} usable scenes")
+    story["scenes"] = scenes
+    story["style"] = "world"
+    return story
+
+
+def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None = None) -> dict:
+    import zlib
+    story = normalize_world(story)
+    lang = lang or story.get("lang") or config.LANG
+    chars = {c["id"]: c for c in story["characters"]}
+    pics = {p["id"]: p for p in story["pictures"]}
+    narrator = story.get("narrator") if story.get("narrator") in ("male", "female") else "female"
+    topic = story.get("topic", story.get("title", ""))
+    seed = zlib.crc32(topic.encode())
+    scenes, cues, last_music = [], [], None
+    place = "village"
+    for i, sc in enumerate(story["scenes"]):
+        say = sc["say"]
+        spk = sc.get("speaker", "narrator")
+        place = sc.get("place") if sc.get("place") in PLACES else place
+        time_ = sc.get("time") if sc.get("time") in TIMES else "day"
+        cast = [c for c in dict.fromkeys(str(x) for x in (sc.get("cast") or sc.get("show") or [])) if c in chars]
+        if spk in chars and spk not in cast:
+            cast.insert(0, spk)
+        cast = cast[:4]
+        pic = sc.get("picture") if sc.get("picture") in pics and i > 0 else None
+        if not cast and not pic:      # never an empty world: bring the main character back
+            cast = [next(iter(chars))]
+        cam = 200 + (seed // 7 + i * 530) % 2600          # a different stretch of the landscape per scene
+        acts = sc.get("acts") if isinstance(sc.get("acts"), dict) else {}
+        changes = {}
+        for ch in sc.get("change") or []:
+            if isinstance(ch, dict) and ch.get("who") in cast and ch.get("to") in ACTIONS and ch["who"] not in changes:
+                changes[ch["who"]] = ch
+        enter = {str(x) for x in sc.get("enter") or []}
+        horse = {str(x) for x in sc.get("horse") or []}
+        actors = []
+        for k, cid in enumerate(cast):
+            sx = SLOTS[len(cast)][k]
+            face = 1 if sx < 540 or (sx == 540 and k == 0) else -1
+            act = acts.get(cid) if acts.get(cid) in ACTIONS else ("idle" if cid == spk else "idle")
+            a = {"id": cid, "kind": "person", "look": chars[cid]["look"], "x": cam + sx, "face": face,
+                 "action": act, "name": chars[cid]["name"], "scale": 1.3 if len(cast) <= 3 else 1.15}
+            if cid in horse:
+                a.update(kind="horse", rider=chars[cid]["look"], action="idle", scale=1.0)
+            if cid in enter:
+                start = cam + (-160 if sx <= 540 else 1240)
+                a.update(x=start, to_x=cam + sx, move_on=0.0, move_dur=2.2, action="walk", then=act)
+                a.pop("face")
+                if cid in horse:
+                    a["action"] = "walk"
+                    a["then"] = "idle"
+            if cid in changes:
+                a.update(switch_on=_cue(changes[cid].get("on"), say), switch_to=changes[cid]["to"])
+            actors.append(a)
+        props, back, edge = [], list(BACK_SLOTS), list(EDGE_SLOTS)
+        wanted = [p for p in sc.get("props") or [] if p in PROPS][:3] or PLACE_PROPS.get(place, [])
+        for p in wanted:
+            if p in ("ship", "boat"):
+                if place != "sea":
+                    continue
+                n = sum(1 for q in props if q["type"] in ("ship", "boat"))
+                x0 = cam + (820 if n == 0 else 1080)
+                props.append({"type": p, "x": x0 + 160, "to_x": x0, "move_dur": 9,
+                              "y": 1300 if p == "ship" else 1240, **({"cross": True} if n else {})})
+            elif p == "throne":
+                if place == "court":
+                    props.append({"type": "throne", "x": cam + 540})
+            elif p in ("fort", "palace", "temple", "hut", "tent") and back:
+                props.append({"type": p, "x": cam + back.pop(0), "scale": 0.9})
+            elif p == "crowd":
+                props.append({"type": "crowd", "people": True, "n": 5, "x": cam + (540 if not cast else 880)})
+            elif edge:
+                props.append({"type": p, "x": cam + edge.pop(0)})
+        eff = sc.get("effect") if sc.get("effect") in EFFECTS else None
+        spec = {"place": place, "time": time_, "camera": {"from": cam, "to": cam + 50}, "zoom": [1.0, 1.06],
+                "actors": actors, "props": props, "fade_in": i == 0}
+        if spk in chars:
+            spec["speaker"] = spk
+        if eff in ("rain", "fog", "fireflies", "leaves", "fire_arrows"):
+            on = _cue(sc.get("effect_on"), say, None)
+            if on:
+                spec["fx_on"] = {"weather": eff, "on": on}
+            else:
+                spec["weather"] = eff
+        elif eff == "cannon_fire":
+            spec["props"].append({"type": "cannon", "x": cam + 120, "face": 1,
+                                  "fire_on": _cue(sc.get("effect_on"), say, 0.4)})
+        elif eff == "burning_ships" and place == "sea":
+            on = _cue(sc.get("effect_on"), say, None)
+            for q in spec["props"]:
+                if q["type"] in ("ship", "boat"):
+                    q.update({"burn_on": on} if on else {"burning": True})
+        if sc.get("card") and i > 0 and not pic:
+            spec["card"] = {"text": str(sc["card"])[:22], "on": _cue(sc.get("card_on"), say, 0.15)}
+        if pic:
+            spec["picture"] = {"image": pic, "label": pics[pic]["label"][:28],
+                               "on": _cue(sc.get("picture_on"), say, 0.2)}
+        z = _cue(sc.get("zoom_on"), say, None)
+        if z:
+            spec["punch_on"] = z
+        voice = voice_for(chars[spk].get("voice", "male") if spk in chars else "narrator", sc.get("emotion"),
+                          narrator, lang)
+        scenes.append({"say": say, "sub": sc.get("sub") or say, "emphasis": [], "image": "world",
+                       "image_prompt": "world", "world": spec, **voice})
+        m = sc.get("music")
+        if m in MUSIC and m != last_music and len(cues) < 4 and (not cues or i - cues[-1]["scene"] >= 2):
+            cues.append({"scene": i, "track": pick_track(m, topic, {c["track"] for c in cues} | (avoid_tracks or set()))})
+            last_music = m
+    if not cues or cues[0]["scene"] != 0:
+        cues.insert(0, {"scene": 0, "track": pick_track("mystery", topic,
+                                                        {c["track"] for c in cues} | (avoid_tracks or set()))})
+    used_pics = {s_["world"]["picture"]["image"] for s_ in scenes if s_["world"].get("picture")}
+    main = next(iter(chars.values()))
+    return {
+        "topic": topic or "story", "style": "world", "mood": "history",
+        "label": story.get("label", "GUMNAAM BHARAT"), "title": story.get("title", ""),
+        "hook_text": story.get("hook_text", ""), "caption": story.get("caption", ""),
+        "cover_text": story.get("cover_text", ""),
+        "cover": {"text": story.get("cover_text") or story.get("hook_text", ""), "look": main["look"]},
+        "hashtags": story.get("hashtags", []), "target_seconds": 95,
+        "photo_style": PHOTO_STYLE, "photos": {pid: pics[pid]["prompt"] for pid in used_pics},
+        "photo_labels": {pid: pics[pid]["label"] for pid in used_pics},
+        "soundtrack": cues, "scenes": scenes,
+    }

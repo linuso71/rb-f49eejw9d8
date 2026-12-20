@@ -89,6 +89,9 @@ CF_ACCOUNTS = list(reversed(_cf)) if KEY_PROFILE == "test" else _cf
 #   pexels  = free stock photos (needs PEXELS_API_KEY)
 #   ai      = AI-generated via Pollinations (free, no key)
 IMAGE_SOURCES = [x.strip() for x in env("IMAGE_SOURCES", "pexels,ai").split(",") if x.strip()]
+# Gumnaam Kahaniyan look: "world" = animated 2D world drawn in code (+ a few AI pictures), "scrapbook" = the old
+# AI-image scrapbook. World falls back to scrapbook if the LLM's world story can't be used.
+STORY_STYLE = env("STORY_STYLE", "world").lower()
 HOOK_LABEL = env("HOOK_LABEL", "")   # optional pill above the hook text, e.g. "BREAKING"
 SFX = env("SFX", "off").lower() == "on"   # whoosh at cuts + impact on the hook (off by default)
 SFX_DB = float(env("SFX_DB", "-14"))

@@ -45,23 +45,43 @@ def write_story(topic: str | None = None, content: str | None = None, script_tex
     from the user's own script."""
     from src import storyreel
     done = json.loads(STORIES.read_text()) if STORIES.exists() else []
-    prompt = storyreel.story_prompt([d["topic"] for d in done], topic, content, script_text, config.LANG, instructions)
-    for name in [p for p in config.LLM_ORDER if p in script.PROVIDERS]:
-        for attempt in range(3):
-            try:
-                raw = script.PROVIDERS[name](prompt)
-                raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M)
-                story = storyreel.normalize(json.loads(raw))   # coerce odd shapes, raise if unusable
-                assert 6 <= len(story["scenes"]) <= 16 and story.get("characters") and story.get("photos")
-                storyreel.build(story)                            # dry-run the layout: catch problems now
-                story["_provider"] = name
-                print(f"  story by {name}: {story.get('topic')} ({len(story['scenes'])} scenes)")
-                return story
-            except Exception as e:
-                print(f"  ! {name} attempt {attempt + 1}: {str(e)[:200]}")
-                if "not set" in str(e):
-                    break
+    styles = [config.STORY_STYLE] + (["scrapbook"] if config.STORY_STYLE == "world" else [])
+    for style in styles:   # world style first; the old scrapbook style only if no usable world story came back
+        prompt = storyreel.story_prompt([d["topic"] for d in done], topic, content, script_text, config.LANG,
+                                        instructions, style=style)
+        for name in [p for p in config.LLM_ORDER if p in script.PROVIDERS]:
+            for attempt in range(3):
+                try:
+                    raw = script.PROVIDERS[name](prompt)
+                    raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M)
+                    if style == "world":
+                        story = storyreel.normalize_world(json.loads(raw))
+                        assert 6 <= len(story["scenes"]) <= 16
+                        check_world(storyreel.build_world(story))   # lay out + draw one frame per scene now
+                    else:
+                        story = storyreel.normalize(json.loads(raw))   # coerce odd shapes, raise if unusable
+                        assert 6 <= len(story["scenes"]) <= 16 and story.get("characters") and story.get("photos")
+                        storyreel.build(story)                            # dry-run the layout: catch problems now
+                    story["_provider"] = name
+                    print(f"  {style} story by {name}: {story.get('topic')} ({len(story['scenes'])} scenes)")
+                    return story
+                except Exception as e:
+                    print(f"  ! {style} story, {name} attempt {attempt + 1}: {str(e)[:200]}")
+                    if "not set" in str(e):
+                        break
+        if style == "world" and len(styles) > 1:
+            print("  ! no usable world-style story: falling back to the scrapbook style")
     raise RuntimeError("no LLM could write a story (set GEMINI_API_KEY or GROQ_API_KEY)")
+
+
+def check_world(sc: dict) -> None:
+    """Draw the first frame of every scene of a world script (catches anything the renderer can't draw)."""
+    from src import world
+    for i, scene in enumerate(sc["scenes"]):
+        try:
+            next(iter(world.frames(scene["world"], [], 0.5, scene_index=i)))
+        except Exception as e:
+            raise ValueError(f"scene {i + 1} can't be drawn: {e}") from e
 
 
 def write_learn(topic: str | None = None, content: str | None = None, script_text: str | None = None,
@@ -312,7 +332,10 @@ def write(args):
                                     args.instructions)
             done = json.loads(STORIES.read_text()) if STORIES.exists() else []
             recent = {t for d in done[-3:] for t in d.get("music", [])}   # don't reuse the last 3 videos' music
-            sc = script.validate(storyreel.build(story, recent, args.bubble_style, config.LANG))
+            if story.get("style") == "world":   # code-drawn animated world (+ a few AI pictures)
+                sc = script.validate(storyreel.build_world(story, recent, config.LANG))
+            else:
+                sc = script.validate(storyreel.build(story, recent, args.bubble_style, config.LANG))
             sc["provider"] = story.get("_provider", "file")
             meta = {"mode": "topic", "story": {"title": sc["topic"], "url": "", "source": "", "image": ""},
                     "label": args.label or sc["label"], "mood": "history", "story_spec": story}
