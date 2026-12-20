@@ -44,10 +44,219 @@ permissions:
 
 concurrency: daily-story
 
+# Several video types run side by side (the daily list is the repo variable DAILY_TYPES, comma separated, default
+# gumnaam-kahaniyan; a manual run makes the one type picked). Story videos are split across machines:
+#   plan (Gemini writes the story) -> voice x3 (each voices a third of the Indic Parler lines) -> final (render, upload)
+# Other video types, re-renders and "both languages" runs use one machine each ("single").
+env:
+  VOICE_SHARDS: "3"
+
 jobs:
-  story:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      split: ${{ steps.p.outputs.split }}
+      single: ${{ steps.p.outputs.single }}
+      shards: ${{ steps.p.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Which videos, and how
+        id: p
+        env:
+          T_IN: ${{ github.event.inputs.video_type }}
+          DAILY: ${{ vars.DAILY_TYPES }}
+          L_IN: ${{ github.event.inputs.language || 'auto' }}
+          RR: ${{ github.event.inputs.rerender }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          types = [os.environ["T_IN"]] if os.environ.get("T_IN") else \
+                  [t.strip() for t in (os.environ.get("DAILY") or "gumnaam-kahaniyan").split(",") if t.strip()]
+          stories = {"gumnaam-kahaniyan", "ulti-kahani"}
+          splittable = not os.environ.get("RR") and os.environ.get("L_IN", "auto") in ("auto", "hi")
+          split = [t for t in types if t in stories and splittable]
+          single = [t for t in types if t not in split]
+          n = int(os.environ.get("VOICE_SHARDS", "3"))
+          print("split=" + json.dumps(split))
+          print("single=" + json.dumps(single))
+          print("shards=" + json.dumps(list(range(n))))
+          PY
+          cat "$GITHUB_OUTPUT"
+      - name: Missing places list (Mondays)
+        run: |
+          if [ "$(date -u +%u)" = "1" ]; then python3 tools/missing_places.py --md >> "$GITHUB_STEP_SUMMARY"; fi
+
+  # ---- split path for story videos -------------------------------------------------------------------------------
+  plan:
+    needs: setup
+    if: needs.setup.outputs.split != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        type: ${{ fromJSON(needs.setup.outputs.split) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Write the story
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY2: ${{ secrets.GEMINI_API_KEY2 }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID2: ${{ secrets.CF_ACCOUNT_ID2 }}
+          CF_API_TOKEN2: ${{ secrets.CF_API_TOKEN2 }}
+          KEY_PROFILE: prod
+          PYTHONUNBUFFERED: "1"
+          HANDLE: ${{ vars.HANDLE }}
+          INPUT_MODE: ${{ github.event.inputs.input_mode || 'auto' }}
+          INPUT_TEXT: ${{ github.event.inputs.input_text }}
+          CAPTION: ${{ github.event.inputs.caption || 'default' }}
+        run: |
+          EXTRA=""; [ "${{ matrix.type }}" = "ulti-kahani" ] && EXTRA="--series otherside"
+          uv run python -W ignore generate.py --kind story --mode "$INPUT_MODE" --text "$INPUT_TEXT" --lang hi \
+            --caption "$CAPTION" $EXTRA --plan-only plan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan-${{ matrix.type }}
+          path: plan/
+          retention-days: 3
+
+  voice:
+    needs: [setup, plan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        type: ${{ fromJSON(needs.setup.outputs.split) }}
+        shard: ${{ fromJSON(needs.setup.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan-${{ matrix.type }}
+          path: plan
+      - name: Cache Hindi voice model (Indic Parler)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface/hub/models--ai4bharat--indic-parler-tts
+            ~/.cache/huggingface/hub/models--google--flan-t5-large
+          key: hf-parler-v1
+      - name: Install Indic Parler-TTS (CPU)
+        run: ./tools/setup_parler.sh
+      - name: Voice my share of the lines
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          PYTHONUNBUFFERED: "1"
+        run: uv run python tools/voice_shard.py plan ${{ matrix.shard }} ${{ env.VOICE_SHARDS }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-${{ matrix.type }}-${{ matrix.shard }}
+          path: out/_cache/voice/parler_*.wav
+          if-no-files-found: ignore
+          retention-days: 3
+
+  final:
+    needs: [setup, plan, voice]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        type: ${{ fromJSON(needs.setup.outputs.split) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Cache generated images and music
+        uses: actions/cache@v4
+        with:
+          path: |
+            out/_cache
+            assets/music/_cache
+          key: reels-cache-${{ github.run_id }}-${{ matrix.type }}
+          restore-keys: reels-cache-
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan-${{ matrix.type }}
+          path: plan
+      - uses: actions/download-artifact@v4
+        continue-on-error: true      # a voice job with no lines to make uploads nothing
+        with:
+          pattern: voice-${{ matrix.type }}-*
+          path: out/_cache/voice
+          merge-multiple: true
+      - name: Render the video (every voice line is already made)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY2: ${{ secrets.GEMINI_API_KEY2 }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID2: ${{ secrets.CF_ACCOUNT_ID2 }}
+          CF_API_TOKEN2: ${{ secrets.CF_API_TOKEN2 }}
+          KEY_PROFILE: prod
+          PYTHONUNBUFFERED: "1"
+          HANDLE: ${{ vars.HANDLE }}
+          CAPTION: ${{ github.event.inputs.caption || 'default' }}
+        run: |
+          echo "voice lines from the voice jobs: $(ls out/_cache/voice/parler_*.wav 2>/dev/null | wc -l)"
+          uv run python -W ignore generate.py --story-file plan/story.json --lang hi --caption "$CAPTION"
+      - name: Upload to Google Drive
+        if: ${{ !cancelled() && hashFiles('out/jobs.txt') != '' }}
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+          mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          while read -r JOB; do
+            [ -z "$JOB" ] && continue
+            STATUS=$(cat "out/$JOB/voice_status.txt" 2>/dev/null || echo ok)
+            DIR="$JOB"
+            if [ "$STATUS" = "fallback" ]; then
+              DIR="${JOB}__FALLBACK_VOICES"
+              echo "::warning title=Fallback voices used::Not every line used the intended voice - see VOICE_REPORT.txt in Drive folder reels-bot/$DIR"
+            fi
+            { echo "### $JOB"; echo '```'; cat "out/$JOB/VOICE_REPORT.txt" 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            rclone copyto "out/$JOB/final.mp4"   "gdrive:reels-bot/$DIR/$JOB.mp4"
+            rclone copyto "out/$JOB/cover.jpg"   "gdrive:reels-bot/$DIR/cover.jpg"
+            rclone copyto "out/$JOB/caption.txt" "gdrive:reels-bot/$DIR/caption.txt"
+            [ -f "out/$JOB/VOICE_REPORT.txt" ] && rclone copyto "out/$JOB/VOICE_REPORT.txt" "gdrive:reels-bot/$DIR/VOICE_REPORT.txt"
+            [ -d "out/$JOB/bundle" ] && rclone copy "out/$JOB/bundle" "gdrive:reels-bot/$DIR/bundle"
+            echo "Uploaded to Drive: reels-bot/$DIR/ (voices: $STATUS)"
+          done < out/jobs.txt
+      - name: Remember the topic (no repeats)
+        if: ${{ !cancelled() && hashFiles('out/jobs.txt') != '' }}
+        run: |
+          git config user.name "reels-bot"
+          git config user.email "reels-bot@users.noreply.github.com"
+          git add data/stories.json data/otherside.json data/learn_topics.json data/posted.db assets/library   # + new library pictures
+          if ! git diff --cached --quiet; then
+            git commit -m "video: $(tr '\n' ' ' < out/jobs.txt)"
+            for i in 1 2 3 4 5; do   # other jobs of this run may push at the same time: retry
+              git pull --rebase -X theirs -q origin main && git push && break
+              sleep $((5 + RANDOM % 10))
+            done
+          fi
+
+  # ---- one machine per video: other types, re-renders, both languages ----------------------------------------------
+  single:
+    needs: setup
+    if: needs.setup.outputs.single != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        type: ${{ fromJSON(needs.setup.outputs.single) }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -56,7 +265,7 @@ jobs:
       - name: Pick voice engine
         id: engine
         env:
-          T: ${{ github.event.inputs.video_type || 'gumnaam-kahaniyan' }}
+          T: ${{ matrix.type }}
           L_IN: ${{ github.event.inputs.language || 'auto' }}
           RR: ${{ github.event.inputs.rerender }}
         run: |
@@ -105,7 +314,7 @@ jobs:
           path: |
             out/_cache
             assets/music/_cache
-          key: reels-cache-${{ github.run_id }}
+          key: reels-cache-${{ github.run_id }}-${{ matrix.type }}
           restore-keys: reels-cache-
       - name: Write and render today's story
         env:
@@ -124,7 +333,7 @@ jobs:
           RERENDER: ${{ github.event.inputs.rerender }}
           INPUT_MODE: ${{ github.event.inputs.input_mode || 'auto' }}
           INPUT_TEXT: ${{ github.event.inputs.input_text }}
-          VIDEO_TYPE: ${{ github.event.inputs.video_type || 'gumnaam-kahaniyan' }}
+          VIDEO_TYPE: ${{ matrix.type }}
           VLANG: ${{ steps.engine.outputs.lang }}
           CAPTION: ${{ github.event.inputs.caption || 'default' }}
           NEWS_STORIES: ${{ github.event.inputs.news_stories || '1' }}
@@ -170,10 +379,6 @@ jobs:
             [ -d "out/$JOB/bundle" ] && rclone copy "out/$JOB/bundle" "gdrive:reels-bot/$DIR/bundle"
             echo "Uploaded to Drive: reels-bot/$DIR/ (voices: $STATUS)"
           done < out/jobs.txt
-      - name: Missing places list (Mondays)
-        if: ${{ !cancelled() }}
-        run: |
-          if [ "$(date -u +%u)" = "1" ]; then uv run python tools/missing_places.py --md >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Remember the topic (no repeats)
         if: ${{ !cancelled() && hashFiles('out/jobs.txt') != '' }}
         run: |
@@ -182,6 +387,8 @@ jobs:
           git add data/stories.json data/otherside.json data/learn_topics.json data/posted.db assets/library   # + new library pictures
           if ! git diff --cached --quiet; then
             git commit -m "video: $(tr '\n' ' ' < out/jobs.txt)"
-            git pull --rebase -q origin main
-            git push
+            for i in 1 2 3 4 5; do   # other jobs of this run may push at the same time: retry
+              git pull --rebase -X theirs -q origin main && git push && break
+              sleep $((5 + RANDOM % 10))
+            done
           fi

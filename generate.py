@@ -153,6 +153,8 @@ def main() -> None:
     ap.add_argument("--song-spec", type=Path, help="music-video reel from a finished song + choreography spec")
     ap.add_argument("--story", action="store_true", help="history story reel; Gemini/Groq picks a new topic")
     ap.add_argument("--story-file", type=Path, help="history story reel from a story spec JSON")
+    ap.add_argument("--plan-only", type=Path, metavar="DIR",
+                    help="write the story and save the plan (story + voice lines) to DIR, then stop (GitHub split run)")
     ap.add_argument("--series", choices=list(SERIES_LOG), default="gumnaam",
                     help="story series: gumnaam = forgotten true history (Gumnaam Kahaniyan); otherside = a famous "
                          "tale retold funny from a side character's point of view (Ulti Kahani)")
@@ -257,7 +259,25 @@ def _same_subject(a, first: tuple[str, dict]) -> None:
 def make(args):
     """Make one video. Returns (job_id, meta), or None for song reels."""
     job = write(args)
+    if job and args.plan_only:
+        return save_plan(args.plan_only, *job)
     return produce(args, *job) if job else None
+
+
+def save_plan(plan: Path, wd, job_id, meta, t0):
+    """--plan-only: write the story and stop. Saves what the other GitHub jobs need: story.json (the final job renders
+    it with --story-file) and voice_jobs.json (the Indic Parler lines; voice jobs each make a share of them)."""
+    plan.mkdir(parents=True, exist_ok=True)
+    config.LANG = meta.get("lang", config.LANG)
+    (plan / "story.json").write_text(json.dumps(meta["story_spec"], indent=2, ensure_ascii=False))
+    _, jobs = tts.parler_lines(meta["script"]["scenes"])
+    for j in jobs:
+        j["out"] = Path(j["out"]).name                  # each machine writes into its own out/_cache/voice/
+    (plan / "voice_jobs.json").write_text(json.dumps(jobs, indent=1, ensure_ascii=False))
+    (plan / "lang.txt").write_text(config.LANG + "\n")
+    shutil.rmtree(wd, ignore_errors=True)                 # nothing rendered in this job
+    print(f"  plan saved to {plan}: {len(jobs)} voice lines")
+    return None
 
 
 def write(args):

@@ -276,14 +276,14 @@ def spell_acronyms(text: str, lang: str) -> str:
     return _re.sub(r"(?<![A-Za-z])[A-Z]{2,6}(?![a-z])", rep, text)
 
 
-def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
-    """Voices every scene. Engines per scene: "parler" (Indic Parler description), "gemini_voice", else edge-tts.
-    Writes scene_N.wav/mp3, returns [{audio, dur, words}] per scene."""
+def parler_lines(scenes: list[dict]) -> tuple[dict, list[dict]]:
+    """Which scenes are voiced by Indic Parler: ({scene index: cache file}, [worker jobs for lines not cached yet]).
+    The cache file name comes from the line + voice description, so any machine computes the same names
+    (the GitHub workflow voices a video's lines on several machines at once and joins the files)."""
     import hashlib
     cache = config.OUT / "_cache" / "voice"
     cache.mkdir(parents=True, exist_ok=True)
-    raw = {}
-    jobs = []
+    raw, jobs = {}, []
     for i, sc in enumerate(scenes):
         if sc.get("parler") and config.env("TTS_ENGINE", "parler") == "parler":
             key = hashlib.sha1((voice_text(sc["say"], config.LANG) + "|" + sc["parler"]).encode()).hexdigest()[:16]
@@ -291,6 +291,15 @@ def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
             if not raw[i].exists():
                 jobs.append({"text": voice_text(sc["say"], config.LANG), "description": sc["parler"],
                              "out": str(raw[i])})
+    return raw, jobs
+
+
+def synth_scenes(scenes: list[dict], workdir: Path) -> list[dict]:
+    """Voices every scene. Engines per scene: "parler" (Indic Parler description), "gemini_voice", else edge-tts.
+    Writes scene_N.wav/mp3, returns [{audio, dur, words}] per scene."""
+    import hashlib
+    cache = config.OUT / "_cache" / "voice"
+    raw, jobs = parler_lines(scenes)
     if jobs and not parler_batch(jobs, workdir):
         raise RuntimeError(f"Indic Parler failed, no backup voice is used: {parler_batch.error or 'unknown error'}")
     cb_jobs = []
