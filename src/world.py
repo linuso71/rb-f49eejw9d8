@@ -162,6 +162,7 @@ def scenery(time: str, seed: int, place: str = "meadow"):
 
 
 def _scenery_flat(time: str, seed: int, place: str = "meadow"):
+    from . import sets
     pal = place_pal(place, time)
     rnd = random.Random(seed)
     layers = []
@@ -206,6 +207,8 @@ def _scenery_flat(time: str, seed: int, place: str = "meadow"):
             ridges = [(n, b, a * 0.6, f, c, 2 if n == "near" else 0) for n, b, a, f, c, _ in ridges]
         if place in SEA:
             ridges = [("far", HZ - 40, 25, 0.12, pal["far"], 0)]
+        elif place != "mountains":      # a pale far-away range fills the empty sky above the hills
+            ridges.insert(0, ("distant", HZ - 270, 140, 0.05, mix(pal["far"], pal["sky"][1], 0.35), 0))
         for name, base, amp, factor, col, trees in ridges:
             lw = int(W + WORLD * factor + 200)
             top = int(base - amp * 2.2 - 260)
@@ -497,6 +500,7 @@ def draw_history_prop(d, p, x, t, pal, fired):
 
 
 BASE_SCALE = {"hare": 1.45, "tortoise": 1.45, "fawn": 1.45, "person": 1.0, "horse": 1.0, "elephant": 1.0}
+ANIMAL_KINDS = {"lion", "tiger", "dog", "cow", "goat", "monkey", "crow", "ant", "wild_elephant"}
 
 
 def actor_sprite(kind, t, action, ph, face, scale, tint, color=None, look=None, rider=None):
@@ -507,6 +511,9 @@ def actor_sprite(kind, t, action, ph, face, scale, tint, color=None, look=None, 
         im = people.draw_horse(t, action, ph, people._rgb(color, (120, 80, 50)), rider)
     elif kind == "elephant":
         im = people.draw_elephant(t, action, ph, people._rgb(color, (140, 140, 150)))
+    elif kind in ANIMAL_KINDS:      # src/animals.py: lion, tiger, dog, cow, goat, monkey, crow, ant, wild elephant
+        from . import animals
+        im = animals.draw(kind, t, action, ph)
     else:
         im = Image.new("RGBA", (600, 520), (0, 0, 0, 0))
         DRAW[kind](ImageDraw.Draw(im), t, action, ph, color)
@@ -625,9 +632,67 @@ def sky_objects(frame: Image.Image, time: str, t: float, cam: float):
             d.ellipse([cx + dx - r, cy + dy - r, cx + dx + r, cy + dy + r], fill=(222, 220, 204))
 
 
+@lru_cache(maxsize=16)
+def _wisp(col, k):
+    """A soft, stretched high cloud (drawn once, then reused every frame)."""
+    rnd = random.Random(k * 13 + 5)
+    w = int(rnd.uniform(320, 560))
+    im = Image.new("RGBA", (w + 80, 90), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for j in range(7):
+        cx, cy = 40 + rnd.uniform(0.1, 0.9) * w, 45 + rnd.uniform(-12, 12)
+        rx, ry = rnd.uniform(0.15, 0.32) * w, rnd.uniform(6, 13)
+        d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=tuple(col) + (120,))
+    return im.filter(ImageFilter.GaussianBlur(6))
+
+
+def sky_life(frame, time, t, cam, seed, place, kites=False):
+    """Flocks of birds crossing the sky (day and sunset) and, over villages and towns, kites on long strings."""
+    if time == "night":
+        return
+    rnd = random.Random(seed * 7 + 1)
+    d = ImageDraw.Draw(frame)
+    col = (44, 40, 52, 210) if time == "day" else (40, 24, 30, 230)
+    for f in range(2 if place not in SEA else 3):     # flocks
+        fx0, fy = rnd.uniform(-400, 1500), rnd.uniform(260, 700)
+        sp = rnd.uniform(28, 55) * rnd.choice([1, -1])
+        n = rnd.randint(3, 7)
+        cxf = (fx0 + t * sp - cam * 0.06) % 2200 - 500
+        for k in range(n):
+            bx = cxf - abs(k - n // 2) * 90 * (1 if sp > 0 else -1) + (k - n // 2) * 12
+            by = fy + abs(k - n // 2) * 42 + (k % 2) * 10 + math.sin(t * 1.3 + k) * 6
+            s = rnd.uniform(1.3, 1.8) * (1 - f * 0.25)
+            fl = math.sin(t * 9 + k * 1.7)
+            wy = -14 * fl * s
+            for side in (-1, 1):       # each wing: a curved stroke from the body out to the tip
+                d.line([(bx, by + 3 * s), (bx + side * 9 * s, by - 5 * s - 4 * fl * s), (bx + side * 24 * s, by + wy)],
+                       fill=col, width=max(3, int(3.5 * s)), joint="curve")
+    if not kites or time != "day":
+        return
+    for k, (kx0, ky0, c1, c2) in enumerate(((260, 560, (230, 60, 70), (250, 200, 60)),
+                                           (640, 250, (60, 140, 220), (250, 250, 250)))):
+        kx = kx0 - cam * 0.04 + math.sin(t * 0.9 + k) * 30
+        ky = ky0 + math.sin(t * 1.3 + k * 2) * 18
+        a = math.sin(t * 1.1 + k) * 0.18                   # sway
+        pts = [(kx + 48 * math.sin(a + q * math.pi / 2) * (1.3 if q % 2 == 0 else 1),
+                ky - 58 * math.cos(a + q * math.pi / 2) * (1.3 if q % 2 == 0 else 1)) for q in range(4)]
+        d.line([pts[2], (kx + 420 + k * 120, HZ + 200)], fill=(250, 250, 250, 120), width=2)    # string down to a roof
+        d.polygon(pts, fill=c1)
+        d.polygon([pts[0], pts[1], (kx, ky), pts[3]], fill=c2)
+        d.line([pts[0], pts[2]], fill=(90, 60, 40), width=3)
+        tail = [pts[2]]
+        for j in range(1, 6):
+            tail.append((pts[2][0] - 10 * j + math.sin(t * 5 + j) * 10, pts[2][1] + 22 * j))
+        d.line(tail, fill=c2, width=4, joint="curve")
+
+
 def clouds(frame, pal, t, cam, seed):
     rnd = random.Random(seed)
     d = ImageDraw.Draw(frame)
+    for k in range(4):            # thin high streaks, slower than the puffy clouds
+        y = rnd.uniform(170, 400)
+        x = (rnd.uniform(0, 2800) + t * rnd.uniform(3, 7) - cam * 0.03) % 2800 - 700
+        frame.alpha_composite(_wisp(pal["cloud"], k), (int(x), int(y)))
     for k in range(6):
         y = rnd.uniform(380, HZ - 260)
         x = (rnd.uniform(0, 2600) + t * rnd.uniform(6, 18) - cam * 0.08) % 2600 - 600
@@ -902,6 +967,7 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
         return a.get("action", "idle")
 
     indoor = place in INDOOR or (bd or {}).get("floor") == "indoor"
+    kites = place in ("village", "city", "farm", "meadow") and scene_index % 3 == 1
     light, finish = look.overlay(place if place != "backdrop" else "meadow", time, indoor, place == "backdrop")
     sun_x = look.LIGHT.get(time, look.LIGHT["day"])["sun"][0]
     glow = (time != "day" or bool(spec.get("fx_on")) or
@@ -922,6 +988,7 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
         if place not in INDOOR and place != "backdrop":
             sky_objects(frame, time, t, cx)
             clouds(frame, pal, t, cx, seed + 3)
+            sky_life(frame, time, t, cx, seed + scene_index, place, kites)
         for im, y0, f in layers[:-2]:
             ox = int(cx * f)
             frame.alpha_composite(im, (0, y0), (ox, 0, ox + W, im.height))
@@ -970,7 +1037,8 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
             top -= 4
             frame.alpha_composite(spr, (int(ax - spr.width / 2), int(top)))
             if speaker and a.get("id") == speaker and a.get("name"):
-                name_tag(frame, ax, top - 6, a["name"])
+                bb = spr.getchannel("A").getbbox()
+                name_tag(frame, ax, top + (bb[1] if bb else 0) - 6, a["name"])
             if act == "sleep":
                 zzz(frame, ax + 60 * face, top + 40, t)
             if a.get("emote") and a["_em"] is not None:

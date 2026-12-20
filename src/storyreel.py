@@ -259,6 +259,7 @@ OUTFITS = ["king", "queen", "woman", "villager", "soldier", "sage", "scholar", "
 PLACES = ["meadow", "village", "city", "court", "sea", "desert", "mountains", "farm", "shipyard", "lab", "clinic",
           "study", "workshop", "classroom"]
 INDOOR = {"court", "lab", "clinic", "study", "workshop", "classroom"}
+ANIMALS = ["lion", "tiger", "dog", "cow", "goat", "monkey", "crow", "ant", "wild_elephant"]
 TIMES = ["day", "sunset", "night"]
 ACTIONS = ["idle", "walk", "talk", "point", "cheer", "fight", "sad", "bow", "think", "angry", "shock", "guard", "kneel"]
 PROPS = ["fort", "palace", "temple", "hut", "tent", "palm", "ship", "boat", "cannon", "throne", "flagpole", "torchpost",
@@ -284,6 +285,9 @@ Character "look" (an object): {{"outfit": {"|".join(OUTFITS)}, "skin": {"|".join
   "female": true|false}}. Pick the closest outfit: scientist/doctor/engineer/teacher -> scholar; farmer/worker/common
   man -> villager; any woman -> woman (or queen); British officer -> british; any other European -> portuguese;
   monk/saint -> sage; trader -> merchant. Indian characters: skin wheat or brown.
+  An ANIMAL character (a fable, a loyal dog, a temple elephant, a tiger in the forest) has "animal":
+  {"|".join(ANIMALS)} instead of a look; animals use the same actions (talk opens the mouth, angry roars, cheer hops,
+  kneel lies down) and can speak in fables. Use them only when the story has them.
 Per scene:
   "place": {"|".join(PLACES)}. court = inside a palace hall; city = town with buildings; lab = science lab;
     clinic = doctor's room / hospital; study = room with books, maps and a desk (scholars, surveyors, writers);
@@ -497,7 +501,14 @@ def normalize_world(story: dict) -> dict:
             continue
         c.setdefault("name", c["id"].replace("_", " ").title())
         c.setdefault("voice", "male")
-        c["look"] = _look(c.get("look") or {})
+        lk = c.get("look") if isinstance(c.get("look"), dict) else {}
+        animal = str(c.get("animal") or lk.get("animal") or "").lower().replace(" ", "_")
+        animal = {"elephant": "wild_elephant", "bird": "crow"}.get(animal, animal)
+        if animal in ANIMALS:
+            c["animal"] = animal
+        else:
+            c.pop("animal", None)
+        c["look"] = _look(c.get("look") if isinstance(c.get("look"), (dict, str)) and not c.get("animal") else {})
         chars.append(c)
     if not chars:
         raise ValueError("no characters")
@@ -585,7 +596,11 @@ def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None =
             act = acts.get(cid) if acts.get(cid) in ACTIONS else ("idle" if cid == spk else "idle")
             a = {"id": cid, "kind": "person", "look": chars[cid]["look"], "x": cam + sx, "face": face,
                  "action": act, "name": chars[cid]["name"], "scale": 1.3 if len(cast) <= 3 else 1.15}
-            if cid in horse:
+            if chars[cid].get("animal"):     # src/animals.py
+                from .animals import SCALE as ASCALE
+                a.update(kind=chars[cid]["animal"], scale=round(a["scale"] * ASCALE[chars[cid]["animal"]], 2))
+                a.pop("look")
+            elif cid in horse:
                 a.update(kind="horse", rider=chars[cid]["look"], action="idle", scale=1.0)
             if cid in enter:
                 start = cam + (-160 if sx <= 540 else 1240)
@@ -669,7 +684,7 @@ def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None =
                                                         {c["track"] for c in cues} | (avoid_tracks or set()))})
     used_pics = {s_["world"]["picture"]["image"] for s_ in scenes if s_["world"].get("picture")}
     used_bds = {s_["world"]["backdrop"]["image"][3:] for s_ in scenes if s_["world"].get("backdrop")}
-    main = next(iter(chars.values()))
+    main = next((c for c in chars.values() if not c.get("animal")), next(iter(chars.values())))
     return {
         "topic": topic or "story", "style": "world", "mood": "history",
         "label": story.get("label", "GUMNAAM BHARAT"), "title": story.get("title", ""),

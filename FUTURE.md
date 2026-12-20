@@ -40,7 +40,8 @@ Ideas and planned work that are not built yet. Move an item to "Done" (or delete
 
 - **Built:** clickbait cover for every video (`src/cover.py`): big outlined text with a *highlighted* word,
   shocked character, circled snapshot of the video, red arrow. Gemini writes `cover_text`.
-- Let Gemini also pick the circled moment (`cover.circle`, `cover.snap_t`) and the character look per story.
+- **Done (Dec 20):** the cover character's look comes from each world story (its main human character).
+- Let Gemini also pick the circled moment (`cover.circle`, `cover.snap_t`), e.g. by naming the most shocking scene.
 
 ## Animated world style (code-drawn, no AI images)
 
@@ -56,8 +57,9 @@ Ideas and planned work that are not built yet. Move an item to "Done" (or delete
 - Gemini writes drawing code for missing places, run in a locked-down process (no keys, no network) and checked
   by Gemini looking at the rendered frame; good ones saved for reuse.
 - Weekly list of "missing places" (backdrops used) to draw in code next.
-- More animals and characters (elephant, ant, crow, monkey, lion…).
-- Fill the empty upper sky (birds, kites, distant mountains, more clouds).
+- **Done (Dec 20):** animal characters (`src/animals.py`): lion, tiger, dog, cow, goat, monkey, crow, ant and a wild
+  elephant, with the same actions as people (talk, roar, hop, lie down…). Gemini casts them with `"animal"`.
+- **Done (Dec 20):** fuller sky: a pale distant range, soft high clouds, flocks of birds, kites over villages.
 
 ## Other
 

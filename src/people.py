@@ -439,9 +439,9 @@ def draw_elephant(t, action, ph, color=(140, 140, 150), howdah=True):
     ef = math.sin(t * 2.5) * 10
     d.polygon(_ell_poly(690, 410 + bob, 70, 110, -10 + ef), fill=dk)        # ear
     d.ellipse([790, 360 + bob, 808, 378 + bob], fill=(20, 20, 20))
-    d.polygon([(400, 330 + bob), (700, 330 + bob), (720, 520 + bob), (380, 520 + bob)], fill=(170, 30, 50))  # cloth
-    d.line([(380, 512 + bob), (720, 512 + bob)], fill=(236, 186, 60), width=14)
-    if howdah:
+    if howdah:   # royal elephant: cloth and seat; a wild one has neither
+        d.polygon([(400, 330 + bob), (700, 330 + bob), (720, 520 + bob), (380, 520 + bob)], fill=(170, 30, 50))
+        d.line([(380, 512 + bob), (720, 512 + bob)], fill=(236, 186, 60), width=14)
         d.rectangle([430, 200 + bob, 670, 330 + bob], fill=(220, 170, 60))
         d.chord([420, 110 + bob, 680, 300 + bob], 180, 360, fill=(190, 40, 60))
     return im
