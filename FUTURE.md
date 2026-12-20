@@ -49,7 +49,13 @@ Ideas and planned work that are not built yet. Move an item to "Done" (or delete
   back to the scrapbook style if no usable world story comes back). Framed AI pictures pop up in the sky for what
   code can't draw; they come from the shared picture library `assets/library/` (reused across videos, new ones
   committed by the workflow).
-- More places for science stories (lab, classroom, hospital, factory) and more props (machines, books, tools).
+- **Done (Dec 20):** code-drawn lab, clinic, study, workshop, classroom, farm and shipyard plus 19 props
+  (`src/sets.py`); AI backdrops (library kind "backdrop") for places code can't draw; richer look for every scene
+  (`src/look.py`: light rays/beams, cast shadows, depth haze and blur, paper grain, glow, outlined and shaded
+  characters, varied camera moves).
+- Gemini writes drawing code for missing places, run in a locked-down process (no keys, no network) and checked
+  by Gemini looking at the rendered frame; good ones saved for reuse.
+- Weekly list of "missing places" (backdrops used) to draw in code next.
 - More animals and characters (elephant, ant, crow, monkey, lion…).
 - Fill the empty upper sky (birds, kites, distant mountains, more clouds).
 

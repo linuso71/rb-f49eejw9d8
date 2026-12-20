@@ -2,7 +2,7 @@
 
 assets/library/pictures/<id>.webp   the picture (768 px, WebP)
 assets/library/pictures/<id>.json   {"desc": the prompt it was made from, "label": "...", "tags": [...],
-                                     "added": "2026-12-20"}
+                                     "kind": "picture" | "backdrop", "added": "2026-12-20"}
 
 One small JSON per picture (no shared index file), so two GitHub runs that each add pictures never conflict when
 they push. The GitHub workflow commits assets/library together with the topic record.
@@ -51,9 +51,9 @@ def index() -> dict[str, dict]:
     return out
 
 
-def shortlist(text: str = "", n: int = 30) -> list[str]:
-    """The n pictures most related to `text` (word overlap), as "id: description" lines."""
-    idx = index()
+def shortlist(text: str = "", n: int = 30, kind: str = "picture") -> list[str]:
+    """The n pictures (or backdrops) most related to `text` (word overlap), as "id: description" lines."""
+    idx = {k: m for k, m in index().items() if m.get("kind", "picture") == kind}
     if not idx:
         return []
     q = _words(text)
@@ -66,13 +66,15 @@ def get(pid: str) -> Image.Image | None:
     return Image.open(f).convert("RGB") if f.exists() else None
 
 
-def similar(prompt: str, threshold: float = 0.6) -> str | None:
+def similar(prompt: str, threshold: float = 0.6, kind: str = "picture") -> str | None:
     """An existing picture made from (almost) the same prompt: word overlap (Jaccard) >= threshold."""
     q = _words(prompt)
     if not q:
         return None
     best, score = None, 0.0
     for k, m in index().items():
+        if m.get("kind", "picture") != kind:
+            continue
         w = _words(m.get("desc", ""))
         j = len(q & w) / max(1, len(q | w))
         if j > score:
@@ -88,7 +90,7 @@ def _new_id(label: str, prompt: str) -> str:
     return pid
 
 
-def add(img: Image.Image, prompt: str, label: str = "") -> str:
+def add(img: Image.Image, prompt: str, label: str = "", kind: str = "picture") -> str:
     DIR.mkdir(parents=True, exist_ok=True)
     pid = _new_id(label, prompt)
     im = img.convert("RGB")
@@ -97,13 +99,14 @@ def add(img: Image.Image, prompt: str, label: str = "") -> str:
         im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
     im.save(DIR / f"{pid}.webp", "WEBP", quality=82, method=6)
     tags = sorted(_words(prompt + " " + label))[:16]
-    (DIR / f"{pid}.json").write_text(json.dumps({"desc": prompt, "label": label, "tags": tags,
+    (DIR / f"{pid}.json").write_text(json.dumps({"desc": prompt, "label": label, "tags": tags, "kind": kind,
                                                  "added": time.strftime("%Y-%m-%d")}, ensure_ascii=False, indent=1))
     index.cache_clear()
     return pid
 
 
-def picture(prompt: str, seed: int, label: str = "", suffix: str = "vintage illustration, no text") -> Image.Image:
+def picture(prompt: str, seed: int, label: str = "", suffix: str = "vintage illustration, no text",
+            kind: str = "picture") -> Image.Image:
     """"lib:<id>" -> that library picture. Otherwise reuse a near-identical one, or make it with AI and save it."""
     from . import visuals
     if prompt.startswith("lib:"):
@@ -112,11 +115,11 @@ def picture(prompt: str, seed: int, label: str = "", suffix: str = "vintage illu
             print(f"      from library: {prompt[4:]}")
             return im
         raise visuals.ImageError(f"library picture {prompt[4:]!r} not found")
-    hit = similar(prompt)
+    hit = similar(prompt, kind=kind)
     if hit:
         print(f"      reused from library: {hit}")
         return get(hit)
     im = visuals.ai_image(prompt, seed, size=(1024, 1024), suffix=suffix)
     if config.env("LIBRARY_SAVE", "on") != "off":
-        print(f"      saved to library: {add(im, prompt, label)}")
+        print(f"      saved to library: {add(im, prompt, label, kind)}")
     return im

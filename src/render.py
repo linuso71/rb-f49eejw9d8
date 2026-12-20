@@ -332,6 +332,11 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
         im = library.picture(prompt, num_seed + 700 + k, (script.get("photo_labels") or {}).get(name, ""),
                              suffix=script.get("photo_style", "vintage illustration, no text"))
         diagram.PHOTOS[name] = im          # raises if it can't be made (no backup)
+    for k, (name, prompt) in enumerate((script.get("backdrops") or {}).items()):   # world style: AI places
+        print(f"    backdrop {k + 1}/{len(script['backdrops'])}: {name}")
+        from . import library
+        diagram.PHOTOS[name] = library.picture(prompt, num_seed + 800 + k, "", kind="backdrop",
+                                               suffix=script.get("backdrop_style", "flat 2D vector background"))
     if cartoon:  # dancing characters: one 4-pose sheet each
         for k, (name, desc) in enumerate((script.get("characters") or {}).items()):
             print(f"    character {k + 1}/{len(script['characters'])}: {name} (4 poses)")

@@ -89,6 +89,8 @@ def pick_track(mood: str, topic: str, used: set) -> str:
         if t not in used:
             return t
     return options[start]
+BACKDROP_STYLE = ("flat 2D vector cartoon background, simple clean shapes, soft muted colours, like an animated "
+                  "explainer video, empty place with no people, no text, wide clear floor area at the bottom")
 PHOTO_STYLE = ("vintage hand-painted storybook illustration, warm sepia tones, soft paper texture, "
                "no text, no letters, no watermark")
 STICKER_STYLE = ("flat 2D vector cartoon character, simple clean shapes, bold outlines, full body, centered, "
@@ -254,11 +256,18 @@ SCRAPBOOK_SCHEMA = """ "characters": [{"id": "...", "name": "Name", "look": "...
 # ---- "world" style: an animated 2D cartoon world drawn in code (src/world.py, src/people.py) + a few AI pictures
 OUTFITS = ["king", "queen", "woman", "villager", "soldier", "sage", "scholar", "merchant", "british", "portuguese",
            "child"]
-PLACES = ["meadow", "village", "city", "court", "sea", "desert", "mountains"]
+PLACES = ["meadow", "village", "city", "court", "sea", "desert", "mountains", "farm", "shipyard", "lab", "clinic",
+          "study", "workshop", "classroom"]
+INDOOR = {"court", "lab", "clinic", "study", "workshop", "classroom"}
 TIMES = ["day", "sunset", "night"]
 ACTIONS = ["idle", "walk", "talk", "point", "cheer", "fight", "sad", "bow", "think", "angry", "shock", "guard", "kneel"]
 PROPS = ["fort", "palace", "temple", "hut", "tent", "palm", "ship", "boat", "cannon", "throne", "flagpole", "torchpost",
-         "tree", "pine", "bush", "rock", "pond", "flowers", "crowd"]
+         "tree", "pine", "bush", "rock", "pond", "flowers", "crowd",
+         # src/sets.py: science, work and everyday things
+         "lab_table", "microscope", "telescope", "globe", "books", "bookshelf", "blackboard", "loom", "machine",
+         "plough", "well", "bed", "desk", "map", "lamp", "cart", "haystack", "ship_frame", "timber"]
+FURNITURE = {"lab_table", "microscope", "telescope", "globe", "books", "bookshelf", "blackboard", "loom", "machine",
+             "plough", "well", "bed", "desk", "map", "lamp", "cart", "haystack", "ship_frame", "timber"}
 EFFECTS = ["rain", "fog", "fireflies", "leaves", "fire_arrows", "cannon_fire", "burning_ships"]
 LOOK_KEYS = {"skin": ["light", "wheat", "brown", "dark"],
              "head": ["auto", "turban", "crown", "helmet", "morion", "bicorne", "cap", "veil", "none"],
@@ -276,21 +285,33 @@ Character "look" (an object): {{"outfit": {"|".join(OUTFITS)}, "skin": {"|".join
   man -> villager; any woman -> woman (or queen); British officer -> british; any other European -> portuguese;
   monk/saint -> sage; trader -> merchant. Indian characters: skin wheat or brown.
 Per scene:
-  "place": {"|".join(PLACES)} (court = inside a palace hall; city = town with buildings), "time": {"|".join(TIMES)}.
+  "place": {"|".join(PLACES)}. court = inside a palace hall; city = town with buildings; lab = science lab;
+    clinic = doctor's room / hospital; study = room with books, maps and a desk (scholars, surveyors, writers);
+    workshop = craft or machine workshop (weavers, smiths, inventors); classroom = school; farm = crop fields;
+    shipyard = beach where ships are built. "time": {"|".join(TIMES)}.
   "cast": ids of characters on screen (0–4). The speaker MUST be in it (unless the speaker is the narrator).
   "acts": {{"<id>": action}} for cast members; action: {"|".join(ACTIONS)} (bow = namaste, guard = standing guard).
   "change": up to 2 of {{"who": id, "to": action, "on": "<ONE word copied exactly from this scene's say>"}}.
   "enter": [ids that walk in from the side at the start], "horse": [ids riding a horse].
-  "props": up to 3 of {"|".join(PROPS)} (ship/boat only when place is sea; throne only in court).
-  "effect": null | {"|".join(EFFECTS)}, "effect_on": a word from say (when it starts).
+  "props": up to 3 of {"|".join(PROPS)} (ship/boat only at sea or shipyard; throne only in court). Pick props that
+    show the story's work: lab_table/microscope for science, bed/lamp for medicine, desk/map/globe/telescope for
+    study and surveys, loom for weaving, machine for inventions, plough/well/haystack for farming, ship_frame/timber
+    for ship building, blackboard/books for teaching.
+  "effect": null | {"|".join(EFFECTS)} (no weather indoors), "effect_on": a word from say (when it starts).
   "card": a 1–3 word sky signboard (a year, place or number), or null; "card_on": a word from say.
   "picture": a picture id or null; "picture_on": a word from say. A picture is a framed illustration popping
     up in the sky: use it to SHOW what the cartoon world cannot draw — an invention, machine, medicine,
     document, map, building, landscape or object the line talks about.
   "zoom_on": one dramatic word from say for a quick camera zoom, or null.
+  "backdrop": a backdrop id or null — ONLY when no place above fits at all (e.g. railway station, mine, printing
+    press, market, temple inside, factory floor, observatory dome). Then the backdrop is the background and
+    "place" only decides the floor.
 "pictures": 3–6 pictures. Either a NEW one: {{"id", "prompt": English prompt for a vintage storybook illustration
   (objects, inventions, places, maps, scenes from afar; no text, no gore, NEVER a portrait or face of a real person),
   "label"}}, or one from the LIBRARY below when it fits: {{"id", "lib": "<library id>", "label"}}.
+"backdrops": 0–2 AI backgrounds for those scenes: {{"id", "prompt": English description of the empty place (no people,
+  no text), "floor": "indoor"|"outdoor"}}, or one from the BACKDROP LIBRARY below: {{"id", "lib": "<library id>",
+  "floor": "indoor"|"outdoor"}}. Prefer the places above; most stories need no backdrop.
 Rules: every scene shows something: a cast or a picture. Same id = same look in every scene. A scene has a card or a
 picture, not both. Scene 1 has neither (the hook text is on screen). Vary place and time to follow the story.
 """
@@ -299,15 +320,20 @@ WORLD_SCHEMA = """ "characters": [{"id": "...", "name": "Name", "voice": "...", 
  "scenes": [{"speaker": "narrator", "say": "...", "sub": "...", "emotion": "suspense", "music": "mystery",
               "place": "village", "time": "day", "cast": ["..."], "acts": {"...": "talk"}, "change": [],
               "enter": [], "horse": [], "props": ["hut"], "effect": null, "effect_on": null,
-              "card": null, "card_on": null, "picture": null, "picture_on": null, "zoom_on": null}],"""
+              "card": null, "card_on": null, "picture": null, "picture_on": null, "zoom_on": null, "backdrop": null}],
+ "backdrops": [],"""
 
 
 def _library_block(text: str) -> str:
     from . import library
+    out = ""
     lines = library.shortlist(text, 30)
-    if not lines:
-        return ""
-    return "LIBRARY (pictures already made; reuse by id when one fits the line):\n" + "\n".join(lines) + "\n"
+    if lines:
+        out += "LIBRARY (pictures already made; reuse by id when one fits the line):\n" + "\n".join(lines) + "\n"
+    bds = library.shortlist(text, 15, kind="backdrop")
+    if bds:
+        out += "BACKDROP LIBRARY (backgrounds already made):\n" + "\n".join(bds) + "\n"
+    return out
 
 
 def story_prompt(done_topics: list[str], topic: str | None = None, content: str | None = None,
@@ -395,9 +421,15 @@ Return ONLY JSON:
 # ---- world style: story spec -> world script (layout decided here, never by the LLM) -------------------------------
 SLOTS = {1: [540], 2: [320, 760], 3: [230, 540, 850], 4: [160, 400, 680, 920]}   # screen x of the cast, by count
 BACK_SLOTS = [880, 170, 540]          # buildings behind the cast
+FURNITURE_SPOTS = [540, 140, 940, 330, 760, 40, 1040]   # screen x where furniture may stand
+FURNITURE_W = {"blackboard": 220, "map": 200, "machine": 200, "bookshelf": 190, "loom": 180, "ship_frame": 220,
+               "telescope": 120}   # how far tall things must stand from a character (low things may stand behind)
 EDGE_SLOTS = [60, 1020, 1000, 80]     # small props at the edges
 PLACE_PROPS = {"village": ["hut", "palm"], "city": ["palace"], "court": ["throne"], "sea": ["palm", "ship"],
-               "desert": ["tent"], "mountains": ["pine", "rock"], "meadow": ["tree", "flowers"]}
+               "desert": ["tent"], "mountains": ["pine", "rock"], "meadow": ["tree", "flowers"],
+               "farm": ["haystack", "well"], "shipyard": ["ship_frame", "timber"], "lab": ["lab_table", "microscope"],
+               "clinic": ["bed", "lamp"], "study": ["desk", "globe"], "workshop": ["machine", "lamp"],
+               "classroom": ["blackboard", "books"]}
 
 
 def _norm_word(w: str) -> str:
@@ -482,6 +514,20 @@ def normalize_world(story: dict) -> dict:
         elif isinstance(p, dict) and p.get("prompt"):
             pics.append({"id": str(p.get("id") or f"p{k}"), "prompt": p["prompt"], "label": p.get("label") or ""})
     story["pictures"] = pics
+    bds = []
+    for k, b in enumerate(story.get("backdrops") or []):
+        if not isinstance(b, dict):
+            continue
+        floor = "indoor" if b.get("floor") == "indoor" else "outdoor"
+        bid = str(b.get("id") or f"b{k}")
+        if b.get("lib"):
+            from . import library
+            m = library.index().get(str(b["lib"]))
+            if m and m.get("kind") == "backdrop":
+                bds.append({"id": bid, "prompt": "lib:" + str(b["lib"]), "floor": floor})
+        elif b.get("prompt"):
+            bds.append({"id": bid, "prompt": b["prompt"], "floor": floor})
+    story["backdrops"] = bds[:3]
     scenes = [dict(sc) for sc in story.get("scenes") or [] if isinstance(sc, dict) and sc.get("say")]
     if len(scenes) < 6:
         raise ValueError(f"only {len(scenes)} usable scenes")
@@ -490,12 +536,23 @@ def normalize_world(story: dict) -> dict:
     return story
 
 
+# camera moves, varied scene to scene: (pan from, pan to, (zoom start, zoom end))
+CAMERA_MOVES = [
+    (0, 40, (1.0, 1.08)),        # slow push in
+    (-70, 70, (1.06, 1.06)),     # pan right
+    (30, 10, (1.14, 1.03)),      # pull out, revealing the scene
+    (70, -70, (1.06, 1.06)),     # pan left
+    (0, 30, (1.03, 1.13)),       # stronger push in, for tension
+]
+
+
 def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None = None) -> dict:
     import zlib
     story = normalize_world(story)
     lang = lang or story.get("lang") or config.LANG
     chars = {c["id"]: c for c in story["characters"]}
     pics = {p["id"]: p for p in story["pictures"]}
+    bds = {b["id"]: b for b in story.get("backdrops") or []}
     narrator = story.get("narrator") if story.get("narrator") in ("male", "female") else "female"
     topic = story.get("topic", story.get("title", ""))
     seed = zlib.crc32(topic.encode())
@@ -541,10 +598,11 @@ def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None =
                 a.update(switch_on=_cue(changes[cid].get("on"), say), switch_to=changes[cid]["to"])
             actors.append(a)
         props, back, edge = [], list(BACK_SLOTS), list(EDGE_SLOTS)
+        cast_x, used = [SLOTS[len(cast)][k] for k in range(len(cast))], set()
         wanted = [p for p in sc.get("props") or [] if p in PROPS][:3] or PLACE_PROPS.get(place, [])
         for p in wanted:
             if p in ("ship", "boat"):
-                if place != "sea":
+                if place not in ("sea", "shipyard"):
                     continue
                 n = sum(1 for q in props if q["type"] in ("ship", "boat"))
                 x0 = cam + (820 if n == 0 else 1080)
@@ -554,17 +612,27 @@ def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None =
                 if place == "court":
                     props.append({"type": "throne", "x": cam + 540})
             elif p in ("fort", "palace", "temple", "hut", "tent") and back:
-                props.append({"type": p, "x": cam + back.pop(0), "scale": 0.9})
+                if place not in INDOOR:
+                    props.append({"type": p, "x": cam + back.pop(0), "scale": 0.9})
+            elif p in FURNITURE:      # science / work things stand on the floor beside the cast, never behind them
+                spots = [x for x in FURNITURE_SPOTS if x not in used]
+                if spots:
+                    x = max(spots, key=lambda x: min([abs(x - c) for c in cast_x] or [999]))
+                    if min([abs(x - c) for c in cast_x] or [999]) >= FURNITURE_W.get(p, 0):
+                        used.add(x)
+                        props.append({"type": p, "x": cam + x})
             elif p == "crowd":
                 props.append({"type": "crowd", "people": True, "n": 5, "x": cam + (540 if not cast else 880)})
             elif edge:
                 props.append({"type": p, "x": cam + edge.pop(0)})
         eff = sc.get("effect") if sc.get("effect") in EFFECTS else None
-        spec = {"place": place, "time": time_, "camera": {"from": cam, "to": cam + 50}, "zoom": [1.0, 1.06],
+        move = CAMERA_MOVES[(i + len(say)) % len(CAMERA_MOVES)] if i else CAMERA_MOVES[0]
+        spec = {"place": place, "time": time_, "camera": {"from": cam + move[0], "to": cam + move[1]},
+                "zoom": list(move[2]),
                 "actors": actors, "props": props, "fade_in": i == 0}
         if spk in chars:
             spec["speaker"] = spk
-        if eff in ("rain", "fog", "fireflies", "leaves", "fire_arrows"):
+        if eff in ("rain", "fog", "fireflies", "leaves", "fire_arrows") and place not in INDOOR:
             on = _cue(sc.get("effect_on"), say, None)
             if on:
                 spec["fx_on"] = {"weather": eff, "on": on}
@@ -573,7 +641,7 @@ def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None =
         elif eff == "cannon_fire":
             spec["props"].append({"type": "cannon", "x": cam + 120, "face": 1,
                                   "fire_on": _cue(sc.get("effect_on"), say, 0.4)})
-        elif eff == "burning_ships" and place == "sea":
+        elif eff == "burning_ships" and place in ("sea", "shipyard"):
             on = _cue(sc.get("effect_on"), say, None)
             for q in spec["props"]:
                 if q["type"] in ("ship", "boat"):
@@ -586,6 +654,8 @@ def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None =
         z = _cue(sc.get("zoom_on"), say, None)
         if z:
             spec["punch_on"] = z
+        if sc.get("backdrop") in bds:
+            spec["backdrop"] = {"image": "bd_" + sc["backdrop"], "floor": bds[sc["backdrop"]]["floor"]}
         voice = voice_for(chars[spk].get("voice", "male") if spk in chars else "narrator", sc.get("emotion"),
                           narrator, lang)
         scenes.append({"say": say, "sub": sc.get("sub") or say, "emphasis": [], "image": "world",
@@ -598,6 +668,7 @@ def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None =
         cues.insert(0, {"scene": 0, "track": pick_track("mystery", topic,
                                                         {c["track"] for c in cues} | (avoid_tracks or set()))})
     used_pics = {s_["world"]["picture"]["image"] for s_ in scenes if s_["world"].get("picture")}
+    used_bds = {s_["world"]["backdrop"]["image"][3:] for s_ in scenes if s_["world"].get("backdrop")}
     main = next(iter(chars.values()))
     return {
         "topic": topic or "story", "style": "world", "mood": "history",
@@ -608,5 +679,6 @@ def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None =
         "hashtags": story.get("hashtags", []), "target_seconds": 95,
         "photo_style": PHOTO_STYLE, "photos": {pid: pics[pid]["prompt"] for pid in used_pics},
         "photo_labels": {pid: pics[pid]["label"] for pid in used_pics},
+        "backdrops": {"bd_" + b: bds[b]["prompt"] for b in used_bds}, "backdrop_style": BACKDROP_STYLE,
         "soundtrack": cues, "scenes": scenes,
     }

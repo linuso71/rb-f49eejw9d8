@@ -28,7 +28,7 @@ from functools import lru_cache
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
-from . import config
+from . import config, look
 
 W, H = 1080, 1920
 HZ = 1090            # horizon line
@@ -112,6 +112,8 @@ PLACE = {   # day colours; other times are multiplied by TIMEMUL
     "sea": dict(ground=((236, 214, 166), (214, 186, 136)), path=(240, 222, 180), water=((70, 150, 200), (40, 104, 160))),
     "court": dict(wall=((236, 206, 160), (206, 166, 116)), ground=((226, 204, 176), (190, 160, 128)), path=(170, 34, 50)),
 }
+PLACE["shipyard"] = PLACE["sea"]
+SEA = ("sea", "shipyard")
 
 
 def _mul(c, m):
@@ -150,6 +152,16 @@ def _skyline(d, rnd, lw, base, col, kind):
 @lru_cache(maxsize=8)
 def scenery(time: str, seed: int, place: str = "meadow"):
     """Parallax layers: list of (image, y_offset, factor). Same seed -> same landscape at any time of day."""
+    from . import sets
+    if place in sets.ROOMS:      # lab / clinic / study / workshop / classroom (src/sets.py)
+        sky, walls, floor = sets.room(place, time, seed, W, H, HZ, WORLD)
+        fg = Image.new("RGBA", (int(W + WORLD * 1.35 + 200), 260), (0, 0, 0, 0))
+        return look.depth(sky, walls + [(floor, HZ, 1.0), (fg, H - 150, 1.35)], place, time, True, seed)
+    sky, layers = _scenery_flat(time, seed, place)
+    return look.depth(sky, layers, place, time, place in INDOOR, seed)
+
+
+def _scenery_flat(time: str, seed: int, place: str = "meadow"):
     pal = place_pal(place, time)
     rnd = random.Random(seed)
     layers = []
@@ -192,7 +204,7 @@ def scenery(time: str, seed: int, place: str = "meadow"):
             ridges[1] = ("mid", HZ - 150, 110, 0.3, pal["mid"], 30)
         if place == "desert":
             ridges = [(n, b, a * 0.6, f, c, 2 if n == "near" else 0) for n, b, a, f, c, _ in ridges]
-        if place == "sea":
+        if place in SEA:
             ridges = [("far", HZ - 40, 25, 0.12, pal["far"], 0)]
         for name, base, amp, factor, col, trees in ridges:
             lw = int(W + WORLD * factor + 200)
@@ -224,7 +236,7 @@ def scenery(time: str, seed: int, place: str = "meadow"):
     g = vgrad(gw, H - HZ, *pal["ground"]).convert("RGBA")
     d = ImageDraw.Draw(g)
     py = GY - HZ
-    if place == "sea":      # open water down to the beach
+    if place in SEA:        # open water down to the beach
         g.paste(vgrad(gw, py - 70, *pal["water"]), (0, 0))
     if place == "court":    # marble floor + red carpet
         for x in range(0, gw, 160):
@@ -232,10 +244,12 @@ def scenery(time: str, seed: int, place: str = "meadow"):
         d.rectangle([0, py - 40, gw, py + 60], fill=pal["path"])
         d.rectangle([0, py - 40, gw, py - 28], fill=_mul((230, 180, 60), TIMEMUL[time]))
         d.rectangle([0, py + 48, gw, py + 60], fill=_mul((230, 180, 60), TIMEMUL[time]))
-    elif place != "sea":
+    elif place not in SEA:
+        if place == "farm":
+            sets.farm_ground(d, gw, py, pal["ground"], rnd)
         d.rectangle([0, py - 34, gw, py + 46], fill=pal["path"])            # dirt track the characters use
         d.rectangle([0, py - 34, gw, py - 28], fill=mix(pal["path"], (0, 0, 0), 0.15))
-    if place not in ("court", "sea"):
+    if place not in ("court", "farm") + SEA:
         dense = 30 if place == "desert" else 9
         for _ in range(int(gw / dense)):                                    # grass tufts + pebbles
             x, y = rnd.uniform(0, gw), rnd.uniform(10, H - HZ)
@@ -264,7 +278,7 @@ def scenery(time: str, seed: int, place: str = "meadow"):
         fc = mix(pal["ground"][1], (0, 0, 0), 0.35)
         x = 0.0
         while x < fw:
-            x += rnd.uniform(300, 700) * (2.5 if place in ("sea", "desert") else 1)
+            x += rnd.uniform(300, 700) * (2.5 if place in ("sea", "shipyard", "desert") else 1)
             for k in range(rnd.randint(3, 6)):
                 r = rnd.uniform(50, 110)
                 cx = x + k * r * 0.9
@@ -436,7 +450,9 @@ DRAW = {"hare": draw_hare, "tortoise": draw_tortoise, "fawn": draw_fawn}
 SPEED = {"hare": {"run": 2.6, "walk": 1.4, "jump": 1.6}, "tortoise": {"walk": 0.9, "run": 1.4},
          "fawn": {"run": 2.4, "walk": 1.3, "jump": 1.5}, "person": {"walk": 1.1, "run": 1.9, "ride": 1.8},
          "horse": {"walk": 1.0, "run": 1.9}, "elephant": {"walk": 0.6, "run": 0.9}}
-HISTORY_PROPS = {"ship", "boat", "fort", "palace", "temple", "hut", "tent", "palm", "cannon", "throne", "flagpole", "torchpost"}
+from .sets import INDOOR, PROPS as SET_PROPS
+HISTORY_PROPS = {"ship", "boat", "fort", "palace", "temple", "hut", "tent", "palm", "cannon", "throne", "flagpole",
+                 "torchpost"} | set(SET_PROPS)
 
 
 def draw_history_prop(d, p, x, t, pal, fired):
@@ -470,6 +486,8 @@ def draw_history_prop(d, p, x, t, pal, fired):
         w_ = math.sin(t * 5) * 10
         d.polygon([(x, y - 520 * s), (x + 200 * s, y - 490 * s + w_), (x, y - 400 * s)],
                   fill=P._rgb(p.get("color"), (240, 140, 40)))
+    elif k in SET_PROPS:     # science / work / everyday props (src/sets.py), standing on the floor line
+        SET_PROPS[k](d, x, p.get("y", GY + 18), s, t)
     elif k == "torchpost":
         y = p.get("y", GY - 30)
         d.line([(x, y), (x, y - 300 * s)], fill=(90, 64, 40), width=12)
@@ -725,6 +743,45 @@ def zzz(frame, x, y, t):
                fill=(255, 255, 255, int(255 * (1 - ph))), anchor="mm")
 
 
+_BD_CACHE: dict = {}
+
+
+def backdrop_sky(name, img, sky0, time):
+    """The AI background fills the wall/sky area (cover-cropped), lit for the time of day, fading into the floor."""
+    key = (name, time, id(sky0))
+    if key not in _BD_CACHE:
+        h = HZ + 90
+        im = img.convert("RGB")
+        k = max(W / im.width, h / im.height)
+        im = im.resize((int(im.width * k) + 1, int(im.height * k) + 1), Image.LANCZOS)
+        im = im.crop(((im.width - W) // 2, 0, (im.width - W) // 2 + W, h))
+        if time != "day":
+            im = ImageChops.multiply(im, Image.new("RGB", im.size, TIMEMUL[time]))
+        mask = Image.new("L", (W, h), 255)
+        md = ImageDraw.Draw(mask)
+        for y in range(h - 90, h):   # soft edge into the floor
+            md.line([(0, y), (W, y)], fill=int(255 * (h - y) / 90))
+        sky = sky0.copy()
+        sky.paste(im, (0, 0), mask)
+        _BD_CACHE[key] = sky
+    return _BD_CACHE[key]
+
+
+def backdrop_floor(name, sky, time):
+    """A plain floor in the colour of the backdrop's own bottom edge, so picture and floor read as one place."""
+    key = ("floor", name, time)
+    if key not in _BD_CACHE:
+        strip = np.asarray(sky.convert("RGB").crop((0, HZ - 40, W, HZ - 10)), dtype=np.float32)
+        c = tuple(int(v) for v in strip.reshape(-1, 3).mean(0))
+        gw = W + WORLD + 200
+        g = vgrad(gw, H - HZ, mix(c, (0, 0, 0), 0.04), mix(c, (0, 0, 0), 0.35)).convert("RGBA")
+        d = ImageDraw.Draw(g)
+        for y in (30, 90, 190, 340):       # faint floor lines for depth
+            d.line([(0, y), (gw, y)], fill=mix(c, (0, 0, 0), 0.12), width=2)
+        _BD_CACHE[key] = (g, HZ, 1.0)
+    return _BD_CACHE[key]
+
+
 _PIC_CACHE: dict = {}
 
 
@@ -788,6 +845,19 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
     place = spec.get("place", "meadow")
     pal = place_pal(place, time)
     sky, layers = scenery(time, seed, place)
+    bd = spec.get("backdrop")
+    if bd:   # AI background for a place the code can't draw; the code still draws the floor and characters
+        from .diagram import PHOTOS
+        img = PHOTOS.get(bd.get("image"))
+        if img is not None:
+            floor = "classroom" if bd.get("floor") == "indoor" else "meadow"
+            pal = place_pal("meadow", time)
+            sky0, base = scenery(time, seed, floor)
+            sky = backdrop_sky(bd["image"], img, sky0, time)
+            layers = [backdrop_floor(bd["image"], sky, time), base[-1] if floor == "meadow" else base[-1]]
+            if bd.get("floor") == "indoor":
+                layers[1] = (Image.new("RGBA", (1, 1), (0, 0, 0, 0)), H - 150, 1.35)
+            place = "backdrop"
     speaker = spec.get("speaker")
     fx_t = _cue_time((spec.get("fx_on") or {}).get("on"), words) if spec.get("fx_on") else None
     tint = pal["tint"]
@@ -831,6 +901,11 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
             return a.get("action", "run") if moving else (a.get("then", "idle") if t > a["_mv"] else a.get("before", "idle"))
         return a.get("action", "idle")
 
+    indoor = place in INDOOR or (bd or {}).get("floor") == "indoor"
+    light, finish = look.overlay(place if place != "backdrop" else "meadow", time, indoor, place == "backdrop")
+    sun_x = look.LIGHT.get(time, look.LIGHT["day"])["sun"][0]
+    glow = (time != "day" or bool(spec.get("fx_on")) or
+            any(p["type"] in ("cannon", "torchpost") or p.get("burning") or p.get("_burn") is not None for p in props))
     n = int(round(dur * FPS))
     for fi in range(n):
         t = fi / FPS
@@ -844,7 +919,7 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
             cx = cam.get("x", 0)
         cx = min(WORLD, max(0, cx))
         frame = sky.copy()
-        if place != "court":
+        if place not in INDOOR and place != "backdrop":
             sky_objects(frame, time, t, cx)
             clouds(frame, pal, t, cx, seed + 3)
         for im, y0, f in layers[:-2]:
@@ -853,7 +928,7 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
         g, gy0, _ = layers[-2]
         ox = int(cx)
         frame.paste(g.crop((ox, 0, ox + W, g.height)), (0, gy0))
-        if place == "sea":
+        if place in SEA:
             waves(frame, pal, t, cx)
         hist = [p for p in props if p["type"] in HISTORY_PROPS]
         if hist:   # drawn in true colours on their own layer, then lit for the time of day
@@ -890,6 +965,9 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
                                a.get("scale", BASE_SCALE.get(a["kind"], 1.0)), tint, a.get("color"), a.get("look"),
                                a.get("rider"))
             top = GY + 20 - spr.height + a.get("dy", 0)
+            look.shadow(frame, spr, ax, top + spr.height, time, indoor, sun_x)
+            spr = look.shade(spr, time, 1 if sun_x > ax else -1, indoor)
+            top -= 4
             frame.alpha_composite(spr, (int(ax - spr.width / 2), int(top)))
             if speaker and a.get("id") == speaker and a.get("name"):
                 name_tag(frame, ax, top - 6, a["name"])
@@ -906,6 +984,9 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
                 continue
             if p.get("front") or p["type"] == "thorns":
                 draw_prop(frame, dict(p, front=True), p.get("x", 0) - cx, t, pal, tint)
+        frame.alpha_composite(light)
+        if indoor:
+            look.dust(frame, t, seed + scene_index, time)
         if card:
             sky_card(frame, card["text"], t - card_t)
         if pic:
@@ -919,20 +1000,24 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
         frame.alpha_composite(fg, (0, fy0), (ox, 0, ox + W, fg.height))
         # zoom (slow push + dramatic punch) and shake
         z = zoom[0] + (zoom[1] - zoom[0]) * ease(t / max(0.1, dur))
+        z = max(z, 1.025)          # a little room for the hand-held sway
         if punch is not None and t >= punch:
             z += 0.12 * ease((t - punch) / 0.35)
-        dx = dy = 0
+        dx, dy = look.drift(t, seed + scene_index)
         shake_t = shake if shake is not None else next((p["_fire"] for p in props if p.get("_fire") is not None
                                                          and 0 <= t - p["_fire"] < 0.5), None)
         if shake_t is not None and 0 <= t - shake_t < 0.5:
             amp = 18 * (1 - (t - shake_t) / 0.5)
-            dx, dy = amp * math.sin(t * 90), amp * math.cos(t * 70)
+            dx, dy = dx + amp * math.sin(t * 90), dy + amp * math.cos(t * 70)
         if z != 1.0 or dx or dy:
             fx, fy = W / 2 + dx, GY - 150 + dy        # zoom toward the characters
             w2, h2 = W / z, H / z
             l = min(W - w2, max(0, fx - w2 / 2))
             tp = min(H - h2, max(0, fy - h2 * (GY - 150) / H))
             frame = frame.crop((int(l), int(tp), int(l + w2), int(tp + h2))).resize((W, H), Image.BILINEAR)
+        frame.alpha_composite(finish)
+        if glow:
+            frame = look.bloom(frame.convert("RGB"), 0.6 if time == "day" else 0.8)
         if spec.get("fade_in") and t < 0.35:
-            frame = Image.blend(Image.new("RGBA", (W, H), (0, 0, 0, 255)), frame, ease(t / 0.35))
+            frame = Image.blend(Image.new(frame.mode, (W, H), 0), frame, ease(t / 0.35))
         yield frame.convert("RGB")
