@@ -13,6 +13,8 @@ Layout (positions, sizes, bubbles, name tags, voices, soundtrack) is decided her
 """
 from __future__ import annotations
 
+import json
+
 from . import config
 
 # voice archetypes -> Indic Parler-TTS description (main engine) + edge-tts settings (fallback)
@@ -232,6 +234,9 @@ def build(story: dict, avoid_tracks: set | None = None, bubble_style: str | None
 
 CTA = {"hi": "अगली कहानी आप किस पर सुनना चाहते हैं? कमेंट में बताइए, और ऐसी ही गुमनाम कहानियों के लिए फॉलो करें!",
        "en": "Which story should we tell next? Tell us in the comments, and follow for more forgotten Indian stories!"}
+# Ulti Kahani: gentle piano / strings (Kevin MacLeod, incompetech, CC BY), one per video, soft under the voice
+WARM_TRACKS = ["Touching Moments Two - Higher", "Healing", "At Rest", "Bittersweet", "Heartbreaking", "Lost Time",
+               "Meditation Impromptu 01", "Meditation Impromptu 02"]
 CTA_OTHER = {"hi": "अगली बार कौन सी कहानी उल्टी करके सुनाएँ? कमेंट में बताइए, और फॉलो करें!",
              "en": "Whose side of which story should we tell next? Tell us in the comments, and follow!"}
 LINES = {
@@ -403,30 +408,39 @@ Do NOT repeat any of these already-made topics:
     title_lang = "Hindi/Hinglish" if hi else "English"
     cap_lang = "in Hinglish (Hindi words written in English/Roman letters, NOT Devanagari)" if hi else "in English"
     if series == "otherside":
-        intro = f"""You write 60–90 second Instagram Reels for an Indian series "Ulti Kahani": famous Indian tales and fables
-retold from the side of a character the usual telling ignores or blames, and told FUNNY. Audience: Indian youth who
-know the famous version. {narration}
-TONE: witty desi humour. The side character complains, explains and roasts the famous version with light sarcasm and
-good comic timing (short punchy lines, a funny exaggeration, a callback). Warm, never mean, no vulgarity."""
-        facts = """FAITHFUL: keep the well-known events of the story as they are; only the point of view is new. The side character
-MUST be a real, named character of that original story (never a new invented witness or bystander). The side
-character tells or explains their own feelings and reasons (it may be the narrator speaking for them). Do not invent
-a different ending. Treat religious stories with respect: never mock a god, a saint or a faith, and never show or voice
-the major gods (Rama, Sita, Krishna, Shiva, Hanuman, Durga...) as on-screen characters; mention them in narration only.
-Animal fables: the animals are characters (see ANIMAL below) and speak. Prefer stories whose characters can be
-drawn: fables with the animals listed under ANIMAL, courts (Akbar, Krishnadevaraya), villages, forests.
-Most scenes show 2–3 characters together (the side character AND the others of the famous story).
-Look: a moody storybook; use "sunset" and "night" often, "rain" for the sad or dramatic moment, open places (meadow,
-village, court) and few props. Never use the hashtag #doosrapehlu or the words "Doosra Pehlu" (another channel's name)."""
-        structure = f"""STRUCTURE (10–13 scenes, 170–220 spoken words total):
-1. Hook (scene 1): "You know this story... but not from MY side." style line, from the side character.
-2. The famous version in 2 quick lines (so everyone recognises it).
-3. Then the other side: what this character wanted, feared or lost, in their own words.
-4. 3–4 short dialogue scenes spoken BY characters (speaker = character id), each one line.
-5. The famous moment, seen from their side (the twist of feeling).
-6. The punchline: a funny, relatable twist that links the story to everyday Indian life (parents, school, office,
-   relatives, neighbours), e.g. "every home has one such elephant: papa".
-7. Final scene: exactly: "{CTA_OTHER[lang]}" """
+        intro = f"""You write 60–90 second Instagram Reels for an Indian series "Ulti Kahani": a famous Indian tale or fable
+everyone learnt as a child, seen again through a HIDDEN REASON nobody asked about, so the whole story flips. Audience:
+Indian youth who know the famous version by heart. {narration}
+WHAT MAKES IT WORK (model example, do not reuse it): "The ant brought the proud elephant down... but that same night
+the ants cried the most. Because nobody asked why the elephant came to the anthill every night. The ants thought he
+came to crush their home. He came to stand guard: a bear dug up anthills at night and the elephant's thumping kept it
+away. The night the elephant fell, the bear came. Every home has such an elephant: papa's scolding feels like noise,
+but it is a guard." The twist re-explains the SAME events; the payoff is emotional and relatable.
+TONE: warm and gripping, like a friend telling a secret; a light smile here and there is good, but the twist and the
+feeling come first. No jokes that break the mood, no husband-wife or "Indian pati" clichés."""
+        facts = """THE TWIST: before writing, think of 3 possible hidden reasons and pick the one that is (a) the most surprising,
+(b) fully consistent with EVERY well-known event of the original (nothing in the famous version may be changed or
+contradicted, the ending stays the same), (c) makes the blamed or ignored character sympathetic, and (d) lands on a
+feeling the viewer knows from real life (parents, a sibling, a teacher, a friend, being misunderstood). The new reading
+is offered as "nobody ever asked...", never as a claim that the original text says it.
+CHARACTERS: the reveal is about a real character of that story (the villain, the loser, a side character); never an
+invented witness. Animals are characters (see ANIMAL below) and speak. Prefer stories whose characters can be drawn:
+fables with the animals listed under ANIMAL, Akbar's or Krishnadevaraya's court, villages, forests.
+Most scenes show 2–3 characters together. Treat religious stories with respect: never mock a god, a saint or a faith,
+and never show or voice the major gods (Rama, Sita, Krishna, Shiva, Hanuman, Durga...) as on-screen characters.
+Look: a moody storybook; use "sunset" and "night" often, "rain" for the sad moment, open places (meadow, village,
+court) and few props. Never use the hashtag #doosrapehlu or the words "Doosra Pehlu" (another channel's name)."""
+        structure = f"""STRUCTURE (11–14 scenes, 170–220 spoken words total, short spoken sentences):
+1. Hook (scene 1): the famous outcome + a painful contradiction, e.g. "चींटी ने हाथी को गिराया... पर उसी रात सबसे
+   ज़्यादा चींटियाँ ही रोईं।" Make the viewer NEED the answer.
+2. The famous version in 1–2 lines, exactly as everyone remembers it.
+3. The question nobody asked (one line).
+4. What the others believed (with 1–2 short dialogue lines, speaker = character id).
+5. The reveal, step by step: the hidden reason, shown with the characters acting it out.
+6. The famous moment again, now hurting differently (the cost of the misunderstanding).
+7. The mirror: one or two lines linking it to everyday Indian life, ending on a line people will want to share.
+8. Final scene: exactly: "{CTA_OTHER[lang]}"
+Also add to the JSON: "twist": the hidden reason in one English sentence."""
         label = "ULTI KAHANI"
     else:
         intro = f"""You write 60–90 second Instagram Reels for an Indian channel "Gumnaam Bharat": TRUE, lesser-known stories
@@ -466,6 +480,31 @@ Return ONLY JSON:
 {WORLD_SCHEMA if style == "world" else SCRAPBOOK_SCHEMA}
  "caption": "Instagram caption {cap_lang}, 2–3 lines, emojis, ends with a question; NO @handles or account names",
  "hashtags": ["#indianhistory", "... 8–12 total"]}}"""
+
+
+STORY_JUDGE = """You are a strict editor of a viral Indian Reels series that retells famous tales through a hidden reason
+nobody asked about (the twist must flip how we see the SAME events, and land on a real-life feeling).
+Story: {title}
+Twist: {twist}
+Lines (in order):
+{lines}
+Score 1-10 each: "hook" (would a scroller stop and need the answer?), "twist" (surprising AND it re-explains the famous
+events rather than adding jokes), "consistent" (true/false: every well-known event of the original still happens, same
+ending), "feeling" (does the end hit a real emotion and make people want to share or tag someone?), "clarity" (a
+viewer understands it once, no confusing jumps). Then "overall" 1-10 and "fix": the 1-3 most important changes.
+Answer ONLY JSON: {{"hook": 0, "twist": 0, "consistent": true, "feeling": 0, "clarity": 0, "overall": 0, "fix": "..."}}"""
+
+
+def judge_story(story: dict) -> dict:
+    """A second Gemini pass grades an Ulti Kahani story; weak ones are rewritten with its notes."""
+    from .script import call_gemini
+    import re as _re
+    lines = "\n".join(f"- {sc.get('speaker', '')}: {sc.get('say', '')}" for sc in story.get("scenes", []))
+    raw = call_gemini(STORY_JUDGE.format(title=story.get("topic", ""), twist=story.get("twist", "(none given)"),
+                                         lines=lines))
+    v = json.loads(_re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=_re.M))
+    v["ok"] = bool(v.get("consistent")) and int(v.get("overall", 0)) >= 8 and int(v.get("twist", 0)) >= 7
+    return v
 
 
 # ---- world style: story spec -> world script (layout decided here, never by the LLM) -------------------------------
@@ -734,6 +773,12 @@ def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None =
     used_pics = {s_["world"]["picture"]["image"] for s_ in scenes if s_["world"].get("picture")}
     used_bds = {s_["world"]["backdrop"]["image"][3:] for s_ in scenes if s_["world"].get("backdrop")}
     main = next((c for c in chars.values() if not c.get("animal")), next(iter(chars.values())))
+    extra = {}
+    if story.get("_series") == "otherside":   # one soft piano / strings bed for the whole story, like a told tale
+        import zlib as _z
+        warm = [t for t in WARM_TRACKS if t not in (avoid_tracks or set())] or WARM_TRACKS
+        cues = [{"scene": 0, "track": warm[_z.crc32((topic or "").encode()) % len(warm)]}]
+        extra["music_lufs"] = config.MUSIC_LUFS + 7   # soft piano has quiet gaps: sit ~18 dB under the voice
     return {
         "topic": topic or "story", "style": "world", "mood": "history",
         "label": "ULTI KAHANI" if story.get("_series") == "otherside" else story.get("label", "GUMNAAM BHARAT"),
@@ -747,5 +792,5 @@ def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None =
         "photo_style": PHOTO_STYLE, "photos": {pid: pics[pid]["prompt"] for pid in used_pics},
         "photo_labels": {pid: pics[pid]["label"] for pid in used_pics},
         "backdrops": {"bd_" + b: bds[b]["prompt"] for b in used_bds}, "backdrop_style": BACKDROP_STYLE,
-        "soundtrack": cues, "scenes": scenes,
+        "soundtrack": cues, "scenes": scenes, **extra,
     }

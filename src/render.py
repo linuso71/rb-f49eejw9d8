@@ -465,7 +465,7 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
         duck = "[sc]anullsink;[mus]anull[duck];"
         print("  music: original backing track")
     elif script.get("soundtrack"):
-        lufs = config.MUSIC_LUFS - (2 if script.get("style") == "scrapbook" else 0)  # stories: keep music well under speech
+        lufs = script.get("music_lufs") or (config.MUSIC_LUFS - (2 if script.get("style") == "scrapbook" else 0))
         track, credit = music.soundtrack(script["soundtrack"], offsets, total, wd / "music.wav", lufs)
         print(f"  music: {len(script['soundtrack'])}-section soundtrack")
         music_norm = "anull"  # sections are already levelled

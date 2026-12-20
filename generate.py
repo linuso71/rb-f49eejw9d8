@@ -60,6 +60,14 @@ def write_story(topic: str | None = None, content: str | None = None, script_tex
                         story = storyreel.normalize_world(json.loads(raw))
                         assert 6 <= len(story["scenes"]) <= 16
                         check_world(storyreel.build_world(story))   # lay out + draw one frame per scene now
+                        if series == "otherside":   # a second pass grades the story; weak ones are rewritten
+                            v = storyreel.judge_story(story)
+                            print(f"  story grade: {v.get('overall')}/10 (hook {v.get('hook')}, twist {v.get('twist')}, "
+                                  f"feeling {v.get('feeling')}){'' if v['ok'] else ' - rewriting: ' + str(v.get('fix'))[:160]}")
+                            if not v["ok"] and attempt < 2:
+                                prompt += (f"\n\nAN EDITOR REJECTED YOUR LAST VERSION ({v.get('overall')}/10): "
+                                           f"{v.get('fix')}\nWrite a better story (a new one if the twist was weak).")
+                                raise ValueError("story too weak")
                     else:
                         story = storyreel.normalize(json.loads(raw))   # coerce odd shapes, raise if unusable
                         assert 6 <= len(story["scenes"]) <= 16 and story.get("characters") and story.get("photos")
