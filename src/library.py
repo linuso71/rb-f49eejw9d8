@@ -90,19 +90,36 @@ def _new_id(label: str, prompt: str) -> str:
     return pid
 
 
-def add(img: Image.Image, prompt: str, label: str = "", kind: str = "picture") -> str:
+def add(img: Image.Image, prompt: str, label: str = "", kind: str = "picture", code: str | None = None) -> str:
+    """Save a picture (and, for one Gemini drew in code, its code in assets/library/code/<id>.py)."""
     DIR.mkdir(parents=True, exist_ok=True)
     pid = _new_id(label, prompt)
     im = img.convert("RGB")
-    k = 768 / max(im.size)
+    k = (1080 if code else 768) / max(im.size)     # code drawings are crisp flat shapes: keep them sharper
     if k < 1:
         im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
     im.save(DIR / f"{pid}.webp", "WEBP", quality=82, method=6)
     tags = sorted(_words(prompt + " " + label))[:16]
-    (DIR / f"{pid}.json").write_text(json.dumps({"desc": prompt, "label": label, "tags": tags, "kind": kind,
-                                                 "added": time.strftime("%Y-%m-%d")}, ensure_ascii=False, indent=1))
+    meta = {"desc": prompt, "label": label, "tags": tags, "kind": kind, "added": time.strftime("%Y-%m-%d")}
+    if code:
+        meta["source"] = "code"
+        (DIR.parent / "code").mkdir(exist_ok=True)
+        (DIR.parent / "code" / f"{pid}.py").write_text(f"# {prompt}\n# drawn by Gemini in code (src/codegen.py)\n" + code)
+    (DIR / f"{pid}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
     index.cache_clear()
     return pid
+
+
+def _used(pid: str) -> None:
+    """Count a reuse in the picture's json (shows which AI backdrops keep coming back: places worth drawing in code)."""
+    f = DIR / f"{pid}.json"
+    try:
+        meta = json.loads(f.read_text())
+        meta["used"] = int(meta.get("used", 0)) + 1
+        meta["last"] = time.strftime("%Y-%m-%d")
+        f.write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    except (OSError, ValueError):
+        pass
 
 
 def picture(prompt: str, seed: int, label: str = "", suffix: str = "vintage illustration, no text",
@@ -113,12 +130,23 @@ def picture(prompt: str, seed: int, label: str = "", suffix: str = "vintage illu
         im = get(prompt[4:])
         if im is not None:
             print(f"      from library: {prompt[4:]}")
+            _used(prompt[4:])
             return im
         raise visuals.ImageError(f"library picture {prompt[4:]!r} not found")
     hit = similar(prompt, kind=kind)
     if hit:
         print(f"      reused from library: {hit}")
+        _used(hit)
         return get(hit)
+    if kind == "backdrop" and config.env("CODE_BACKDROPS", "on") != "off":   # Gemini draws it in code first
+        from . import codegen
+        got = codegen.make(prompt)
+        if got:
+            im, code = got
+            if config.env("LIBRARY_SAVE", "on") != "off":
+                print(f"      drawn in code, saved to library: {add(im, prompt, label, kind, code)}")
+            return im
+        print("      no good code drawing: using an AI image")
     im = visuals.ai_image(prompt, seed, size=(1024, 1024), suffix=suffix)
     if config.env("LIBRARY_SAVE", "on") != "off":
         print(f"      saved to library: {add(im, prompt, label, kind)}")

@@ -150,18 +150,18 @@ def _skyline(d, rnd, lw, base, col, kind):
 
 
 @lru_cache(maxsize=8)
-def scenery(time: str, seed: int, place: str = "meadow"):
+def scenery(time: str, seed: int, place: str = "meadow", tone: str = ""):
     """Parallax layers: list of (image, y_offset, factor). Same seed -> same landscape at any time of day."""
     from . import sets
     if place in sets.ROOMS:      # lab / clinic / study / workshop / classroom (src/sets.py)
         sky, walls, floor = sets.room(place, time, seed, W, H, HZ, WORLD)
         fg = Image.new("RGBA", (int(W + WORLD * 1.35 + 200), 260), (0, 0, 0, 0))
-        return look.depth(sky, walls + [(floor, HZ, 1.0), (fg, H - 150, 1.35)], place, time, True, seed)
-    sky, layers = _scenery_flat(time, seed, place)
-    return look.depth(sky, layers, place, time, place in INDOOR, seed)
+        return look.depth(sky, walls + [(floor, HZ, 1.0), (fg, H - 150, 1.35)], place, time, True, seed, tone)
+    sky, layers = _scenery_flat(time, seed, place, tone)
+    return look.depth(sky, layers, place, time, place in INDOOR, seed, tone)
 
 
-def _scenery_flat(time: str, seed: int, place: str = "meadow"):
+def _scenery_flat(time: str, seed: int, place: str = "meadow", tone: str = ""):
     from . import sets
     pal = place_pal(place, time)
     rnd = random.Random(seed)
@@ -250,8 +250,9 @@ def _scenery_flat(time: str, seed: int, place: str = "meadow"):
     elif place not in SEA:
         if place == "farm":
             sets.farm_ground(d, gw, py, pal["ground"], rnd)
-        d.rectangle([0, py - 34, gw, py + 46], fill=pal["path"])            # dirt track the characters use
-        d.rectangle([0, py - 34, gw, py - 28], fill=mix(pal["path"], (0, 0, 0), 0.15))
+        if not (tone == "moody" and place in ("meadow", "mountains", "farm")):   # storybook look: open grass
+            d.rectangle([0, py - 34, gw, py + 46], fill=pal["path"])            # dirt track the characters use
+            d.rectangle([0, py - 34, gw, py - 28], fill=mix(pal["path"], (0, 0, 0), 0.15))
     if place not in ("court", "farm") + SEA:
         dense = 30 if place == "desert" else 9
         for _ in range(int(gw / dense)):                                    # grass tufts + pebbles
@@ -500,7 +501,7 @@ def draw_history_prop(d, p, x, t, pal, fired):
 
 
 BASE_SCALE = {"hare": 1.45, "tortoise": 1.45, "fawn": 1.45, "person": 1.0, "horse": 1.0, "elephant": 1.0}
-ANIMAL_KINDS = {"lion", "tiger", "dog", "cow", "goat", "monkey", "crow", "ant", "wild_elephant"}
+ANIMAL_KINDS = {"lion", "tiger", "dog", "jackal", "cow", "goat", "monkey", "crow", "ant", "crocodile", "wild_elephant"}
 
 
 def actor_sprite(kind, t, action, ph, face, scale, tint, color=None, look=None, rider=None):
@@ -909,7 +910,8 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
     time = spec.get("time", "day")
     place = spec.get("place", "meadow")
     pal = place_pal(place, time)
-    sky, layers = scenery(time, seed, place)
+    tone = spec.get("tone", "")
+    sky, layers = scenery(time, seed, place, tone)
     bd = spec.get("backdrop")
     if bd:   # AI background for a place the code can't draw; the code still draws the floor and characters
         from .diagram import PHOTOS
@@ -917,7 +919,7 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
         if img is not None:
             floor = "classroom" if bd.get("floor") == "indoor" else "meadow"
             pal = place_pal("meadow", time)
-            sky0, base = scenery(time, seed, floor)
+            sky0, base = scenery(time, seed, floor, tone)
             sky = backdrop_sky(bd["image"], img, sky0, time)
             layers = [backdrop_floor(bd["image"], sky, time), base[-1] if floor == "meadow" else base[-1]]
             if bd.get("floor") == "indoor":
@@ -968,7 +970,7 @@ def frames(spec: dict, words: list[dict], dur: float, seed: int = 7, scene_index
 
     indoor = place in INDOOR or (bd or {}).get("floor") == "indoor"
     kites = place in ("village", "city", "farm", "meadow") and scene_index % 3 == 1
-    light, finish = look.overlay(place if place != "backdrop" else "meadow", time, indoor, place == "backdrop")
+    light, finish = look.overlay(place if place != "backdrop" else "meadow", time, indoor, place == "backdrop", tone)
     sun_x = look.LIGHT.get(time, look.LIGHT["day"])["sun"][0]
     glow = (time != "day" or bool(spec.get("fx_on")) or
             any(p["type"] in ("cannon", "torchpost") or p.get("burning") or p.get("_burn") is not None for p in props))

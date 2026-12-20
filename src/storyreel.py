@@ -232,6 +232,8 @@ def build(story: dict, avoid_tracks: set | None = None, bubble_style: str | None
 
 CTA = {"hi": "अगली कहानी आप किस पर सुनना चाहते हैं? कमेंट में बताइए, और ऐसी ही गुमनाम कहानियों के लिए फॉलो करें!",
        "en": "Which story should we tell next? Tell us in the comments, and follow for more forgotten Indian stories!"}
+CTA_OTHER = {"hi": "अगली बार कौन सी कहानी उल्टी करके सुनाएँ? कमेंट में बताइए, और फॉलो करें!",
+             "en": "Whose side of which story should we tell next? Tell us in the comments, and follow!"}
 LINES = {
     "hi": ('"say" = Hindi in Devanagari (write numbers/years in Hindi words, e.g. "सत्रह सौ बानवे"; English names in '
            'Devanagari). "sub" = the SAME words as "say", just written in Roman letters (years as digits) - a '
@@ -259,7 +261,8 @@ OUTFITS = ["king", "queen", "woman", "villager", "soldier", "sage", "scholar", "
 PLACES = ["meadow", "village", "city", "court", "sea", "desert", "mountains", "farm", "shipyard", "lab", "clinic",
           "study", "workshop", "classroom"]
 INDOOR = {"court", "lab", "clinic", "study", "workshop", "classroom"}
-ANIMALS = ["lion", "tiger", "dog", "cow", "goat", "monkey", "crow", "ant", "wild_elephant"]
+ANIMALS = ["lion", "tiger", "dog", "jackal", "cow", "goat", "monkey", "crow", "ant", "crocodile", "wild_elephant",
+           "hare", "tortoise", "fawn"]
 TIMES = ["day", "sunset", "night"]
 ACTIONS = ["idle", "walk", "talk", "point", "cheer", "fight", "sad", "bow", "think", "angry", "shock", "guard", "kneel"]
 PROPS = ["fort", "palace", "temple", "hut", "tent", "palm", "ship", "boat", "cannon", "throne", "flagpole", "torchpost",
@@ -316,6 +319,8 @@ Per scene:
 "backdrops": 0–2 AI backgrounds for those scenes: {{"id", "prompt": English description of the empty place (no people,
   no text), "floor": "indoor"|"outdoor"}}, or one from the BACKDROP LIBRARY below: {{"id", "lib": "<library id>",
   "floor": "indoor"|"outdoor"}}. Prefer the places above; most stories need no backdrop.
+"cover_scene": the number (1 = first) of the most striking scene to show circled on the thumbnail: a dramatic
+moment with the cast in action, a picture popping up, or a big effect, not the hook or the last scene.
 Rules: every scene shows something: a cast or a picture. Same id = same look in every scene. A scene has a card or a
 picture, not both. Scene 1 has neither (the hook text is on screen). Vary place and time to follow the story.
 """
@@ -325,7 +330,8 @@ WORLD_SCHEMA = """ "characters": [{"id": "...", "name": "Name", "voice": "...", 
               "place": "village", "time": "day", "cast": ["..."], "acts": {"...": "talk"}, "change": [],
               "enter": [], "horse": [], "props": ["hut"], "effect": null, "effect_on": null,
               "card": null, "card_on": null, "picture": null, "picture_on": null, "zoom_on": null, "backdrop": null}],
- "backdrops": [],"""
+ "backdrops": [],
+ "cover_scene": 7,"""
 
 
 def _library_block(text: str) -> str:
@@ -342,7 +348,7 @@ def _library_block(text: str) -> str:
 
 def story_prompt(done_topics: list[str], topic: str | None = None, content: str | None = None,
                  script: str | None = None, lang: str = "hi", instructions: str | None = None,
-                 style: str = "scrapbook") -> str:
+                 style: str = "scrapbook", series: str = "gumnaam") -> str:
     """auto: the LLM picks a new topic. topic: write about that topic. content: use ONLY the given notes/article.
     script: keep the user's own lines word-for-word and only add what the video needs."""
     avoid = "\n".join(f"- {t}" for t in done_topics[-60:]) or "- (none yet)"
@@ -366,6 +372,15 @@ USER CONTENT:
 Use only well-documented facts about it."""
     elif instructions:
         task = "Pick the story the user's instructions below ask for (real and well documented)."
+    elif series == "otherside":
+        task = f"""Pick ONE famous Indian story and retell it from the OTHER SIDE: through the eyes of a side character, the
+"villain", or someone the usual telling forgets. Good sources: Panchatantra and Jataka tales (the crocodile in "the
+monkey and the crocodile", the jackal, the lion in "the lion and the hare", the crow, the tortoise's geese friends),
+Akbar–Birbal (a jealous courtier, the person Birbal outwitted, Akbar himself), Tenali Raman (the thief, the court
+wrestler, the king), Hitopadesha, Vikram–Betaal, and side characters of the epics told with respect (Urmila,
+Kumbhakarna, Shabari, Ekalavya, Vibhishana, Barbarik, Mandodari...).
+Do NOT repeat any of these already-made stories:
+{avoid}"""
     else:
         task = f"""Pick ONE story that is real, well documented, and NOT widely known (avoid the famous ones everyone has
 heard: Bhagat Singh, Rani Laxmibai, Shivaji's main battles, Taj Mahal, zero, Aryabhata, etc.). Good areas: forgotten
@@ -387,22 +402,53 @@ Do NOT repeat any of these already-made topics:
     cover_lang = "Hinglish" if hi else "English"
     title_lang = "Hindi/Hinglish" if hi else "English"
     cap_lang = "in Hinglish (Hindi words written in English/Roman letters, NOT Devanagari)" if hi else "in English"
-    return f"""You write 60–90 second Instagram Reels for an Indian channel "Gumnaam Bharat": TRUE, lesser-known stories
-from Indian history that make Indians proud. Audience: Indian youth. {narration}
-
-{task}
-
-FACTS: use only facts you are confident are historically documented (or given by the user). No invented names, quotes,
-numbers or dates. Dialogue lines may be dramatised but must fit the documented events. If unsure, leave it out.
-
-STRUCTURE (10–13 scenes, 170–220 spoken words total):
+    if series == "otherside":
+        intro = f"""You write 60–90 second Instagram Reels for an Indian series "Ulti Kahani": famous Indian tales and fables
+retold from the side of a character the usual telling ignores or blames, and told FUNNY. Audience: Indian youth who
+know the famous version. {narration}
+TONE: witty desi humour. The side character complains, explains and roasts the famous version with light sarcasm and
+good comic timing (short punchy lines, a funny exaggeration, a callback). Warm, never mean, no vulgarity."""
+        facts = """FAITHFUL: keep the well-known events of the story as they are; only the point of view is new. The side character
+MUST be a real, named character of that original story (never a new invented witness or bystander). The side
+character tells or explains their own feelings and reasons (it may be the narrator speaking for them). Do not invent
+a different ending. Treat religious stories with respect: never mock a god, a saint or a faith, and never show or voice
+the major gods (Rama, Sita, Krishna, Shiva, Hanuman, Durga...) as on-screen characters; mention them in narration only.
+Animal fables: the animals are characters (see ANIMAL below) and speak. Prefer stories whose characters can be
+drawn: fables with the animals listed under ANIMAL, courts (Akbar, Krishnadevaraya), villages, forests.
+Most scenes show 2–3 characters together (the side character AND the others of the famous story).
+Look: a moody storybook; use "sunset" and "night" often, "rain" for the sad or dramatic moment, open places (meadow,
+village, court) and few props. Never use the hashtag #doosrapehlu or the words "Doosra Pehlu" (another channel's name)."""
+        structure = f"""STRUCTURE (10–13 scenes, 170–220 spoken words total):
+1. Hook (scene 1): "You know this story... but not from MY side." style line, from the side character.
+2. The famous version in 2 quick lines (so everyone recognises it).
+3. Then the other side: what this character wanted, feared or lost, in their own words.
+4. 3–4 short dialogue scenes spoken BY characters (speaker = character id), each one line.
+5. The famous moment, seen from their side (the twist of feeling).
+6. The punchline: a funny, relatable twist that links the story to everyday Indian life (parents, school, office,
+   relatives, neighbours), e.g. "every home has one such elephant: papa".
+7. Final scene: exactly: "{CTA_OTHER[lang]}" """
+        label = "ULTI KAHANI"
+    else:
+        intro = f"""You write 60–90 second Instagram Reels for an Indian channel "Gumnaam Bharat": TRUE, lesser-known stories
+from Indian history that make Indians proud. Audience: Indian youth. {narration}"""
+        facts = """FACTS: use only facts you are confident are historically documented (or given by the user). No invented names, quotes,
+numbers or dates. Dialogue lines may be dramatised but must fit the documented events. If unsure, leave it out."""
+        structure = f"""STRUCTURE (10–13 scenes, 170–220 spoken words total):
 1. Hook (scene 1): a surprising claim or question in one line.
 2. Setting: year + place + main character.
 3. Problem / conflict.
 4. 2–3 short dialogue scenes spoken BY characters (speaker = character id), each one line.
 5. The turning point / achievement.
 6. Proof / legacy (what the world got from it, what it is called today).
-7. Final scene: one proud line, then exactly: "{CTA[lang]}"
+7. Final scene: one proud line, then exactly: "{CTA[lang]}" """
+        label = "GUMNAAM BHARAT"
+    return f"""{intro}
+
+{task}
+
+{facts}
+
+{structure}
 
 Each scene has exactly one speaker. {lines}{config.numbers_rule(lang)}
 2–4 characters. voice: one of female, female_young, male, male_young, male_old, male_deep, foreigner, kid.
@@ -416,7 +462,7 @@ Write acronyms in CAPITALS (they are spoken letter by letter) and give the full 
 {WORLD_VISUALS + _library_block(topic or instructions or content or "") if style == "world" else SCRAPBOOK_VISUALS}
 Return ONLY JSON:
 {{"topic": "short English topic name", "title": "{title_lang} reel title with an emoji, max 70 chars", "narrator": "male",
- "hook_text": "2–5 word {hook_lang} on-screen hook", "cover_text": "3–6 word {cover_lang} thumbnail text, one *starred* word, clickbait but true", "label": "GUMNAAM BHARAT",
+ "hook_text": "2–5 word {hook_lang} on-screen hook", "cover_text": "3–6 word {cover_lang} thumbnail text, one *starred* word, clickbait but true", "label": "{label}",
 {WORLD_SCHEMA if style == "world" else SCRAPBOOK_SCHEMA}
  "caption": "Instagram caption {cap_lang}, 2–3 lines, emojis, ends with a question; NO @handles or account names",
  "hashtags": ["#indianhistory", "... 8–12 total"]}}"""
@@ -503,7 +549,8 @@ def normalize_world(story: dict) -> dict:
         c.setdefault("voice", "male")
         lk = c.get("look") if isinstance(c.get("look"), dict) else {}
         animal = str(c.get("animal") or lk.get("animal") or "").lower().replace(" ", "_")
-        animal = {"elephant": "wild_elephant", "bird": "crow"}.get(animal, animal)
+        animal = {"elephant": "wild_elephant", "bird": "crow", "deer": "fawn", "rabbit": "hare", "turtle": "tortoise",
+                  "fox": "jackal", "wolf": "jackal", "alligator": "crocodile"}.get(animal, animal)
         if animal in ANIMALS:
             c["animal"] = animal
         else:
@@ -644,7 +691,8 @@ def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None =
         move = CAMERA_MOVES[(i + len(say)) % len(CAMERA_MOVES)] if i else CAMERA_MOVES[0]
         spec = {"place": place, "time": time_, "camera": {"from": cam + move[0], "to": cam + move[1]},
                 "zoom": list(move[2]),
-                "actors": actors, "props": props, "fade_in": i == 0}
+                "actors": actors, "props": props, "fade_in": i == 0,
+                **({"tone": "moody"} if story.get("_series") == "otherside" else {})}
         if spk in chars:
             spec["speaker"] = spk
         if eff in ("rain", "fog", "fireflies", "leaves", "fire_arrows") and place not in INDOOR:
@@ -673,7 +721,8 @@ def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None =
             spec["backdrop"] = {"image": "bd_" + sc["backdrop"], "floor": bds[sc["backdrop"]]["floor"]}
         voice = voice_for(chars[spk].get("voice", "male") if spk in chars else "narrator", sc.get("emotion"),
                           narrator, lang)
-        scenes.append({"say": say, "sub": sc.get("sub") or say, "emphasis": [], "image": "world",
+        sub = say if story.get("_series") == "otherside" else (sc.get("sub") or say)   # Ulti Kahani: Hindi-script captions
+        scenes.append({"say": say, "sub": sub, "emphasis": [], "image": "world",
                        "image_prompt": "world", "world": spec, **voice})
         m = sc.get("music")
         if m in MUSIC and m != last_music and len(cues) < 4 and (not cues or i - cues[-1]["scene"] >= 2):
@@ -687,10 +736,13 @@ def build_world(story: dict, avoid_tracks: set | None = None, lang: str | None =
     main = next((c for c in chars.values() if not c.get("animal")), next(iter(chars.values())))
     return {
         "topic": topic or "story", "style": "world", "mood": "history",
-        "label": story.get("label", "GUMNAAM BHARAT"), "title": story.get("title", ""),
+        "label": "ULTI KAHANI" if story.get("_series") == "otherside" else story.get("label", "GUMNAAM BHARAT"),
+        "title": story.get("title", ""),
         "hook_text": story.get("hook_text", ""), "caption": story.get("caption", ""),
         "cover_text": story.get("cover_text", ""),
-        "cover": {"text": story.get("cover_text") or story.get("hook_text", ""), "look": main["look"]},
+        "cover": {"text": story.get("cover_text") or story.get("hook_text", ""), "look": main["look"],
+                  **({"scene": int(story["cover_scene"]) - 1} if str(story.get("cover_scene", "")).isdigit()
+                     and 1 < int(story["cover_scene"]) < len(scenes) else {})},
         "hashtags": story.get("hashtags", []), "target_seconds": 95,
         "photo_style": PHOTO_STYLE, "photos": {pid: pics[pid]["prompt"] for pid in used_pics},
         "photo_labels": {pid: pics[pid]["label"] for pid in used_pics},

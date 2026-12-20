@@ -72,6 +72,8 @@ QUAD = {
                   patch=(110, 70, 40), snout=(232, 206, 170)),
     "cow":   dict(c=(246, 244, 238), b=(250, 248, 244), rx=260, ry=140, leg=240, hr=84, ears="side", tail="rope",
                   horns=(220, 200, 160), hump=True, spots=(70, 60, 56), snout=(236, 176, 170)),
+    "jackal": dict(c=(168, 136, 98), b=(226, 210, 180), rx=160, ry=74, leg=200, hr=64, ears="tall", tail="bushy",
+                   snout=(214, 196, 166), long_snout=True),
     "goat":  dict(c=(236, 230, 216), b=(246, 242, 232), rx=170, ry=92, leg=210, hr=66, ears="side", tail="short",
                   horns=(150, 130, 100), beard=(220, 214, 200), snout=(226, 214, 200)),
 }
@@ -116,6 +118,9 @@ def _quad(d, kind, t, action, ph):
         if P["tail"] in ("tuft", "rope"):
             ex, ey = pts[-1]
             d.ellipse([ex - 22, ey - 22, ex + 22, ey + 22], fill=P.get("mane", (90, 80, 70)))
+    elif P["tail"] == "bushy":
+        e = _pt((tx, ty), 200 - tail_up * 60 + math.sin(t * 3) * 8, 150)
+        d.polygon(_ell((tx + e[0]) / 2, (ty + e[1]) / 2, 90, 34, math.degrees(math.atan2(e[1] - ty, e[0] - tx))), fill=dk)
     elif P["tail"] == "up":
         e = _pt((tx, ty), ang + 180 - 40, 110)
         d.line([(tx, ty), e], fill=c, width=22)
@@ -153,7 +158,10 @@ def _quad(d, kind, t, action, ph):
             d.line([(hx - 10, hy - hr * 0.8), (hx - 50, hy - hr * 1.6), (hx - 90, hy - hr * 1.4)], fill=P["horns"],
                    width=16, joint="curve")
     ear = P["ears"]
-    if ear == "round":
+    if ear == "tall":
+        for ex in (-hr * 0.55, -hr * 0.05):
+            d.polygon([(hx + ex - 22, hy - hr * 0.6), (hx + ex + 4, hy - hr * 1.75), (hx + ex + 26, hy - hr * 0.55)], fill=dk)
+    elif ear == "round":
         for ex in (-hr * 0.55, hr * 0.15):
             d.ellipse([hx + ex - 26, hy - hr - 18, hx + ex + 26, hy - hr + 34], fill=dk)
     elif ear == "flop":
@@ -167,6 +175,10 @@ def _quad(d, kind, t, action, ph):
                       fill=P["stripes"])
     # snout and mouth
     sx, sy = hx + hr * 0.62, hy + hr * 0.25
+    if P.get("long_snout"):
+        sx += hr * 0.35
+        d.polygon([(hx + hr * 0.2, sy - hr * 0.45), (sx + hr * 0.5, sy - hr * 0.1), (sx + hr * 0.4, sy + hr * 0.3),
+                   (hx + hr * 0.2, sy + hr * 0.45)], fill=c)
     d.polygon(_ell(sx, sy, hr * 0.55, hr * 0.42), fill=P["snout"])
     nose = (60, 40, 40) if kind not in ("cow",) else (180, 110, 110)
     d.ellipse([sx + hr * 0.25, sy - hr * 0.28, sx + hr * 0.55, sy - hr * 0.02], fill=nose)
@@ -306,8 +318,47 @@ def _ant(d, t, action, ph):
          angry=action in ("angry", "fight"), sad=action == "sad")
 
 
-KINDS = ["lion", "tiger", "dog", "cow", "goat", "monkey", "crow", "ant", "wild_elephant"]
-SCALE = {"lion": 1.0, "tiger": 1.0, "dog": 0.8, "cow": 1.05, "goat": 0.8, "monkey": 0.85, "crow": 0.7, "ant": 0.7,
+# ---- crocodile ---------------------------------------------------------------------------------------------------
+def _crocodile(d, t, action, ph):
+    c, belly = (86, 128, 70), (196, 206, 140)
+    dk = dark(c, 0.25)
+    bob, swing, head_dy, mouth, lying, lunge, tail_up = _mood(action, t, ph)
+    p = ph * 2 * math.pi
+    walk = action in ("walk", "run")
+    by = 800 + (bob * 0.3 if not walk else 0)
+    d.ellipse([60, 866, 860, 896], fill=(0, 0, 0, 50))
+    sw = math.sin(t * 2.4 + (p if walk else 0)) * 26                       # tail sway
+    tail = [(300, by), (200, by + 10 + sw * 0.3), (110, by + 30 + sw * 0.7), (30, by + 54 + sw)]
+    for k, lx in enumerate((300, 360, 560, 620)):                           # short stubby legs
+        a = math.sin(p + k * 1.6) * (18 if walk else 0)
+        col = dk if k in (1, 2) else c
+        _limb(d, (lx, by + 20), (lx + 30 + a, 872), 30, col)
+        d.ellipse([lx + 10 + a, 860, lx + 60 + a, 880], fill=col)
+    d.line(tail, fill=c, width=60, joint="curve")
+    d.polygon([tail[-1], (tail[-1][0] - 40, tail[-1][1] + 14), (tail[-2][0], tail[-2][1] + 20)], fill=c)
+    d.polygon(_ell(460, by, 210, 62), fill=c)                               # body
+    d.polygon(_ell(470, by + 34, 170, 24), fill=belly)
+    for j in range(9):                                                      # back ridges
+        x = 280 + j * 44
+        d.polygon([(x, by - 50), (x + 16, by - 76), (x + 32, by - 50)], fill=dk)
+    gape = 70 * mouth + (30 if action in ("angry", "fight") else 0)
+    hx, hy = 680 + lunge, by - 20 + head_dy * 0.4
+    d.polygon([(hx - 40, hy - 40), (hx + 200, hy - 10 - gape), (hx + 210, hy + 4 - gape * 0.8), (hx - 30, hy + 10)],
+              fill=c)                                                       # upper jaw
+    d.polygon([(hx - 30, hy + 10), (hx + 190, hy + 20), (hx + 196, hy + 40), (hx - 30, hy + 40)], fill=dark(c, 0.1))
+    if gape > 4:
+        d.polygon([(hx - 20, hy + 8), (hx + 196, hy + 2 - gape * 0.85), (hx + 190, hy + 20)], fill=(170, 60, 60))
+    for j in range(6):                                                      # teeth
+        x = hx + 20 + j * 30
+        d.polygon([(x, hy + 14), (x + 10, hy + 14), (x + 5, hy + 26)], fill=(250, 250, 240))
+    d.ellipse([hx - 10, hy - 74, hx + 50, hy - 20], fill=c)                 # eye bump
+    _eye(d, hx + 22, hy - 48, 16, closed=(t % 4) < 0.12 or action == "sleep", angry=action in ("angry", "fight"),
+         sad=action == "sad")
+
+
+KINDS = ["lion", "tiger", "dog", "jackal", "cow", "goat", "monkey", "crow", "ant", "crocodile", "wild_elephant",
+         "hare", "tortoise", "fawn"]
+SCALE = {"jackal": 0.8, "crocodile": 1.3, "hare": 1.1, "tortoise": 1.1, "fawn": 1.1, "lion": 1.0, "tiger": 1.0, "dog": 0.8, "cow": 1.05, "goat": 0.8, "monkey": 0.85, "crow": 1.0, "ant": 0.7,
          "wild_elephant": 1.15}
 SPEED = {"walk": 1.0, "run": 1.8}
 
@@ -326,4 +377,6 @@ def draw(kind: str, t: float, action: str, ph: float) -> Image.Image:
         _crow(d, t, action, ph)
     elif kind == "ant":
         _ant(d, t, action, ph)
+    elif kind == "crocodile":
+        _crocodile(d, t, action, ph)
     return im

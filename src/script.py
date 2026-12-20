@@ -206,9 +206,17 @@ def write_roundup(stories: list[Story], instructions: str | None = None) -> dict
 
 # ---- providers -------------------------------------------------------------------
 
-def call_gemini(prompt: str) -> str:
-    """Gemini; when Google is overloaded (5xx / timeout) wait and retry, then try the lighter model."""
+def call_gemini(prompt: str, image: bytes | None = None, json_mode: bool = True) -> str:
+    """Gemini; when Google is overloaded (5xx / timeout) wait and retry, then try the lighter model.
+    image: PNG bytes to look at along with the prompt. json_mode=False for plain text (e.g. code)."""
+    import base64
     import time
+    parts = [{"text": prompt}]
+    if image is not None:
+        parts.append({"inline_data": {"mime_type": "image/png", "data": base64.b64encode(image).decode()}})
+    gen = {"temperature": 0.9}
+    if json_mode:
+        gen["responseMimeType"] = "application/json"
     if not config.GEMINI_KEYS:
         raise RuntimeError("GEMINI_API_KEY not set")
     last = None
@@ -224,8 +232,7 @@ def call_gemini(prompt: str) -> str:
             r = httpx.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                 headers={"x-goog-api-key": key},
-                json={"contents": [{"parts": [{"text": prompt}]}],
-                      "generationConfig": {"responseMimeType": "application/json", "temperature": 0.9}},
+                json={"contents": [{"parts": parts}], "generationConfig": gen},
                 timeout=180,
             )
             if r.status_code == 429 and "quota" in r.text.lower() and len(config.GEMINI_KEYS) > 1:

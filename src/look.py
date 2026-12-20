@@ -65,8 +65,23 @@ def _rim_top(im: Image.Image, col, alpha: float, px: int = 5) -> Image.Image:
     return out
 
 
-def depth(sky: Image.Image, layers: list, place: str, time: str, indoor: bool, seed: int = 0):
-    """Bake atmosphere and texture into the scenery layers. Same inputs and outputs as world.scenery()."""
+def _muted(im: Image.Image, time: str) -> Image.Image:
+    """Storybook look: softer colours, a little darker and cooler."""
+    from PIL import ImageEnhance
+    a = im.getchannel("A")
+    rgb = ImageEnhance.Color(im.convert("RGB")).enhance(0.72)
+    rgb = ImageEnhance.Brightness(rgb).enhance(0.9 if time == "day" else 0.85)
+    out = rgb.convert("RGBA")
+    out.putalpha(a)
+    return out
+
+
+def depth(sky: Image.Image, layers: list, place: str, time: str, indoor: bool, seed: int = 0, tone: str = ""):
+    """Bake atmosphere and texture into the scenery layers. Same inputs and outputs as world.scenery().
+    tone="moody": the muted storybook look (softer colours, darker grass, heavier vignette)."""
+    if tone == "moody":
+        sky = _muted(sky, time)
+        layers = [(_muted(im, time), y, f) for im, y, f in layers]
     L = LIGHT.get(time, LIGHT["day"])
     sky = _grain(sky, seed + 1, 0.02)
     haze = sky.getpixel((W // 2, 1000))[:3]
@@ -79,7 +94,7 @@ def depth(sky: Image.Image, layers: list, place: str, time: str, indoor: bool, s
             col = Image.new("RGBA", im.size, haze + (255,))
             col.putalpha(im.getchannel("A"))
             im = Image.blend(im, col, k)
-            im = _rim_top(im, L["rim"], 0.35 + 0.3 * far)
+            im = _rim_top(im, L["rim"], (0.35 + 0.3 * far) * (0.4 if time == "night" else 1.0))
             im = im.filter(ImageFilter.GaussianBlur(1.0 + 2.4 * far))
         else:                                          # the back wall sits a little soft and darker
             if f < 0.5:
@@ -106,7 +121,7 @@ def depth(sky: Image.Image, layers: list, place: str, time: str, indoor: bool, s
 
 
 @lru_cache(maxsize=12)
-def overlay(place: str, time: str, indoor: bool, backdrop: bool = False) -> tuple[Image.Image, Image.Image]:
+def overlay(place: str, time: str, indoor: bool, backdrop: bool = False, tone: str = "") -> tuple[Image.Image, Image.Image]:
     """(light, finish). light: rays/beams drawn over the scene before cards; finish: grade + vignette at the end."""
     L = LIGHT.get(time, LIGHT["day"])
     light = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -146,7 +161,12 @@ def overlay(place: str, time: str, indoor: bool, backdrop: bool = False) -> tupl
     fin[..., 3] = (ka * (1 - ys) + kb * ys) * 255
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     v = np.sqrt(((xx - W / 2) / (W * 0.62)) ** 2 + ((yy - H * 0.48) / (H * 0.6)) ** 2)
-    vig = np.clip((v - 0.62) / 0.6, 0, 1) ** 1.5 * 0.42 * 255
+    vig = np.clip((v - 0.62) / 0.6, 0, 1) ** 1.5 * (0.6 if tone == "moody" else 0.42) * 255
+    if tone == "moody":     # a cool wash also tones down the characters' bright clothes a little
+        fin[..., 0] = fin[..., 0] * 0.5 + 40 * 0.5
+        fin[..., 1] = fin[..., 1] * 0.5 + 52 * 0.5
+        fin[..., 2] = fin[..., 2] * 0.5 + 70 * 0.5
+        fin[..., 3] = np.maximum(fin[..., 3], 0.13 * 255)
     # vignette darkens: blend toward black where it's stronger than the grade
     a_g = fin[..., 3] / 255
     a_v = vig / 255

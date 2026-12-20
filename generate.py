@@ -25,6 +25,7 @@ def slug(text: str) -> str:
 
 
 STORIES = config.DATA / "stories.json"
+SERIES_LOG = {"gumnaam": STORIES, "otherside": config.DATA / "otherside.json"}   # made topics, per story series
 # Hindi AI news narrator (Indic Parler): Aman, the stories' male narrator, read like a news anchor
 NEWS_PARLER_HI = ("Aman's voice is clear and confident, reading the news at a moderate pace with a slightly expressive "
                   "tone. The recording is of very high quality, with the speaker's voice sounding clear and very close up.")
@@ -40,15 +41,16 @@ def _text_arg(v: str | None) -> str | None:
 
 
 def write_story(topic: str | None = None, content: str | None = None, script_text: str | None = None,
-                instructions: str | None = None) -> dict:
+                instructions: str | None = None, series: str = "gumnaam") -> dict:
     """Ask the LLM for a story (spec format of src/storyreel.py): auto-picked, about a topic, from content, or
     from the user's own script."""
     from src import storyreel
-    done = json.loads(STORIES.read_text()) if STORIES.exists() else []
+    log = SERIES_LOG.get(series, STORIES)
+    done = json.loads(log.read_text()) if log.exists() else []
     styles = [config.STORY_STYLE] + (["scrapbook"] if config.STORY_STYLE == "world" else [])
     for style in styles:   # world style first; the old scrapbook style only if no usable world story came back
         prompt = storyreel.story_prompt([d["topic"] for d in done], topic, content, script_text, config.LANG,
-                                        instructions, style=style)
+                                        instructions, style=style, series=series)
         for name in [p for p in config.LLM_ORDER if p in script.PROVIDERS]:
             for attempt in range(3):
                 try:
@@ -62,7 +64,7 @@ def write_story(topic: str | None = None, content: str | None = None, script_tex
                         story = storyreel.normalize(json.loads(raw))   # coerce odd shapes, raise if unusable
                         assert 6 <= len(story["scenes"]) <= 16 and story.get("characters") and story.get("photos")
                         storyreel.build(story)                            # dry-run the layout: catch problems now
-                    story["_provider"] = name
+                    story["_provider"], story["_series"] = name, series
                     print(f"  {style} story by {name}: {story.get('topic')} ({len(story['scenes'])} scenes)")
                     return story
                 except Exception as e:
@@ -143,6 +145,9 @@ def main() -> None:
     ap.add_argument("--song-spec", type=Path, help="music-video reel from a finished song + choreography spec")
     ap.add_argument("--story", action="store_true", help="history story reel; Gemini/Groq picks a new topic")
     ap.add_argument("--story-file", type=Path, help="history story reel from a story spec JSON")
+    ap.add_argument("--series", choices=list(SERIES_LOG), default="gumnaam",
+                    help="story series: gumnaam = forgotten true history (Gumnaam Kahaniyan); otherside = a famous "
+                         "tale retold funny from a side character's point of view (Ulti Kahani)")
     ap.add_argument("--story-topic", help="--story about this topic")
     ap.add_argument("--story-content", help="--story using only these notes/article (text or a .txt file)")
     ap.add_argument("--story-script", help="--story from your own script (text or a .txt file), wording kept")
@@ -329,7 +334,7 @@ def write(args):
                 story = json.loads(args.story_file.read_text())
             else:
                 story = write_story(args.story_topic, _text_arg(args.story_content), _text_arg(args.story_script),
-                                    args.instructions)
+                                    args.instructions, args.series)
             done = json.loads(STORIES.read_text()) if STORIES.exists() else []
             recent = {t for d in done[-3:] for t in d.get("music", [])}   # don't reuse the last 3 videos' music
             if story.get("style") == "world":   # code-drawn animated world (+ a few AI pictures)
@@ -505,7 +510,8 @@ def produce(args, wd, job_id, meta, t0):
     with (config.OUT / "jobs.txt").open("a") as f:            # every video made by this run (--lang both: two)
         f.write(job_id + "\n")
     if meta.get("story_spec") and not args.rerender and not args.from_job and not getattr(args, "_second", False):
-        log = LEARN_DONE if meta["story_spec"].get("_kind") in ("learn", "podcast") else STORIES
+        log = (LEARN_DONE if meta["story_spec"].get("_kind") in ("learn", "podcast")
+               else SERIES_LOG.get(meta["story_spec"].get("_series"), STORIES))
         done = json.loads(log.read_text()) if log.exists() else []
         done.append({"topic": meta["story"]["title"], "job_id": job_id,
                      "date": datetime.now(timezone.utc).date().isoformat(),

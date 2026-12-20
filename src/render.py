@@ -501,6 +501,9 @@ def render(script: dict, voice: list[dict], source: str, wd: Path, seed: str,
     try:   # clickbait thumbnail: big text + shocked character + circled snapshot (src/cover.py)
         spec = dict(script.get("cover") or {})
         spec.setdefault("badge", label)
+        k = spec.pop("scene", None)
+        if k is not None and 0 <= k < len(scenes) and "snap_t" not in spec:   # the writer's pick for the circled moment
+            spec["snap_t"] = offsets[k] + durs[k] * 0.6
         if script.get("roundup"):   # the cover text is about story 1: snapshot one of its scenes, not a later story
             first = [i for i, sc in enumerate(scenes) if sc.get("story") == 0]
             if first:

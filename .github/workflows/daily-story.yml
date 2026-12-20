@@ -8,7 +8,7 @@ on:
       video_type:
         description: "Video type"
         type: choice
-        options: [gumnaam-kahaniyan, learning-videos, ai-news, podcast]
+        options: [gumnaam-kahaniyan, ulti-kahani, learning-videos, ai-news, podcast]
         default: gumnaam-kahaniyan
       input_mode:
         description: "auto = AI picks | topic | content = your notes/article | script = your own lines | instructions = tell the AI what to make"
@@ -69,7 +69,7 @@ jobs:
           P=0; C=0   # which voice engines this run needs (edge-tts needs nothing)
           for l in $LANGS; do
             case "$T:$l" in
-              gumnaam-kahaniyan:*|learning-videos:hi|podcast:hi|ai-news:hi) P=1 ;;
+              gumnaam-kahaniyan:*|ulti-kahani:*|learning-videos:hi|podcast:hi|ai-news:hi) P=1 ;;
               ai-news:en|podcast:en) C=1 ;;
             esac
           done
@@ -143,6 +143,7 @@ jobs:
             *)               KIND=story ;;
           esac
           EXTRA=""
+          if [ "$VIDEO_TYPE" = "ulti-kahani" ]; then EXTRA="--series otherside"; fi   # famous tale, other side
           if [ "$KIND" = "news" ] && [ "$NEWS_STORIES" -gt 1 ]; then EXTRA="--roundup $NEWS_STORIES"; fi
           uv run python -W ignore generate.py --kind "$KIND" --mode "$INPUT_MODE" --text "$INPUT_TEXT" \
             --lang "$VLANG" --caption "$CAPTION" $EXTRA
@@ -169,12 +170,16 @@ jobs:
             [ -d "out/$JOB/bundle" ] && rclone copy "out/$JOB/bundle" "gdrive:reels-bot/$DIR/bundle"
             echo "Uploaded to Drive: reels-bot/$DIR/ (voices: $STATUS)"
           done < out/jobs.txt
+      - name: Missing places list (Mondays)
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$(date -u +%u)" = "1" ]; then uv run python tools/missing_places.py --md >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Remember the topic (no repeats)
         if: ${{ !cancelled() && hashFiles('out/jobs.txt') != '' }}
         run: |
           git config user.name "reels-bot"
           git config user.email "reels-bot@users.noreply.github.com"
-          git add data/stories.json data/learn_topics.json data/posted.db assets/library   # + new library pictures
+          git add data/stories.json data/otherside.json data/learn_topics.json data/posted.db assets/library   # + new library pictures
           if ! git diff --cached --quiet; then
             git commit -m "video: $(tr '\n' ' ' < out/jobs.txt)"
             git pull --rebase -q origin main

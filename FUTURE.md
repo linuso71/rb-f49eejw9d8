@@ -22,8 +22,10 @@ Ideas and planned work that are not built yet. Move an item to "Done" (or delete
 - **English learning videos** (deep English voice, e.g. edge Christopher).
 - **AI / tech news channel upgrade:** Parler voice, Hinglish captions, a meme/screenshot visual style
   (big bold text, article headlines, reaction images).
-- **"Other side of a famous story" series** (Panchatantra, Akbar–Birbal, Tenali Raman, mythology side
-  characters) in the animated world style, written by Gemini.
+- **Done (Dec 20): "Ulti Kahani" series** (`--series otherside`, workflow type `ulti-kahani`): famous tales
+  (Panchatantra, Akbar–Birbal, Tenali Raman, epic side characters) retold funny from a side character's view, in a
+  moody storybook look (`tone: "moody"`), Hindi-script captions, own topic log `data/otherside.json`.
+- Ulti Kahani on a daily schedule (manual only for now).
 
 ## Podcast reels (two hosts, Chatterbox voices)
 
@@ -41,7 +43,7 @@ Ideas and planned work that are not built yet. Move an item to "Done" (or delete
 - **Built:** clickbait cover for every video (`src/cover.py`): big outlined text with a *highlighted* word,
   shocked character, circled snapshot of the video, red arrow. Gemini writes `cover_text`.
 - **Done (Dec 20):** the cover character's look comes from each world story (its main human character).
-- Let Gemini also pick the circled moment (`cover.circle`, `cover.snap_t`), e.g. by naming the most shocking scene.
+- **Done (Dec 20):** Gemini picks the circled scene (`cover_scene`); the snapshot is taken from it.
 
 ## Animated world style (code-drawn, no AI images)
 
@@ -54,11 +56,13 @@ Ideas and planned work that are not built yet. Move an item to "Done" (or delete
   (`src/sets.py`); AI backdrops (library kind "backdrop") for places code can't draw; richer look for every scene
   (`src/look.py`: light rays/beams, cast shadows, depth haze and blur, paper grain, glow, outlined and shaded
   characters, varied camera moves).
-- Gemini writes drawing code for missing places, run in a locked-down process (no keys, no network) and checked
-  by Gemini looking at the rendered frame; good ones saved for reuse.
-- Weekly list of "missing places" (backdrops used) to draw in code next.
-- **Done (Dec 20):** animal characters (`src/animals.py`): lion, tiger, dog, cow, goat, monkey, crow, ant and a wild
-  elephant, with the same actions as people (talk, roar, hop, lie down…). Gemini casts them with `"animal"`.
+- **Done (Dec 20):** Gemini draws missing places in code (`src/codegen.py`): checked code only (no imports, files,
+  text or hidden names), run in a separate process with no keys, no network, CPU/memory limits; Gemini scores the
+  picture and good ones are saved with their code (`assets/library/code/`); otherwise an AI image as before.
+- **Done (Dec 20):** missing-places list (`tools/missing_places.py`, in the GitHub run summary every Monday); the
+  library counts reuses.
+- **Done (Dec 20):** animal characters (`src/animals.py`): lion, tiger, dog, jackal, cow, goat, monkey, crow, ant, crocodile, hare,
+  tortoise, deer and a wild elephant, with the same actions as people (talk, roar, hop, lie down…). Gemini casts them with `"animal"`.
 - **Done (Dec 20):** fuller sky: a pale distant range, soft high clouds, flocks of birds, kites over villages.
 
 ## Other
