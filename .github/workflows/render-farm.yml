@@ -1,0 +1,185 @@
+name: render-farm
+
+# One Blender video on up to 20 machines: plan (equal shares of the frames) -> render x N -> join (voice, music, captions).
+# Started from the laptop with: python tools/blender/farm.py submit SRC_DIR SHOTS_MODULE NAME
+# The source video, the character files and the finished video stay in the private Drive folder reels-bot/_farm/.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "Job folder under reels-bot/_farm/"
+        required: true
+      shots:
+        description: "Shots module in tools/blender, e.g. shots_abbakka"
+        required: true
+      machines:
+        description: "How many machines (1-20)"
+        default: "20"
+      percent:
+        description: "Picture size in % of 1080x1920"
+        default: "100"
+      samples:
+        description: "Samples per pixel"
+        default: "16"
+      check:
+        description: "Let Gemini look for glitches in the finished video"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: render-farm-${{ inputs.name }}
+
+env:
+  NAME: ${{ inputs.name }}
+  SHOTS: ${{ inputs.shots }}
+  BLENDER_DIR: out/_tools/blender-5.3.1-linux-x64
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      shares: ${{ steps.plan.outputs.shares }}
+      assets_key: ${{ steps.assets.outputs.key }}
+      assets_count: ${{ steps.assets.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the inputs
+        env:
+          MACHINES: ${{ inputs.machines }}
+          PERCENT: ${{ inputs.percent }}
+          SAMPLES: ${{ inputs.samples }}
+        run: |
+          [[ "$NAME" =~ ^[a-z0-9][a-z0-9-]*$ && "$SHOTS" =~ ^shots_[a-z0-9_]+$ ]] || { echo "bad name or shots"; exit 1; }
+          [[ "$MACHINES" =~ ^[0-9]+$ && "$PERCENT" =~ ^[0-9]+$ && "$SAMPLES" =~ ^[0-9]+$ ]] || { echo "numbers only"; exit 1; }
+          [ "$MACHINES" -ge 1 ] && [ "$MACHINES" -le 20 ] || { echo "1-20 machines"; exit 1; }
+      - name: ffmpeg + Drive
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+          mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          rclone copy "gdrive:reels-bot/_farm/$NAME" src --include "{final.mp4,captions.ass,meta.json}"
+      - name: Share out the frames
+        id: plan
+        env:
+          MACHINES: ${{ inputs.machines }}
+          PERCENT: ${{ inputs.percent }}
+          SAMPLES: ${{ inputs.samples }}
+        run: python3 tools/blender/farm.py plan src "$SHOTS" plan/plan.json --machines "$MACHINES" --percent "$PERCENT" --samples "$SAMPLES" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: farm-plan
+          path: plan/plan.json
+          retention-days: 3
+      # Blender and the character files are fetched once here, then every render machine takes them from the cache
+      - name: Blender (cached)
+        id: blender
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.BLENDER_DIR }}
+          key: blender-5.3.1-farm
+      - name: Download Blender
+        if: steps.blender.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p out/_tools
+          curl -fsSL https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz | tar xJ -C out/_tools
+      - name: Which character files
+        id: assets
+        run: python3 tools/blender/farm.py assets "$SHOTS" files.txt >> "$GITHUB_OUTPUT"
+      - name: Character files (cached)
+        id: files
+        if: steps.assets.outputs.count != '0'
+        uses: actions/cache@v4
+        with:
+          path: farm_assets
+          key: ${{ steps.assets.outputs.key }}
+      - name: Download character files
+        if: steps.assets.outputs.count != '0' && steps.files.outputs.cache-hit != 'true'
+        run: rclone copy gdrive:reels-bot/_farm/assets farm_assets --files-from files.txt
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        share: ${{ fromJSON(needs.plan.outputs.shares) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: farm-plan
+          path: plan
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.BLENDER_DIR }}
+          key: blender-5.3.1-farm
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        if: needs.plan.outputs.assets_count != '0'
+        with:
+          path: farm_assets
+          key: ${{ needs.plan.outputs.assets_key }}
+          fail-on-cache-miss: true
+      - name: Put the character files in place
+        if: needs.plan.outputs.assets_count != '0'
+        run: cp -r farm_assets/. .
+      - name: ffmpeg, Blender's libraries, software graphics (no GPU on GitHub)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers > /dev/null
+      - name: Render my share
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python3 tools/blender/farm.py render plan/plan.json ${{ matrix.share }} work
+      - uses: actions/upload-artifact@v4
+        with:
+          name: segment-${{ matrix.share }}
+          path: work/seg_*.mp4
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+  join:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: farm-plan
+          path: plan
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: segment-*
+          path: segments
+          merge-multiple: true
+      - name: Join, add voice and captions, save to Drive
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+          mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          rclone copy "gdrive:reels-bot/_farm/$NAME" src --include "{final.mp4,captions.ass,meta.json}"
+          python3 tools/blender/farm.py join plan/plan.json segments src out/blender.mp4
+          rclone copyto out/blender.mp4 "gdrive:reels-bot/_farm/$NAME/blender.mp4"
+          echo "Saved to Drive: reels-bot/_farm/$NAME/blender.mp4" >> "$GITHUB_STEP_SUMMARY"
+      - uses: astral-sh/setup-uv@v6
+        if: inputs.check
+      - name: Glitch check (report only)
+        if: inputs.check
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY2: ${{ secrets.GEMINI_API_KEY2 }}
+          KEY_PROFILE: prod
+        run: |
+          { echo '```'; uv run python -m src.framecheck out/blender.mp4 --job src; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"

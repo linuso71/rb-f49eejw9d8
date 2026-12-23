@@ -516,6 +516,15 @@ def produce(args, wd, job_id, meta, t0):
             )
         con.commit()
 
+    if os.environ.get("FRAME_CHECK") == "1":      # off by default: Gemini looks for glitches, scene by scene (report only)
+        from src import framecheck
+        try:
+            res = framecheck.check(wd / "final.mp4", scenes=framecheck.job_scenes(wd))
+        except Exception as e:  # noqa: BLE001 - a failed check never stops a finished video
+            res = {"ok": None, "error": str(e)[:300]}
+        (wd / "framecheck.json").write_text(json.dumps(res, indent=2, ensure_ascii=False))
+        print(f"  frame check: {'ok' if res['ok'] else res.get('error') or res['issues']}")
+
     fallback, report = tts.voice_report(voice, sc["scenes"]) if not sc.get("song") else (False, "")
     if report:
         (wd / "VOICE_REPORT.txt").write_text(report)
