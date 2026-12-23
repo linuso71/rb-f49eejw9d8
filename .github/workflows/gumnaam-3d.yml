@@ -61,7 +61,7 @@ jobs:
           key: hf-omnivoice-v1
       - name: Install OmniVoice (CPU)
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libsndfile1 > /dev/null
+          bash tools/apt_quick.sh ffmpeg libsndfile1
           uv venv -q --python 3.11 .omnivoice
           VIRTUAL_ENV=.omnivoice uv pip install -q --index-strategy unsafe-best-match \
             --extra-index-url https://download.pytorch.org/whl/cpu \
@@ -109,7 +109,7 @@ jobs:
           PYTHONUNBUFFERED: "1"
           HANDLE: ${{ vars.HANDLE }}
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          bash tools/apt_quick.sh ffmpeg
           uv run python -W ignore generate.py --story-file "scripts/gumnaam/$STORY.json" --lang hi
       - name: Save to Drive
         env:

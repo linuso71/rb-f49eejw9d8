@@ -69,7 +69,7 @@ jobs:
         env:
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          bash tools/apt_quick.sh ffmpeg
           curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
           mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
           rclone copy "gdrive:reels-bot/_farm/$NAME" src --include "{final.mp4,captions.ass,meta.json}"
@@ -111,7 +111,7 @@ jobs:
       - name: Build the characters
         if: steps.cast.outputs.cache-hit != 'true'
         run: |
-          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
+          bash tools/apt_quick.sh libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1
           mkdir -p assets/characters/costumed
           ./tools/fetch_studio_rigs.sh
           python3 tools/blender/farm.py cast "$SHOTS"
@@ -165,8 +165,7 @@ jobs:
         run: cp -r farm_assets/. .
       - name: ffmpeg, Blender's libraries, software graphics (no GPU on GitHub)
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers > /dev/null
+          bash tools/apt_quick.sh ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers
       - name: Render my share
         env:
           PYTHONUNBUFFERED: "1"
@@ -203,8 +202,7 @@ jobs:
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
         run: |
           grep -q '^COVER = ' "tools/blender/$SHOTS.py" || { echo "no COVER in $SHOTS"; exit 0; }
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers > /dev/null
+          bash tools/apt_quick.sh ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers
           curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
           mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
           rclone copyto "gdrive:reels-bot/_farm/$NAME/meta.json" src_job/meta.json
@@ -246,7 +244,7 @@ jobs:
         env:
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          bash tools/apt_quick.sh ffmpeg
           curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
           mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
           rclone copy "gdrive:reels-bot/_farm/$NAME" src --include "{final.mp4,captions.ass,meta.json}"
