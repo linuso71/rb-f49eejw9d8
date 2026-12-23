@@ -15,11 +15,11 @@ from shots_obavva import DAY, SUNSET, boulder, dress, fort_back, garland, light_
 R = math.radians
 CAST = ["hirkani", "gatekeeper"]                             # built by cast_india.py before the render
 WEIGHTS = [1.6, 2, 2.4, 1.8, 2, 1.6, 1.8, 2.6, 2]            # rough seconds per frame of each shot, relative
-NIGHT = ((0.10, 0.15, 0.30), (0.03, 0.05, 0.12))             # far haze, near hills
+NIGHT = ((0.035, 0.055, 0.13), (0.010, 0.018, 0.045))             # far haze, near hills
 
 
 # ---------------------------------------------------------------- places
-def night(f0, f1, cam, seed=1, moon=(-34, 210, 92), exposure=0.9, stars=170):
+def night(f0, f1, cam, seed=1, moon=(-30, 210, 78), exposure=0.9, stars=170):
     """Moonlit sky with stars, thin clouds and dark hills. Call after the camera."""
     K.sky(hexc("#0b1536"), hexc("#33457a"), 1.0, ground=hexc("#1c2440"))
     K.sun((50, 0, -35), 1.9, (0.62, 0.74, 1.0))
@@ -45,7 +45,7 @@ def night_yard(cam, seed, avoid, area=(-14, 14, 2, 15)):
     D.scatter("lamp_post", 3, area, seed + 3, 0, scale=(0.9, 1.1), min_gap=6, keep=0.5, **kw)
     D.scatter("diya", 14, area, seed + 4, 0, scale=(1.2, 1.7), min_gap=1.2, keep=0.3, **kw)
     D.scatter("grass", 22, area, seed + 5, 0, scale=(0.4, 0.8), sway_deg=4, keep=0.3, **kw)
-    D.motes("firefly", seed, (-9, 9, 0, 10, 0.6, 5), 20, 0.04)
+    D.motes("firefly", seed, (-9, 9, 4, 12, 0.6, 5), 20, 0.035)
     D.motes("ember", seed + 1, (-6, 6, 0, 6, 0.3, 1.5), 12, 0.035, 4.0, 1.0)
 
 
@@ -89,7 +89,7 @@ def village_below(z, y, n=9, seed=3, x=(-26, 40)):
 def cliff_top(edge_x=1.7, edge_y=3.0, z=-22.0):
     """The rock Hirkani stands on: it drops away to her left side and behind her."""
     g = stone("cliff", "#7d6a5b", "#4b3f39", 0.5)
-    K.cube((edge_x - 25, edge_y - 20, z / 2), (50, 40, -z), g, bevel=0.5)
+    K.cube((edge_x - 25, edge_y - 20, z / 2), (50, 40, -z), g)
     rnd = random.Random(5)
     for k in range(11):
         t = k / 10
@@ -103,8 +103,8 @@ def cradle(loc, f0, f1):
     bam = K.mat(hexc("#a9824a"), 0.7, name="bamboo")
     for s in (-1, 1):
         for d in (-0.55, 0.55):
-            K.cyl((x + s * 1.25, y + d * 0.5, 1.75), 0.045, 3.6, bam, rot=(R(d * 16), 0, 0), verts=10)
-    K.cyl((x, y, 3.42), 0.055, 3.0, bam, rot=(0, R(90), 0), verts=10)
+            K.cyl((x + s * 2.1, y + d * 0.5, 1.75), 0.045, 3.6, bam, rot=(R(d * 16), 0, 0), verts=10)
+    K.cyl((x, y, 3.42), 0.055, 4.7, bam, rot=(0, R(90), 0), verts=10)
     cloth, white = K.mat(hexc("#b3392c"), 0.9, name="cradle_cloth"), K.mat(hexc("#efe3cc"), 0.95, name="blanket")
     rope = K.mat(hexc("#c9ad78"), 0.9, name="rope")
     parts = [K.sphere((0, 0, -1.95), 0.62, cloth, (1.0, 0.52, 0.5)), K.torus((0, 0, -1.80), 0.60, 0.035, rope)]
@@ -134,7 +134,7 @@ def spear(length=4.0, grip=0.38):
 
 
 # ---------------------------------------------------------------- poses
-def fold_hands(a, f, z=1.24, y=-0.27):
+def fold_hands(a, f, z=1.10, y=-0.27):
     """Palms together in front of the chest."""
     for side, s in (("L", 1), ("R", -1)):
         turn = Matrix.Rotation(R(-72), 3, "X") @ Matrix.Rotation(R(-90 * s), 3, "Z") @ Matrix.Rotation(R(-90), 3, "X")
@@ -168,14 +168,14 @@ def climb(a, f0, f1, x, y, z0, z1, period=44):
 
 
 # ---------------------------------------------------------------- shots
-def cliff_scene(f0, f1, cam, seed):
-    night(f0, f1, cam, seed, moon=(26, 210, 78))
+def cliff_scene(f0, f1, cam, seed, moon=(52, 210, 66)):
+    night(f0, f1, cam, seed, moon=moon)
     cliff_top()
     village_below(-20, 84)
     kw = dict(cam=cam, avoid=((0, 0, 1.6),))
     D.scatter("grass", 26, (-9, 1.2, -3, 2.6), seed, 0, scale=(0.35, 0.7), sway_deg=6, keep=0.2, **kw)
     D.scatter("bush", 4, (-9, -2.5, 0, 2.6), seed + 1, 0, scale=(0.7, 1.0), keep=0.2, **kw)
-    D.motes("firefly", seed, (-7, 7, 0, 12, 0.4, 5), 22, 0.04)
+    D.motes("firefly", seed, (-7, 7, 4, 14, 0.4, 5), 22, 0.035)
     K.area((-4, -7, 6), 520, 5, (0.72, 0.82, 1.0), (50, 0, -30))
     K.area((5, 6, 5), 420, 4, (0.6, 0.75, 1.0), (-60, 0, 140))
 
@@ -248,8 +248,8 @@ def s3(f0, n):   # Hirkani: "Open the gate! My little child is alone at home!"
     D.vignette(cam, 0.5)
     h = Actor("hirkani", (0, 0), 10)
     fold_hands(h, f0)
-    fold_hands(h, f0 + n // 2, 1.28, -0.31)
-    fold_hands(h, f1, 1.25, -0.28)
+    fold_hands(h, f0 + n // 2, 1.14, -0.31)
+    fold_hands(h, f1, 1.11, -0.28)
     h.idle(f0, f1, 2, lean=5, look=6, nod=-3)
     h.talk(f0 + 4, f1 - 6, 0.75)
     h.blink(f0, f1, 3)
@@ -288,20 +288,20 @@ def s5(f0, n):   # "She came to the edge no one could climb down. Below was only
     cam = K.camera([(f0, (6.0, -7.4, 7.6), (0.2, 0.6, 6.7)), (f1, (6.6, -7.0, 4.4), (0.2, 0.6, 4.2))], 32)
     night(f0, f1, cam, 5, moon=(-120, 230, 120))
     g = stone("cliff", "#7d6a5b", "#4b3f39", 0.5)
-    K.cube((-4, 13.2, -4), (26, 24, 27), g, bevel=0.6)                # the face is at y = 1.2, its top at z = 9.5
+    K.cube((-4, 13.2, -4), (26, 24, 27), g)                # the face is at y = 1.2, its top at z = 9.5
     rnd = random.Random(7)
     for k in range(34):                                               # broken rock on the face, a clean lane where she climbs
         x = rnd.uniform(-10, 8.5)
-        if abs(x) < 1.7:
+        if -2.2 < x < 4.2:
             continue
-        s = rnd.uniform(0.6, 1.6)
+        s = rnd.uniform(0.6, 1.5)
         boulder(k, (x, 1.5, rnd.uniform(-5, 9)), (s * 1.2, s * 0.7, s), k * 47)
     for k in range(12):                                               # small holds in the lane
         boulder(k, (rnd.uniform(-1.2, 1.2), 1.2, -1.5 + k * 0.95), (0.34, 0.16, 0.2), k * 31)
     K.fort_wall(-16, 9, 6, h=3.6, color="#6f5c48", z=9.5)
     village_below(-24, 70, 8, 6, (8, 60))
     for k in range(9):                                                # thorny bushes growing out of the rock
-        x = rnd.choice((-1, 1)) * rnd.uniform(1.8, 5.5)
+        x = rnd.choice((-1, 1)) * rnd.uniform(1.6, 5.5)
         D._put(D.proto("bush"), (x, 0.9, rnd.uniform(0, 8.6)), (R(50), 0, k), rnd.uniform(0.4, 0.7))
     D.motes("firefly", 5, (-6, 8, -4, 4, 0, 9), 16, 0.04)
     K.area((7, -7, 9), 900, 5, (0.72, 0.82, 1.0), (52, 0, 44))
@@ -327,7 +327,7 @@ def s6(f0, n):   # "Thorns pricked, hands were scraped, but she did not stop. At
     D.scatter("palm", 4, (-18, 18, 8, 24), 3, 0, scale=(0.5, 0.75), sway_deg=2.5, min_gap=6, keep=0.4, **kw)
     for x, y, r in ((-3.4, 2.9, 0.44), (-4.1, 3.3, 0.36)):
         pot((x, y, r * 0.8), r, clay=True)
-    for x, y in ((2.5, 0.9), (-2.3, 1.4)):
+    for x, y in ((2.5, 0.9), (-2.3, 0.6)):
         D._put(D.proto("diya"), (x, y, 0), (0, 0, 0), 2.0)
         lamp_light(x, y - 0.3, 0.9)
     K.area((3, -5, 4), 480, 3, (1.0, 0.74, 0.48), (55, 0, 30))
@@ -337,7 +337,7 @@ def s6(f0, n):   # "Thorns pricked, hands were scraped, but she did not stop. At
     h = Actor("hirkani", (-4, 1.2), 60)
     stop = f0 + int(n * 0.5)
     h.arms_down(f0)
-    h.walk(f0, stop, (-4.2, 1.2), (-0.35, 0.1), period=22)
+    h.walk(f0, stop, (-2.9, 3.4), (-0.35, 0.15), period=22)
     h.place(stop + 8, None, 74)
     k = min(f1 - 6, stop + 20)
     for f in (k, f1):                                          # both hands on the edge of the cradle
@@ -353,7 +353,7 @@ def s7(f0, n):   # "They say Shivaji Maharaj honoured Hirkani... and had a basti
     f1 = f0 + n - 1
     light_day()
     soil()
-    cam = K.camera([(f0, (-1.4, -7.4, 2.3), (0, 0, 2.3)), (f1, (0.8, -11.0, 3.4), (0, 2, 3.4))], 31)
+    cam = K.camera([(f0, (1.0, -11.0, 3.4), (0, 2, 3.2)), (f1, (-0.3, -6.6, 2.4), (0, 0, 2.35))], 31)
     fort_back(25, 7, f0, f1)
     dress("fort", f0, f1, cam, 27, ((0, 0, 5),), DAY)
     D.crowd(8, 14, (-11, 11, 6, 15), [(0, 3, 3.5)])
@@ -390,7 +390,7 @@ def s8(f0, n):   # "This is a folk tale... but Hirkani Buruj still stands on Rai
     cam = K.camera([(f0, (15, -34, 5), (0, 2, 11.5)), (f1, (-9, -30, 10), (0, 2, 12.0))], 30)
     soil("#5f6b3c", "#3e4a2b")
     g = stone("cliff", "#8a7462", "#57493f", 0.35)
-    K.cube((0, 14, 3.0), (30, 26, 12), g, bevel=0.8)
+    K.cube((0, 14, 3.0), (30, 26, 12), g)
     rnd = random.Random(11)
     for k in range(44):                                               # the cliff under the bastion
         a = rnd.uniform(-1, 1)
@@ -408,17 +408,16 @@ def s8(f0, n):   # "This is a folk tale... but Hirkani Buruj still stands on Rai
 
 
 def cover(f0, n):   # the thumbnail: she stands at the edge of the rock, the moon and the far village behind her
-    cam = K.camera([(f0, (-0.5, -5.2, 2.6), (0.15, 0.4, 2.55))], 32)
-    cliff_scene(f0, f0 + 1, cam, 4)
-    K.sphere((46, 205, 62), 15, K.mat((0.95, 0.95, 1.0), emit=(0.92, 0.94, 1.0), strength=5, name="moon"))
-    K.area((-3, -4, 3.5), 300, 2, (1.0, 0.86, 0.7), (60, 0, -35))
-    h = Actor("hirkani", (-0.1, 0.4), 16)
+    cam = K.camera([(f0, (-0.4, -4.9, 2.5), (0.05, 0.4, 2.95))], 32)
+    cliff_scene(f0, f0 + 1, cam, 4, moon=(56, 210, 138))
+    bpy.context.scene.view_settings.exposure = 1.3
+    K.area((-2.6, -4, 3.6), 620, 2, (1.0, 0.86, 0.7), (60, 0, -33))
+    h = Actor("hirkani", (0.0, 0.2), 12)
     h.arm_down(f0, "L", out=0.05)
-    h.hand(f0, "R", (-0.05, -0.20, 1.16), Matrix.Rotation(R(-50), 3, "X") @ Matrix.Rotation(R(50), 3, "Z"))
-    h.curl(f0, "R", 14)
-    h.angry(f0, 0.45)
+    h.arm_down(f0, "R", out=0.05)
+    h.angry(f0, 0.4)
     h.rot("chest", f0, 4)
-    h.rot("head", f0, 4, -6)
+    h.rot("head", f0, 2, -6)
 
 
 COVER = cover

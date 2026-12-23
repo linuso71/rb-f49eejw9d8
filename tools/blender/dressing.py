@@ -1075,8 +1075,8 @@ def fill_fort_courtyard(seed=1, cam=None, f0=1, f1=240, wall_y=7.0, avoid=((0, 0
     scatter("lamp_post", 2, (x0, x1, y0 + 4, y1), seed + 7, z, scale=(0.9, 1.1), keep=0.5, min_gap=10, **kw)
     scatter("grass", 14, (x0, x1, y0, y1), seed + 9, z, scale=(0.8, 1.4), sway_deg=4, **kw)
     crowd(seed + 8, 14, (x0, x1, wall_y + 10, wall_y + 24), [(0, wall_y + 16, 5)], z=0.2, face=R(180))
-    motes("dust", seed, (-16, 16, -10, 16, 0.5, 9), 50, 0.05, 0.5, 1.0)
-    motes("ember", seed + 1, (-18, 18, -4, 8, 0.3, 1.5), 10, 0.06, 4.0, 1.0)
+    motes("dust", seed, (-16, 16, 3, 18, 0.5, 9), 50, 0.05, 0.5, 1.0)
+    motes("ember", seed + 1, (-18, 18, 2, 10, 0.3, 1.5), 10, 0.06, 4.0, 1.0)
     _atmos(cam, seed, rays_origin=_rel(V, 20, -20, 40), rays=rays, vig=0.55, fstop=fstop, leaves=False,
            haze_c=_mix(horizon, (1, 1, 1), 0.3), haze_y=(back_y + 40, back_y + 150), haze_s=0.45,
            ray_color=(1.0, 0.85, 0.55), ray_strength=0.22)
