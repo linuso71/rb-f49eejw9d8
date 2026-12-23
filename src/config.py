@@ -100,6 +100,20 @@ W, H, FPS = 1080, 1920, 30
 MUSIC_LUFS = float(env("MUSIC_LUFS", "-32"))   # music bed loudness (voice ends up ~-14)
 
 
+def date_label() -> str:
+    """The date stamped on videos, like "25 DEC 2026": env DATE_LABEL (2026-12-25 or 25 Dec 2026), else today."""
+    from datetime import datetime
+    raw = env("DATE_LABEL")
+    for fmt in ("%Y-%m-%d", "%d %b %Y", "%d %B %Y", "%d-%m-%Y", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(raw, fmt).strftime("%d %b %Y").upper()
+        except ValueError:
+            pass
+    if raw:
+        print(f"  DATE_LABEL {raw!r} not understood, using today's date")
+    return datetime.now().strftime("%d %b %Y").upper()
+
+
 # ---- LANG per thread (for --lang both) --------------------------------------------------------------------------
 # config.LANG is read everywhere. In --lang both the English script is written in a background thread while the
 # Hindi video is rendered, so that one thread gets its own LANG (thread_lang("en")); every other thread, including

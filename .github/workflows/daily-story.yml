@@ -38,6 +38,10 @@ on:
         description: "Re-render a previous video: its Drive folder name under reels-bot/ (leave empty for a new video)"
         required: false
         default: ""
+      date_label:
+        description: "Date to show on the video, e.g. 2026-12-25 (empty = today)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -207,6 +211,7 @@ jobs:
           PYTHONUNBUFFERED: "1"
           HANDLE: ${{ vars.HANDLE }}
           CAPTION: ${{ github.event.inputs.caption || 'default' }}
+          DATE_LABEL: ${{ github.event.inputs.date_label }}
         run: |
           echo "voice lines from the voice jobs: $(ls out/_cache/voice/parler_*.wav 2>/dev/null | wc -l)"
           uv run python -W ignore generate.py --story-file plan/story.json --lang hi --caption "$CAPTION"
@@ -337,6 +342,7 @@ jobs:
           VLANG: ${{ steps.engine.outputs.lang }}
           CAPTION: ${{ github.event.inputs.caption || 'default' }}
           NEWS_STORIES: ${{ github.event.inputs.news_stories || '1' }}
+          DATE_LABEL: ${{ github.event.inputs.date_label }}
         run: |
           if [ -n "$RERENDER" ]; then
             curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null

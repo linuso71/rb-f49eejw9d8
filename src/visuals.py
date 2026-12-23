@@ -8,7 +8,6 @@ import random
 import re
 import time
 import urllib.parse
-from datetime import datetime
 from pathlib import Path
 
 import httpx
@@ -433,7 +432,7 @@ def frame_overlay(theme, source: str, label: str, out: Path, light: bool = False
     x, y0 = 60, 150
     d.rounded_rectangle([x, y0, x + lw, y0 + 60], radius=12, fill=accent)
     d.text((x + lw / 2, y0 + 30), label, font=lf, fill=(10, 10, 10), anchor="mm")
-    d.text((x + lw + 22, y0 + 30), datetime.now().strftime("%d %b %Y").upper(), font=sf,
+    d.text((x + lw + 22, y0 + 30), config.date_label(), font=sf,
            fill=(255, 255, 255, 230), anchor="lm")
     if source:
         src = re.sub(r"\s*\(via Google News\)", "", source)
