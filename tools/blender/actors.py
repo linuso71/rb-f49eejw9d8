@@ -40,6 +40,15 @@ class Actor:
             o.hide_render = not o.get("cast_show", False)
             o.hide_viewport = False
         self.rig = next(o for o in self.objs if o.type == "ARMATURE" and o.name.startswith("RIG"))
+        bpy.context.view_layer.update()
+        for o in self.objs:                          # clothes bend with the bones, but must also move and grow with the rig
+            if o.type == "MESH" and o.parent is None and any(m.type == "ARMATURE" and m.object == self.rig for m in o.modifiers):
+                w = o.matrix_world.copy()
+                o.parent = self.rig
+                o.matrix_parent_inverse = self.rig.matrix_world.inverted()
+                o.matrix_world = w
+        self.role = role
+        CAST.append(self)
         self.kind = "snow" if "Snow" in self.rig.name else "rain"
         self.n = NAMES[self.kind]
         self.pb = self.rig.pose.bones
@@ -214,6 +223,70 @@ class Actor:
                     o.data.materials.append(mat)
                 for s in o.material_slots:
                     s.material = mat
+
+
+CAST = []                                     # every Actor made in this shot, for check_clothes
+WORN = {"rain": ("blouse", "saree_skirt", "saree_fall", "saree_pallu", "kurta", "dhoti"),
+        "snow": ("GEO-snow-shirt", "GEO-snow-pants", "kurta_skirt", "waist_sash")}
+ZONES = {"chest": (0.14, 1.08, 1.22), "hips and legs": (0.24, 0.30, 0.92)}      # rest pose: |x| below, z from, z to (metres)
+
+
+def check_clothes(frames, need=0.9):
+    """Stop before rendering unless cloth covers the body in these frames: a line straight out of the skin must meet a garment.
+    Rain has a full body under her clothes; Snow's shirt and trousers are his body, so there the added pieces must sit on them."""
+    from mathutils.bvhtree import BVHTree
+    sc, bad, low = bpy.context.scene, [], 1.0
+    for f in frames:
+        sc.frame_set(f)
+        dg = bpy.context.evaluated_depsgraph_get()
+
+        def mesh(o):
+            ev = o.evaluated_get(dg)
+            me, w = ev.to_mesh(), ev.matrix_world.copy()
+            out = [w @ v.co for v in me.vertices], [(w.to_3x3() @ v.normal).normalized() for v in me.vertices], \
+                [tuple(p.vertices) for p in me.polygons]
+            ev.to_mesh_clear()
+            return out
+        for a in CAST:
+            worn = [o for o in a.objs if o.type == "MESH" and not o.hide_render and o.name.startswith(WORN[a.kind])]
+            who = f"frame {f} {a.role}"
+            if a.kind == "snow":
+                by = {o.name.split(".")[0]: o for o in worn}
+                if not {"GEO-snow-shirt", "GEO-snow-pants"} <= set(by):
+                    bad.append(f"{who}: shirt or trousers missing")
+                    continue
+                v, faces = [], []
+                for n in ("GEO-snow-shirt", "GEO-snow-pants"):
+                    pts, _, fs = mesh(by.pop(n))
+                    faces += [tuple(k + len(v) for k in q) for q in fs]
+                    v += pts
+                tree = BVHTree.FromPolygons(v, faces)
+                for n, o in by.items():
+                    d = sorted(tree.find_nearest(p)[3] / a.scale for p in mesh(o)[0][::9])
+                    if d[len(d) // 2] > 0.12:
+                        bad.append(f"{who}: {n} is {d[len(d) // 2]:.2f} m off the body")
+                continue
+            v, faces = [], []
+            for o in worn:
+                pts, _, fs = mesh(o)
+                faces += [tuple(k + len(v) for k in q) for q in fs]
+                v += pts
+            if not faces:
+                bad.append(f"{who}: no clothes")
+                continue
+            tree = BVHTree.FromPolygons(v, faces)
+            body = next(o for o in a.objs if o.name.startswith("GEO-rain-body"))
+            pts, nor, _ = mesh(body)                        # subdivision keeps the original points first, in order
+            for zone, (xm, z0, z1) in ZONES.items():
+                ids = [q.index for q in body.data.vertices if abs(q.co.x) < xm and z0 < q.co.z < z1]
+                hit = sum(tree.ray_cast(pts[k] - nor[k] * 0.02 * a.scale, nor[k], 0.35 * a.scale)[0] is not None for k in ids)
+                part = hit / max(1, len(ids))
+                low = min(low, part)
+                if part < need:
+                    bad.append(f"{who}: {zone} only {part:.0%} covered")
+    if bad:
+        raise SystemExit("CLOTHES CHECK FAILED\n" + "\n".join(bad[:12]))
+    print(f"CLOTHES OK: {len(CAST)} characters, frames {list(frames)}, least covered {low:.0%}", flush=True)
 
 
 def tilt(o, f, x=0.0, y=0.0, z=0.0):

@@ -33,6 +33,19 @@ ROLES = {
               "sash": "deep crimson cotton", "hair": True},
     "soldier": {"rig": "snow", "skin": "wheatish", "kurta": "dark green cotton", "churidar": "plain cream cotton",
                 "sash": "faded ochre cotton", "helmet": True},
+    "hirkani": {"rig": "rain", "recipe": {
+        "role": "hirkani", "skin": "brown", "hair": "bun", "posture": "neutral", "arms": "T",
+        "garments": [{"type": "saree", "fabric": "mustard yellow cotton"}, {"type": "blouse", "fabric": "deep crimson cotton"}],
+        "jewellery": ["earrings", "glass_bangles"]}, "bindi": True},
+    # podcast hosts (shots_podcast.py), modern clothes
+    "arjun": {"rig": "snow", "skin": "wheatish", "kurta": "indigo blue cotton", "churidar": "faded brown cotton", "sash": None,
+              "hair": True},
+    "meera": {"rig": "rain", "recipe": {
+        "role": "meera", "skin": "wheatish", "hair": "loose", "posture": "neutral", "arms": "T",
+        "garments": [{"type": "kurta", "fabric": "mustard yellow cotton"}, {"type": "dhoti", "fabric": "plain cream cotton"}],
+        "jewellery": ["earrings"]}},
+    "gatekeeper": {"rig": "snow", "skin": "brown", "kurta": "deep crimson cotton", "churidar": "plain cream cotton",
+                   "sash": "faded ochre cotton", "helmet": True},
 }
 
 
@@ -223,10 +236,11 @@ def make_man(cfg):
     set_material(pants, C.fabric_material("cast_churidar", cfg["churidar"], 0.1))
     for n in ("GEO-snow-shoes_base", "GEO-snow-shoes_parts", "GEO-snow-shoes_bottom"):
         set_material(get(n), plain("cast_leather", (0.12, 0.055, 0.025), 0.6))
-    kd, rng = C._kd(pants), C.random.Random(4)
-    C.make_skirt(pants, rig, kd, 1.0, 0.52, 0.07, False, rng, "kurta_skirt", kurta, pleats=False, baggy=0.02)
-    C.make_skirt(pants, rig, kd, 1.035, 0.925, 0.012, False, rng, "waist_sash",
-                 C.fabric_material("cast_sash", cfg["sash"], 0.1), pleats=False, baggy=0.032)
+    if cfg.get("sash"):                              # none = a plain modern shirt
+        kd, rng = C._kd(pants), C.random.Random(4)
+        C.make_skirt(pants, rig, kd, 1.0, 0.52, 0.07, False, rng, "kurta_skirt", kurta, pleats=False, baggy=0.02)
+        C.make_skirt(pants, rig, kd, 1.035, 0.925, 0.012, False, rng, "waist_sash",
+                     C.fabric_material("cast_sash", cfg["sash"], 0.1), pleats=False, baggy=0.032)
     get("GEO-snow-hair_base").hide_render = True
     if cfg.get("hair"):
         jay_hair(rig, head)

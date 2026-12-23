@@ -3,6 +3,7 @@ blender -b --factory-startup -P tools/blender/run_shot.py -- MODULE SHOT|cover F
 MODULE: shots_abbakka | shots_caching (a file in tools/blender). PREVIEW=1 renders only the middle frame.
 FIRST LAST: render only these frames of the shot (the shot itself is still built whole, so shares match up)."""
 import importlib
+import os
 import sys
 import time
 from pathlib import Path
@@ -21,6 +22,10 @@ kit.reset()
 kit.engine(samples=samples, percent=percent)
 mod = importlib.import_module(module)
 (mod.COVER if shot == "cover" else mod.SHOTS[int(shot)])(f0, n)
+if "actors" in sys.modules:                      # never render a character whose clothes are missing or left behind
+    sys.modules["actors"].check_clothes(sorted({first, (first + last) // 2, last}))
+if "CHECK_ONLY" in os.environ:
+    sys.exit(0)
 t0 = time.time()
 if preview:
     mid = f0 + n // 2
