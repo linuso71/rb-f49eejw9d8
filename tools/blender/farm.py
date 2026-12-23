@@ -8,7 +8,10 @@
 
 A shots module may define, as plain literals (read without Blender):
     WEIGHTS = [1, 1, 2.9, ...]     relative seconds per frame of each shot, so heavy shots are cut into more shares
-    ASSETS = ["assets/characters/costumed/queen_19d8052a.blend", ...]   files the shots load, relative to the project"""
+    CAST = ["obavva", "guard"]     characters of cast_india.py, built on GitHub from the free Blender Studio files
+    ASSETS = ["assets/characters/costumed/queen_19d8052a.blend", ...]   other files the shots load, relative to the project
+
+`plan --stills` renders only two pictures of every shot (to look at before the full video)."""
 import argparse
 import ast
 import hashlib
@@ -64,10 +67,14 @@ def plan(a):
     weights = literal(a.shots, "WEIGHTS", [1] * len(bounds))
     if len(weights) != len(bounds):
         sys.exit(f"{a.shots}: {len(weights)} WEIGHTS for {len(bounds)} shots")
-    shares = split(bounds, weights, a.machines)
+    if a.stills:                                             # two moments of every shot, one shot per machine
+        shares = [[{"shot": i, "first": f, "last": f} for f in (f0 + (f1 - f0) * 3 // 10, f0 + (f1 - f0) * 8 // 10)]
+                  for i, (f0, f1) in enumerate(bounds) if a.only is None or i in a.only]
+    else:
+        shares = split(bounds, weights, a.machines)
     a.plan.parent.mkdir(parents=True, exist_ok=True)
     a.plan.write_text(json.dumps({"shots": a.shots, "bounds": bounds, "percent": a.percent, "samples": a.samples,
-                                  "shares": shares}))
+                                  "stills": a.stills, "shares": shares}))
     for i, s in enumerate(shares):
         print(f"machine {i}: " + ", ".join(f"shot {p['shot']} frames {p['first']}-{p['last']}" for p in s), file=sys.stderr)
     print("shares=" + json.dumps(list(range(len(shares)))))         # -> $GITHUB_OUTPUT
@@ -101,6 +108,10 @@ def render(a):
                 print(log.read_text(errors="replace")[-3000:], flush=True)
         if any(not w.exists() for w in want):
             sys.exit(f"shot {piece['shot']} is incomplete")
+    if p.get("stills"):
+        for piece in share:
+            (frames / f"{piece['first']:05d}.png").rename(a.out / f"still_{piece['shot']:02d}_{piece['first']:05d}.png")
+        return
     first, last = share[0]["first"], share[-1]["last"]
     seg = a.out / f"seg_{first:05d}_{last:05d}.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-start_number", str(first),
@@ -142,6 +153,26 @@ def assets(a):
     print(f"count={len(files)}")
 
 
+def cast(a):
+    """Build the shots module's CAST (assets/characters/costumed/cast_*.blend); the rig files must be in out/_assets."""
+    rigs = {"rain": "rain/rain_v3.4.blend", "snow": "snow/Snow v4.3/snow_v4.3.blend"}
+    src = (ROOT / "tools/blender/cast_india.py").read_text(encoding="utf-8")
+    for role in literal(a.shots, "CAST", []):
+        out = ROOT / f"assets/characters/costumed/cast_{role}.blend"
+        if out.exists():
+            continue
+        m = re.search(rf'"{role}": \{{"rig": "(\w+)"', src)
+        if not m:
+            sys.exit(f"cast_india.py has no role {role}")
+        r = subprocess.run([str(BLENDER), "-b", "--factory-startup", "--disable-autoexec",
+                            str(ROOT / "out/_assets/blender_studio" / rigs[m.group(1)]),
+                            "-P", str(ROOT / "tools/blender/cast_india.py"), "--", role], capture_output=True, text=True)
+        if not out.exists() or "Traceback" in r.stdout + r.stderr:
+            out.unlink(missing_ok=True)
+            sys.exit(f"cast {role} failed:\n" + (r.stdout + r.stderr)[-3000:])
+        print(f"cast {role}: {out.stat().st_size // 1_000_000} MB", flush=True)
+
+
 def submit(a):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", a.name):
         sys.exit("NAME: small letters, digits and dashes only")
@@ -162,11 +193,15 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     for cmd, args in {"submit": ("src:path", "shots", "name"), "plan": ("src:path", "shots", "plan:path"),
                       "render": ("plan:path", "index:int", "out:path"), "assets": ("shots", "list:path"),
-                      "join": ("plan:path", "segments:path", "src:path", "out:path")}.items():
+                      "cast": ("shots",), "join": ("plan:path", "segments:path", "src:path", "out:path")}.items():
         sp = sub.add_parser(cmd)
         for x in args:
             name, _, kind = x.partition(":")
             sp.add_argument(name, type={"path": Path, "int": int}.get(kind, str))
+        if cmd == "plan":
+            sp.add_argument("--stills", action="store_true")
+            sp.add_argument("--only", type=lambda t: [int(x) for x in t.split(",")] if t else None, default=None,
+                            help="--stills: only these shots, e.g. 0,4")
         if cmd in ("submit", "plan"):
             sp.add_argument("--machines", type=int, default=20)
             sp.add_argument("--percent", type=int, default=100)
