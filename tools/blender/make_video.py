@@ -10,6 +10,7 @@ import json
 import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 import sys
 import time
 from pathlib import Path
@@ -32,7 +33,7 @@ def scene_starts(src: Path) -> list[float]:
         if not line.startswith("Dialogue:"):
             continue
         p = line.split(",", 9)
-        hl = re.search(r"\{\\c&H000AD6FF&\}([^{\s]+)", p[9])
+        hl = re.search(r"\{\\c&H00(?!FFFFFF)[0-9A-Fa-f]{6}&\}([^{\s]+)", p[9])
         if not hl:
             continue
         w = hl.group(1)
@@ -56,10 +57,56 @@ def shot_bounds(src: Path) -> list[tuple[int, int]]:
     return [(round(starts[i] * FPS) + 1, round(starts[i + 1] * FPS)) for i in range(len(starts) - 1)]
 
 
+def _ass_time(t: float) -> str:
+    cs = round(t * 100)
+    return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
+
+
+def _round_box(x0, y0, x1, y1, r, point=""):
+    """ASS drawing of a rounded box; point: extra corners on the top edge."""
+    k = r * 0.45
+    return (f"m {x0 + r} {y0} {point}l {x1 - r} {y0} b {x1 - k:.0f} {y0} {x1} {y0 + k:.0f} {x1} {y0 + r} l {x1} {y1 - r} "
+            f"b {x1} {y1 - k:.0f} {x1 - k:.0f} {y1} {x1 - r} {y1} l {x0 + r} {y1} b {x0 + k:.0f} {y1} {x0} {y1 - k:.0f} "
+            f"{x0} {y1 - r} l {x0} {y0 + r} b {x0} {y0 + k:.0f} {x0 + k:.0f} {y0} {x0 + r} {y0}")
+
+
+SPEAKER_COLORS = ("2A1FC4", "1F7A2E", "B0521C", "8A2BA0")      # BBGGRR: red, green, blue, purple
+
+
+def dialogue_captions(src: Path, out: Path) -> Path:
+    """captions.ass plus a speech box with the speaker's name, behind the words, whenever a character talks."""
+    text = (src / "captions.ass").read_text(encoding="utf-8")
+    meta = json.loads((src / "meta.json").read_text(encoding="utf-8"))
+    spec = meta.get("story_spec") or {}
+    names = {c["id"]: c.get("name") or c["id"] for c in spec.get("characters") or []}
+    bounds, events = shot_bounds(src), []
+    if meta.get("label") and "Style: Chip," in text:         # the label and date the 2D engine draws into its own picture
+        day = datetime.fromisoformat(meta["created_at"]).strftime("%-d %b %Y").upper() if meta.get("created_at") else ""
+        events.append(f"Dialogue: 0,0:00:00.00,{_ass_time(bounds[-1][1] / FPS)},Chip,,0,0,0,,{{\\an7\\pos(76,158)}}{meta['label']}"
+                      f"{{\\rSrc\\fs34\\bord2\\3c&H202020&}}    {day}")
+    for sc, (f0, f1) in zip(spec.get("scenes") or [], bounds):
+        who = sc.get("speaker")
+        if who not in names:
+            continue
+        a, b = _ass_time((f0 - 1) / FPS + 0.05), _ass_time(f1 / FPS - 0.05)
+        color = SPEAKER_COLORS[list(names).index(who) % len(SPEAKER_COLORS)]
+        w = 70 + 34 * len(names[who])
+        fade = r"\fad(120,100)"
+        head = f"Dialogue: 0,{a},{b},Cap,,0,0,0,,"
+        base = r"{\an7\pos(0,0)\p1\shad0" + fade
+        events += [head + base + rf"\bord7\3c&H{color}&\1c&H1E1614&\1a&H30&}}" + _round_box(70, 1530, 1010, 1750, 46, "l 700 1530 l 690 1470 l 780 1530 "),
+                   head + base + rf"\bord4\3c&HFFFFFF&\1c&H{color}&}}" + _round_box(110, 1486, 110 + w, 1562, 36),
+                   head + rf"{{\an5\pos({110 + w // 2},1525){fade}\fs58\bord0\shad0}}" + names[who]]
+    lines = text.splitlines()
+    at = next(i for i, x in enumerate(lines) if x.startswith("Dialogue:"))
+    out.write_text("\n".join(lines[:at] + events + lines[at:]) + "\n", encoding="utf-8")
+    return out
+
+
 def join_video(picture: list[str], src: Path, out: Path, total: int):
     """Picture (ffmpeg input arguments) + the source's audio and captions -> out."""
     fonts = ROOT / "assets" / "fonts"
-    ass = str(src / "captions.ass").replace(":", r"\:").replace("'", r"\'")
+    ass = str(dialogue_captions(src, out.with_suffix(".ass"))).replace(":", r"\:").replace("'", r"\'")
     subprocess.run(["ffmpeg", "-v", "error", "-y", *picture, "-i", str(src / "final.mp4"),
                     "-vf", f"subtitles='{ass}':fontsdir='{fonts}'", "-map", "0:v", "-map", "1:a",
                     "-frames:v", str(total), "-c:v", "libx264", "-preset", "medium", "-crf", "19",

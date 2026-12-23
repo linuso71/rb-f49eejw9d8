@@ -254,6 +254,22 @@ DEFAULT_LOOK = {
 }
 
 
+def make_3d(picture: Path, out: Path, spec: dict | None, fallback_text: str = "") -> Path:
+    """Cover from a finished 3D picture (render-farm.yml): only the badge and the title go on top, no 2D character."""
+    spec = spec or {}
+    im = Image.open(picture).convert("RGB").resize((W, H), Image.LANCZOS)
+    shade = np.linspace(1, 0, H)[:, None] ** 1.6 * 0.55                 # darker sky behind the title
+    im = Image.fromarray((np.asarray(im, dtype=np.float32) * (1 - shade[..., None])).astype(np.uint8)).convert("RGBA")
+    y = 230
+    if spec.get("badge"):
+        _badge(im, spec["badge"], y)
+        y += 120
+    if text := spec.get("text") or fallback_text:
+        _title(im, text, y)
+    im.convert("RGB").save(out, quality=93)
+    return out
+
+
 def make(video: Path, out: Path, spec: dict | None, accent=(255, 200, 0), kind: str = "story",
          fallback_text: str = "", seed: int = 0) -> Path:
     spec = dict(spec or {})

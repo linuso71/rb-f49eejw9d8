@@ -389,4 +389,26 @@ def s8(f0, n):   # "Even today that place in Chitradurga is known by her name. .
         D._put(D.proto("diya"), (x, -1.9, 0.5), (0, 0, 0), 2.0)
 
 
+def cover(f0, n):   # the thumbnail: she blocks the way, pestle across; the title goes over the sky
+    light_sunset()
+    soil()
+    cam = K.camera([(f0, (0.9, -4.9, 1.35), (0, 0, 2.75))], 33)
+    fort_back(26, 6, f0, f0 + 1)
+    passage(3.6, 9, turn=-10)
+    dress("fort", f0, f0 + 1, cam, 31, ((0, 0, 4), (0, 6, 5)), SUNSET, fstop=2.2, leaves=False)
+    K.area((2.5, -4, 2.2), 260, 2, (1.0, 0.8, 0.6), (70, 0, 32))
+    ob = Actor("obavva", (0, 0), 10)
+    stick = pestle(2.7, 0.52)
+    ob.hold(stick)
+    ob.grip(f0, "R", (-0.21, -0.30, 1.02), 10)
+    ob.grip(f0, "L", (0.16, -0.32, 1.26), 25)
+    tilt(stick, f0, 0, 56, 0)
+    ob.angry(f0, 1.0)
+    ob.rot("chest", f0, 5)
+    ob.rot("head", f0, -2, 4)
+    for x, y, r in ((-2.6, 6.0, 22), (2.7, 6.6, -20)):
+        Actor("soldier", (x, y), r).arms_down(f0)
+
+
+COVER = cover
 SHOTS = [s0, s1, s2, s3, s4, s5, s6, s7, s8]

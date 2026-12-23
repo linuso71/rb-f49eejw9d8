@@ -120,6 +120,18 @@ def render(a):
     print(seg)
 
 
+def cover(a):
+    """The shots module's COVER picture -> OUT_DIR/cover3d.png (src/cover.py puts the title on it)."""
+    out = a.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run([str(BLENDER), "-b", "--factory-startup", "--disable-autoexec",
+                        "-P", str(ROOT / "tools/blender/run_shot.py"), "--", a.shots, "cover", "1", "1", str(out), "48", "100"],
+                       capture_output=True, text=True)
+    if not (out / "00001.png").exists():
+        sys.exit((r.stdout + r.stderr)[-3000:])
+    (out / "00001.png").rename(out / "cover3d.png")
+
+
 def join(a):
     p = json.loads(a.plan.read_text())
     lines = []
@@ -193,7 +205,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     for cmd, args in {"submit": ("src:path", "shots", "name"), "plan": ("src:path", "shots", "plan:path"),
                       "render": ("plan:path", "index:int", "out:path"), "assets": ("shots", "list:path"),
-                      "cast": ("shots",), "join": ("plan:path", "segments:path", "src:path", "out:path")}.items():
+                      "cast": ("shots",), "cover": ("shots", "out:path"), "join": ("plan:path", "segments:path", "src:path", "out:path")}.items():
         sp = sub.add_parser(cmd)
         for x in args:
             name, _, kind = x.partition(":")

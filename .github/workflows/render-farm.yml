@@ -181,6 +181,51 @@ jobs:
           retention-days: 3
           overwrite: true
 
+  # the cover: its own 3D picture + badge and title (skipped for shots modules without COVER)
+  cover:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.BLENDER_DIR }}
+          key: blender-5.3.1-farm
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: assets/characters/costumed
+          key: cast-${{ inputs.shots }}-${{ hashFiles('tools/blender/cast_india.py', 'tools/blender/costume.py', 'assets/library/fabrics/*') }}
+      - name: Render the cover, add the title, save to Drive
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          grep -q '^COVER = ' "tools/blender/$SHOTS.py" || { echo "no COVER in $SHOTS"; exit 0; }
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers > /dev/null
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+          mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          rclone copyto "gdrive:reels-bot/_farm/$NAME/meta.json" src_job/meta.json
+          python3 tools/blender/farm.py cover "$SHOTS" work
+          uv run python - <<'PY'
+          import json
+          from pathlib import Path
+          from src import cover
+          m = json.loads(Path("src_job/meta.json").read_text())
+          sc = m["script"]
+          cover.make_3d(Path("work/cover3d.png"), Path("work/cover_3d.jpg"), {"badge": m["label"], **(sc.get("cover") or {})},
+                        sc.get("cover_text") or sc.get("hook_text") or sc["title"])
+          PY
+          rclone copyto work/cover_3d.jpg "gdrive:reels-bot/_farm/$NAME/cover_3d.jpg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cover
+          path: work/cover_3d.jpg
+          if-no-files-found: ignore
+          retention-days: 3
+
   join:
     needs: [plan, render]
     if: inputs.mode == 'video'
