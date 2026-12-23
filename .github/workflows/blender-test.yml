@@ -1,0 +1,38 @@
+name: blender-test
+on:
+  push:
+    branches: [blender-test]
+  workflow_dispatch:
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Machine
+        run: nproc; free -g | head -2; lscpu | grep "Model name"
+      - name: Blender (cached)
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: blender
+          key: blender-5.3.1
+      - name: Download Blender
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -sL https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz | tar xJ
+          mv blender-5.3.1-linux-x64 blender
+      - name: Libraries Blender needs, plus software graphics (no GPU on GitHub)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers xvfb > /dev/null
+      - name: Cycles (CPU path tracing)
+        run: mkdir -p out && ./blender/blender -b --factory-startup -P tools/blender_test_scene.py -- cycles "$PWD/out" 2 32 2>&1 | tail -5
+      - name: EEVEE (fast renderer) headless
+        continue-on-error: true
+        run: ./blender/blender -b --factory-startup -P tools/blender_test_scene.py -- eevee "$PWD/out" 2 32 2>&1 | tail -8
+      - name: EEVEE inside a virtual screen
+        continue-on-error: true
+        run: mkdir -p out/xvfb && xvfb-run -a -s "-screen 0 1280x1024x24" ./blender/blender -b --factory-startup -P tools/blender_test_scene.py -- eevee "$PWD/out/xvfb" 2 32 2>&1 | tail -8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: renders
+          path: out
