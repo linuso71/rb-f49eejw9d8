@@ -1,0 +1,314 @@
+{
+  "topic": "Onake Obavva of Chitradurga Fort",
+  "title": "एक मूसल से रोकी पूरी सेना! ओनके ओबव्वा",
+  "narrator": "female",
+  "hook_text": "एक मूसल… और पूरी सेना!",
+  "cover_text": "मूसल वाली *वीरांगना*",
+  "label": "GUMNAAM BHARAT",
+  "characters": [
+    {
+      "id": "obavva",
+      "name": "Obavva",
+      "voice": "female_young",
+      "look": {
+        "outfit": "woman",
+        "skin": "brown",
+        "head": "none",
+        "hold": "none",
+        "beard": "none",
+        "color": "red",
+        "color2": "green",
+        "female": true
+      }
+    },
+    {
+      "id": "guard",
+      "name": "Pahredaar",
+      "voice": "male",
+      "look": {
+        "outfit": "soldier",
+        "skin": "brown",
+        "head": "none",
+        "hold": "none",
+        "beard": "none",
+        "color": "white",
+        "color2": "brown",
+        "female": false
+      }
+    }
+  ],
+  "pictures": [],
+  "backdrops": [],
+  "cover_scene": 4,
+  "caption": "Haath mein sirf ek moosal… aur saamne Hyder Ali ke sainik! Chitradurga ki Onake Obavva ki kahani, jo peedhiyon se sunayi jaati hai. Aisi aur gumnaam kahaniyon ke liye follow karein!\n\n3D characters: Rain & Snow Rig © Blender Foundation | cloud.blender.org (CC-BY 4.0)",
+  "hashtags": [
+    "#OnakeObavva",
+    "#Chitradurga",
+    "#Karnataka",
+    "#indianhistory",
+    "#gumnaambharat",
+    "#hiddenhistory",
+    "#womenofindia"
+  ],
+  "style": "world",
+  "_provider": "file",
+  "_series": "gumnaam",
+  "scenes": [
+    {
+      "speaker": "narrator",
+      "say": "एक साधारण औरत… हाथ में सिर्फ़ एक मूसल… और सामने हैदर अली के सैनिक! क्या आप उनका नाम जानते हैं?",
+      "sub": "Ek saadharan aurat… haath mein sirf ek moosal… aur saamne Hyder Ali ke sainik! Kya aap unka naam jaante hain?",
+      "emotion": "suspense",
+      "music": "mystery",
+      "place": "village",
+      "time": "sunset",
+      "cast": [
+        "obavva"
+      ],
+      "acts": {
+        "obavva": "idle"
+      },
+      "change": [],
+      "enter": [],
+      "horse": [],
+      "props": [
+        "fort"
+      ],
+      "effect": null,
+      "effect_on": null,
+      "card": null,
+      "card_on": null,
+      "picture": null,
+      "picture_on": null,
+      "zoom_on": null,
+      "backdrop": null
+    },
+    {
+      "speaker": "narrator",
+      "say": "अठारहवीं सदी, कर्नाटक का चित्रदुर्ग क़िला। चट्टानों पर बना इतना मज़बूत क़िला, कि हैदर अली को बार-बार हमला करना पड़ा।",
+      "sub": "Atharahvi sadi, Karnataka ka Chitradurga qila. Chattaanon par bana itna mazboot qila, ki Hyder Ali ko baar-baar hamla karna pada.",
+      "emotion": "calm",
+      "music": "thinking",
+      "place": "village",
+      "time": "day",
+      "cast": [],
+      "acts": {},
+      "change": [],
+      "enter": [],
+      "horse": [],
+      "props": [
+        "fort"
+      ],
+      "effect": null,
+      "effect_on": null,
+      "card": null,
+      "card_on": null,
+      "picture": null,
+      "picture_on": null,
+      "zoom_on": null,
+      "backdrop": null
+    },
+    {
+      "speaker": "narrator",
+      "say": "फिर उनके सैनिकों को चट्टानों के बीच एक तंग सा रास्ता मिला… इतना तंग, कि एक बार में एक ही आदमी अंदर आ सकता था।",
+      "sub": "Phir unke sainikon ko chattaanon ke beech ek tang sa raasta mila… itna tang, ki ek baar mein ek hi aadmi andar aa sakta tha.",
+      "emotion": "suspense",
+      "music": "tension",
+      "place": "village",
+      "time": "sunset",
+      "cast": [
+        "guard"
+      ],
+      "acts": {
+        "guard": "walk"
+      },
+      "change": [],
+      "enter": [],
+      "horse": [],
+      "props": [
+        "fort"
+      ],
+      "effect": null,
+      "effect_on": null,
+      "card": null,
+      "card_on": null,
+      "picture": null,
+      "picture_on": null,
+      "zoom_on": null,
+      "backdrop": null
+    },
+    {
+      "speaker": "narrator",
+      "say": "वहाँ का पहरेदार खाना खाने घर गया था। उसकी पत्नी ओबव्वा पानी भरने निकलीं… तभी चट्टान के पीछे से आवाज़ें आईं।",
+      "sub": "Wahan ka pahredaar khaana khaane ghar gaya tha. Uski patni Obavva paani bharne nikli… tabhi chattaan ke peeche se aawaazein aayi.",
+      "emotion": "suspense",
+      "music": "tension",
+      "place": "village",
+      "time": "day",
+      "cast": [
+        "obavva"
+      ],
+      "acts": {
+        "obavva": "walk"
+      },
+      "change": [],
+      "enter": [],
+      "horse": [],
+      "props": [
+        "hut"
+      ],
+      "effect": null,
+      "effect_on": null,
+      "card": null,
+      "card_on": null,
+      "picture": null,
+      "picture_on": null,
+      "zoom_on": null,
+      "backdrop": null
+    },
+    {
+      "speaker": "obavva",
+      "say": "दुश्मन अंदर आ रहा है! किसी को बुलाने का वक़्त नहीं… मैं ही रोकूँगी!",
+      "sub": "Dushman andar aa raha hai! Kisi ko bulaane ka waqt nahi… main hi rokungi!",
+      "emotion": "excited",
+      "music": "tension",
+      "place": "village",
+      "time": "day",
+      "cast": [
+        "obavva"
+      ],
+      "acts": {
+        "obavva": "angry"
+      },
+      "change": [],
+      "enter": [],
+      "horse": [],
+      "props": [
+        "fort"
+      ],
+      "effect": null,
+      "effect_on": null,
+      "card": null,
+      "card_on": null,
+      "picture": null,
+      "picture_on": null,
+      "zoom_on": null,
+      "backdrop": null
+    },
+    {
+      "speaker": "narrator",
+      "say": "उन्होंने धान कूटने वाला मूसल उठाया, जिसे कन्नड़ में ओनके कहते हैं, और रास्ते के पास छिप गईं। जो भी सैनिक अंदर आता… वहीं गिर जाता।",
+      "sub": "Unhone dhaan kootne waala moosal uthaya, jise Kannada mein onake kehte hain, aur raaste ke paas chhip gayi. Jo bhi sainik andar aata… wahin gir jaata.",
+      "emotion": "suspense",
+      "music": "tension",
+      "place": "village",
+      "time": "sunset",
+      "cast": [
+        "obavva"
+      ],
+      "acts": {
+        "obavva": "fight"
+      },
+      "change": [],
+      "enter": [],
+      "horse": [],
+      "props": [
+        "fort"
+      ],
+      "effect": null,
+      "effect_on": null,
+      "card": null,
+      "card_on": null,
+      "picture": null,
+      "picture_on": null,
+      "zoom_on": null,
+      "backdrop": null
+    },
+    {
+      "speaker": "guard",
+      "say": "ओबव्वा! ये सब… तुमने अकेले किया?",
+      "sub": "Obavva! Ye sab… tumne akele kiya?",
+      "emotion": "excited",
+      "music": "proud",
+      "place": "village",
+      "time": "sunset",
+      "cast": [
+        "guard",
+        "obavva"
+      ],
+      "acts": {
+        "guard": "shock"
+      },
+      "change": [],
+      "enter": [],
+      "horse": [],
+      "props": [
+        "fort"
+      ],
+      "effect": null,
+      "effect_on": null,
+      "card": null,
+      "card_on": null,
+      "picture": null,
+      "picture_on": null,
+      "zoom_on": null,
+      "backdrop": null
+    },
+    {
+      "speaker": "narrator",
+      "say": "कहते हैं, उसी दिन ओबव्वा भी चल बसीं। क़िला बाद में, सत्रह सौ उन्यासी में हार गया… पर उनका नाम कभी नहीं हारा।",
+      "sub": "Kehte hain, usi din Obavva bhi chal basi. Qila baad mein, satrah sau unyaasi mein haar gaya… par unka naam kabhi nahi haara.",
+      "emotion": "sad",
+      "music": "sad",
+      "place": "village",
+      "time": "night",
+      "cast": [
+        "obavva"
+      ],
+      "acts": {},
+      "change": [],
+      "enter": [],
+      "horse": [],
+      "props": [
+        "fort"
+      ],
+      "effect": null,
+      "effect_on": null,
+      "card": null,
+      "card_on": null,
+      "picture": null,
+      "picture_on": null,
+      "zoom_on": null,
+      "backdrop": null
+    },
+    {
+      "speaker": "narrator",
+      "say": "आज भी चित्रदुर्ग में वो जगह उनके नाम से जानी जाती है। अगली कहानी किस पर सुनना चाहते हैं? कमेंट में बताइए, और ऐसी ही गुमनाम कहानियों के लिए फॉलो करें!",
+      "sub": "Aaj bhi Chitradurga mein wo jagah unke naam se jaani jaati hai. Agli kahani kis par sunna chahte hain? Comment mein bataiye, aur aisi hi gumnaam kahaniyon ke liye follow karein!",
+      "emotion": "proud",
+      "music": "proud",
+      "place": "village",
+      "time": "day",
+      "cast": [
+        "obavva"
+      ],
+      "acts": {
+        "obavva": "bow"
+      },
+      "change": [],
+      "enter": [],
+      "horse": [],
+      "props": [
+        "fort"
+      ],
+      "effect": null,
+      "effect_on": null,
+      "card": null,
+      "card_on": null,
+      "picture": null,
+      "picture_on": null,
+      "zoom_on": null,
+      "backdrop": null
+    }
+  ]
+}

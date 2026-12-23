@@ -1,0 +1,26 @@
+{
+ "narrator_f": {
+  "ref": "assets/voices/omni/narrator_f.wav",
+  "ref_text": "यह है भारत की जांबाज वीरांगना रानी अब्बक्का का अदम्य साहस! ऐसी ही गुमनाम कहानियों के लिए फॉलो करो, अगली कहानी कमेंट में बताओ!"
+ },
+ "rani": {
+  "ref": "assets/voices/omni/rani.wav",
+  "ref_text": "हमारे राज्य के हर खास मेहमान को पहनाने के लिए, हमें कुछ ऐसा चाहिए जो हमारी अपनी पहचान बने।"
+ },
+ "jatin": {
+  "ref": "assets/voices/omni/jatin.wav",
+  "ref_text": "रानी! पुर्तगाल को कर दीजिए… वरना आपका उल्लाल राख हो जाएगा!"
+ },
+ "aman_old": {
+  "ref": "assets/voices/omni/aman_old.wav",
+  "ref_text": "Instagram, YouTube और Amazon, सब इसी तरह करोड़ों users को तेज़ रखते हैं। रोज़ एक system design concept के लिए follow करो!"
+ },
+ "narrator_m": {
+  "ref": "assets/voices/omni/narrator_m.wav",
+  "ref_text": "सोलहवीं सदी… पुर्तगाली जहाज़ भारत के समंदर पर राज करते थे। हर राजा उन्हें कर देता था… सिवाय एक रानी के।"
+ },
+ "aman_news": {
+  "ref": "assets/voices/omni/aman_news.wav",
+  "ref_text": "Indian Railways ने ट्रेनों के नीचे ए आई cameras लगाए हैं, जो हर सेकंड हज़ारों तस्वीरें खींचते हैं।"
+ }
+}

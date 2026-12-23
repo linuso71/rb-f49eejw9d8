@@ -48,6 +48,10 @@ SCENE_RULES = """13. SCENE MATCH. Every frame is labelled with its scene number;
 {scenes}
 Compare the frames of each scene with its narration and plan. Report as medium or high (start "what" with "scene mismatch:") when the main subject is missing or wrong, the place or time of day is clearly wrong, or the scene is mostly empty although it should show its subject. Different art style, simplified staging, extra background details and metaphors are fine.
 14. FROZEN SCENE: if all frames of one scene look identical, report it as low.
+Also rate EVERY scene honestly as a demanding art director would; add this key to the JSON:
+"scenes": [{{"scene": <number>, "filled": 1-5, "clear": 1-5, "why": "<short>"}}]
+filled: 5 = the picture is rich, subject large, surroundings complete; 3 = acceptable; 2 = big dead areas, small subject; 1 = mostly empty/black.
+clear: 5 = a viewer with the sound off understands what is shown; 3 = roughly; 2 = objects are hard to recognise, cut off, badly placed or piled up; 1 = makes no sense.
 """
 
 
@@ -100,6 +104,26 @@ def _jpeg(src, t=None):
     return _run(cmd)
 
 
+def _darkness(jpg) -> float:
+    """Share of the picture that is nearly black (0-1)."""
+    import io
+
+    from PIL import Image
+    h = Image.open(io.BytesIO(jpg)).convert("L").histogram()
+    return sum(h[:24]) / sum(h)
+
+
+def _dark_scenes(frames, scenes):
+    """Gemini forgives big black areas, so measure them. Night scenes of good videos stay under ~55%."""
+    out = []
+    for i, s in enumerate(scenes, 1):
+        d = [_darkness(j) for t, j in frames if s["start"] <= t < s["end"]]
+        if d and min(d) > 0.7:
+            out.append({"frame_time": round((s["start"] + s["end"]) / 2, 2), "severity": "medium", "where": f"scene {i}",
+                        "what": f"mostly empty: {round(100 * sum(d) / len(d))}% of the picture is nearly black"})
+    return out
+
+
 def sample_frames(path, n=8, scene_times=None):
     """-> list of (time_seconds, jpeg_bytes)."""
     p = Path(path)
@@ -132,8 +156,16 @@ def _parse(text):
         sev = str(i.get("severity", "low")).lower()
         issues.append({"frame_time": i.get("frame_time"), "severity": sev if sev in ("high", "medium", "low") else "low",
                        "what": str(i.get("what", "")), "where": str(i.get("where", ""))})
+    for sc in d.get("scenes") or []:                # weak scenes count as issues even when no single glitch was named
+        try:
+            low = min(int(sc["filled"]), int(sc["clear"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if low <= 2:
+            issues.append({"frame_time": None, "severity": "high" if low == 1 else "medium", "where": f"scene {sc.get('scene')}",
+                           "what": f"weak scene (filled {sc['filled']}/5, clear {sc['clear']}/5): {sc.get('why', '')}"})
     ok = not any(i["severity"] in ("high", "medium") for i in issues)
-    return {"ok": ok, "issues": issues}
+    return {"ok": ok, "issues": issues, **({"scenes": d["scenes"]} if d.get("scenes") else {})}
 
 
 def _ask(parts):
@@ -184,6 +216,9 @@ def check(path, n=8, scene_times=None, scenes=None) -> dict:
             text = _ask(parts)
             try:
                 res = _parse(text)
+                if scenes and (dark := _dark_scenes(frames, scenes)):
+                    res["issues"] += dark
+                    res["ok"] = False
                 res["frames_checked"] = [t for t, _ in frames]
                 return res
             except Exception as e:  # noqa: BLE001

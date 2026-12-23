@@ -1,0 +1,124 @@
+name: gumnaam-3d
+
+# Step 1 of a 3D Gumnaam Kahani, made completely on GitHub: story file -> OmniVoice lines (5 machines) -> the timing video
+# (voice, music, captions), saved to the private Drive folder reels-bot/_farm/NAME/. Step 2 is render-farm.yml: the
+# Blender picture for it (first test pictures, then the full video).
+on:
+  workflow_dispatch:
+    inputs:
+      story:
+        description: "Story file in scripts/gumnaam (without .json)"
+        required: true
+      name:
+        description: "Job folder under reels-bot/_farm/"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: gumnaam-3d-${{ inputs.name }}
+
+env:
+  NAME: ${{ inputs.name }}
+  STORY: ${{ inputs.story }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the inputs
+        run: |
+          [[ "$NAME" =~ ^[a-z0-9][a-z0-9-]*$ && "$STORY" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "bad name or story"; exit 1; }
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run python -W ignore generate.py --story-file "scripts/gumnaam/$STORY.json" --lang hi --plan-only plan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: plan/
+          retention-days: 3
+
+  voice:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: plan
+      - name: Cache the OmniVoice model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub/models--k2-fsa--OmniVoice
+          key: hf-omnivoice-v1
+      - name: Install OmniVoice (CPU)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libsndfile1 > /dev/null
+          uv venv -q --python 3.11 .omnivoice
+          VIRTUAL_ENV=.omnivoice uv pip install -q --index-strategy unsafe-best-match \
+            --extra-index-url https://download.pytorch.org/whl/cpu \
+            torch==2.8.0+cpu torchaudio==2.8.0+cpu transformers==5.27.1 omnivoice==0.2.1 soundfile==0.14.0
+      - name: Voice my share of the lines
+        env:
+          OMNI_THREADS: "4"
+          PYTHONUNBUFFERED: "1"
+        run: .omnivoice/bin/python -W ignore tools/omnivoice_worker.py --plan plan ${{ matrix.shard }} 5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-${{ matrix.shard }}
+          path: out/_cache/voice/parler_*.wav
+          if-no-files-found: ignore
+          retention-days: 3
+
+  base:
+    needs: voice
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            out/_cache
+            assets/music/_cache
+          key: reels-cache-none
+          restore-keys: reels-cache-
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: voice-*
+          path: out/_cache/voice
+          merge-multiple: true
+      - name: Timing video (voice, music, captions)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY2: ${{ secrets.GEMINI_API_KEY2 }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID2: ${{ secrets.CF_ACCOUNT_ID2 }}
+          CF_API_TOKEN2: ${{ secrets.CF_API_TOKEN2 }}
+          KEY_PROFILE: prod
+          PYTHONUNBUFFERED: "1"
+          HANDLE: ${{ vars.HANDLE }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          uv run python -W ignore generate.py --story-file "scripts/gumnaam/$STORY.json" --lang hi
+      - name: Save to Drive
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+          mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          JOB=$(cat out/latest.txt)
+          for f in final.mp4 captions.ass meta.json caption.txt cover.jpg voice.wav; do
+            if [ -f "out/$JOB/$f" ]; then rclone copyto "out/$JOB/$f" "gdrive:reels-bot/_farm/$NAME/$f"; fi
+          done
+          ls -la "out/$JOB"
