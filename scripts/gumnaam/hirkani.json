@@ -1,0 +1,312 @@
+{
+ "topic": "Hirkani and the Hirkani Buruj of Raigad",
+ "title": "बच्चे के लिए खड़ी चट्टान से उतरी माँ! हिरकणी",
+ "narrator": "female",
+ "hook_text": "अंधेरी रात… खड़ी चट्टान!",
+ "cover_text": "चट्टान से उतरी *माँ*",
+ "label": "GUMNAAM BHARAT",
+ "characters": [
+  {
+   "id": "hirkani",
+   "name": "Hirkani",
+   "voice": "female_young",
+   "look": {
+    "outfit": "woman",
+    "skin": "brown",
+    "head": "none",
+    "hold": "none",
+    "beard": "none",
+    "color": "green",
+    "color2": "red",
+    "female": true
+   }
+  },
+  {
+   "id": "guard",
+   "name": "Pahredaar",
+   "voice": "male",
+   "look": {
+    "outfit": "soldier",
+    "skin": "brown",
+    "head": "none",
+    "hold": "none",
+    "beard": "none",
+    "color": "white",
+    "color2": "brown",
+    "female": false
+   }
+  }
+ ],
+ "pictures": [],
+ "backdrops": [],
+ "cover_scene": 5,
+ "caption": "Qile ke darwaaze band… aur ghar par akela chhota bachcha. Raigad ki Hirkani ki lok-katha, jinke naam ka burj aaj bhi khada hai. Aisi aur gumnaam kahaniyon ke liye follow karein!\n\n3D characters: Rain & Snow Rig © Blender Foundation | cloud.blender.org (CC-BY 4.0)",
+ "hashtags": [
+  "#Hirkani",
+  "#Raigad",
+  "#Maharashtra",
+  "#indianhistory",
+  "#gumnaambharat",
+  "#lokkatha",
+  "#womenofindia"
+ ],
+ "style": "world",
+ "_provider": "file",
+ "_series": "gumnaam",
+ "scenes": [
+  {
+   "speaker": "narrator",
+   "say": "अंधेरी रात… सीधी खड़ी चट्टान… और नीचे गाँव में अकेला उनका बच्चा। क्या एक माँ उतर पाएगी?",
+   "sub": "Andheri raat… seedhi khadi chattaan… aur neeche gaanv mein akela unka bachcha. Kya ek maa utar paayegi?",
+   "emotion": "suspense",
+   "music": "mystery",
+   "place": "village",
+   "time": "night",
+   "cast": [
+    "hirkani"
+   ],
+   "acts": {
+    "hirkani": "idle"
+   },
+   "change": [],
+   "enter": [],
+   "horse": [],
+   "props": [
+    "fort"
+   ],
+   "effect": null,
+   "effect_on": null,
+   "card": null,
+   "card_on": null,
+   "picture": null,
+   "picture_on": null,
+   "zoom_on": null,
+   "backdrop": null
+  },
+  {
+   "speaker": "narrator",
+   "say": "सत्रहवीं सदी। छत्रपति शिवाजी महाराज की राजधानी, रायगढ़। कहते हैं, सूरज ढलते ही इस क़िले के दरवाज़े बंद हो जाते थे।",
+   "sub": "Satrahvi sadi. Chhatrapati Shivaji Maharaj ki rajdhani, Raigad. Kehte hain, sooraj dhalte hi is qile ke darwaaze band ho jaate the.",
+   "emotion": "calm",
+   "music": "thinking",
+   "place": "village",
+   "time": "sunset",
+   "cast": [],
+   "acts": {},
+   "change": [],
+   "enter": [],
+   "horse": [],
+   "props": [
+    "fort"
+   ],
+   "effect": null,
+   "effect_on": null,
+   "card": null,
+   "card_on": null,
+   "picture": null,
+   "picture_on": null,
+   "zoom_on": null,
+   "backdrop": null
+  },
+  {
+   "speaker": "narrator",
+   "say": "पास के गाँव की हिरकणी, क़िले में दूध बेचने आती थीं। एक दिन उन्हें लौटने में देर हो गई… और सूरज ढल गया।",
+   "sub": "Paas ke gaanv ki Hirkani, qile mein doodh bechne aati thi. Ek din unhe lautne mein der ho gayi… aur sooraj dhal gaya.",
+   "emotion": "suspense",
+   "music": "tension",
+   "place": "village",
+   "time": "sunset",
+   "cast": [
+    "hirkani"
+   ],
+   "acts": {
+    "hirkani": "walk"
+   },
+   "change": [],
+   "enter": [],
+   "horse": [],
+   "props": [
+    "fort"
+   ],
+   "effect": null,
+   "effect_on": null,
+   "card": null,
+   "card_on": null,
+   "picture": null,
+   "picture_on": null,
+   "zoom_on": null,
+   "backdrop": null
+  },
+  {
+   "speaker": "hirkani",
+   "say": "दरवाज़ा खोल दीजिए! मेरा छोटा बच्चा घर पर अकेला है!",
+   "sub": "Darwaaza khol dijiye! Mera chhota bachcha ghar par akela hai!",
+   "emotion": "excited",
+   "music": "tension",
+   "place": "village",
+   "time": "night",
+   "cast": [
+    "hirkani"
+   ],
+   "acts": {
+    "hirkani": "shock"
+   },
+   "change": [],
+   "enter": [],
+   "horse": [],
+   "props": [
+    "fort"
+   ],
+   "effect": null,
+   "effect_on": null,
+   "card": null,
+   "card_on": null,
+   "picture": null,
+   "picture_on": null,
+   "zoom_on": null,
+   "backdrop": null
+  },
+  {
+   "speaker": "guard",
+   "say": "माफ़ करना बहन… सुबह से पहले ये दरवाज़ा नहीं खुलेगा।",
+   "sub": "Maaf karna behen… subah se pehle ye darwaaza nahi khulega.",
+   "emotion": "sad",
+   "music": "tension",
+   "place": "village",
+   "time": "night",
+   "cast": [
+    "guard",
+    "hirkani"
+   ],
+   "acts": {
+    "guard": "talk"
+   },
+   "change": [],
+   "enter": [],
+   "horse": [],
+   "props": [
+    "fort"
+   ],
+   "effect": null,
+   "effect_on": null,
+   "card": null,
+   "card_on": null,
+   "picture": null,
+   "picture_on": null,
+   "zoom_on": null,
+   "backdrop": null
+  },
+  {
+   "speaker": "narrator",
+   "say": "तब हिरकणी क़िले के उस किनारे पहुँचीं, जहाँ से उतरना नामुमकिन माना जाता था। नीचे सिर्फ़ अंधेरा था… और वो उतरने लगीं।",
+   "sub": "Tab Hirkani qile ke us kinaare pahunchi, jahan se utarna naamumkin maana jaata tha. Neeche sirf andhera tha… aur wo utarne lagi.",
+   "emotion": "suspense",
+   "music": "tension",
+   "place": "village",
+   "time": "night",
+   "cast": [
+    "hirkani"
+   ],
+   "acts": {
+    "hirkani": "walk"
+   },
+   "change": [],
+   "enter": [],
+   "horse": [],
+   "props": [
+    "fort"
+   ],
+   "effect": null,
+   "effect_on": null,
+   "card": null,
+   "card_on": null,
+   "picture": null,
+   "picture_on": null,
+   "zoom_on": null,
+   "backdrop": null
+  },
+  {
+   "speaker": "narrator",
+   "say": "काँटे चुभे, हाथ छिल गए… पर वो रुकी नहीं। और आख़िरकार, वो अपने बच्चे के पास पहुँच गईं।",
+   "sub": "Kaante chubhe, haath chhil gaye… par wo ruki nahi. Aur aakhirkaar, wo apne bachche ke paas pahunch gayi.",
+   "emotion": "proud",
+   "music": "proud",
+   "place": "village",
+   "time": "night",
+   "cast": [
+    "hirkani"
+   ],
+   "acts": {
+    "hirkani": "bow"
+   },
+   "change": [],
+   "enter": [],
+   "horse": [],
+   "props": [
+    "hut"
+   ],
+   "effect": null,
+   "effect_on": null,
+   "card": null,
+   "card_on": null,
+   "picture": null,
+   "picture_on": null,
+   "zoom_on": null,
+   "backdrop": null
+  },
+  {
+   "speaker": "narrator",
+   "say": "कहते हैं, जब शिवाजी महाराज को ये पता चला, तो उन्होंने हिरकणी का सम्मान किया… और उसी चट्टान पर एक बुर्ज बनवाया।",
+   "sub": "Kehte hain, jab Shivaji Maharaj ko ye pata chala, to unhone Hirkani ka sammaan kiya… aur usi chattaan par ek burj banwaaya.",
+   "emotion": "proud",
+   "music": "proud",
+   "place": "village",
+   "time": "day",
+   "cast": [
+    "hirkani"
+   ],
+   "acts": {
+    "hirkani": "bow"
+   },
+   "change": [],
+   "enter": [],
+   "horse": [],
+   "props": [
+    "fort"
+   ],
+   "effect": null,
+   "effect_on": null,
+   "card": null,
+   "card_on": null,
+   "picture": null,
+   "picture_on": null,
+   "zoom_on": null,
+   "backdrop": null
+  },
+  {
+   "speaker": "narrator",
+   "say": "ये एक लोककथा है… पर हिरकणी बुर्ज आज भी रायगढ़ पर खड़ा है। अगली कहानी किस पर सुनना चाहते हैं? कमेंट में बताइए, और ऐसी ही गुमनाम कहानियों के लिए फॉलो करें!",
+   "sub": "Ye ek lok-katha hai… par Hirkani burj aaj bhi Raigad par khada hai. Agli kahani kis par sunna chahte hain? Comment mein bataiye, aur aisi hi gumnaam kahaniyon ke liye follow karein!",
+   "emotion": "proud",
+   "music": "proud",
+   "place": "village",
+   "time": "sunset",
+   "cast": [],
+   "acts": {},
+   "change": [],
+   "enter": [],
+   "horse": [],
+   "props": [
+    "fort"
+   ],
+   "effect": null,
+   "effect_on": null,
+   "card": null,
+   "card_on": null,
+   "picture": null,
+   "picture_on": null,
+   "zoom_on": null,
+   "backdrop": null
+  }
+ ]
+}
