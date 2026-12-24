@@ -1,0 +1,427 @@
+{
+ "cover": {
+  "text": "Redis *loses* your data?",
+  "badge": "SYSTEM DESIGN CHAI",
+  "side": "right"
+ },
+ "topic": "Redis persistence: RDB vs AOF",
+ "style": "podcast",
+ "show": "SYSTEM DESIGN CHAI",
+ "hosts": {
+  "A": {
+   "name": "Arjun",
+   "chatterbox": {
+    "ref": "assets/voices/host_m.wav"
+   }
+  },
+  "B": {
+   "name": "Meera",
+   "chatterbox": {
+    "ref": "assets/voices/host_f.wav"
+   }
+  }
+ },
+ "label": "SYSTEM DESIGN",
+ "mood": "learn",
+ "track": "Chill Wave",
+ "title": "Redis restarts... is your data GONE? 😱 RDB vs AOF",
+ "hook_text": "",
+ "cover_text": "Redis *loses* your data?",
+ "target_seconds": 75,
+ "caption": "Redis RAM mein rehta hai... toh restart pe data kahan jaata hai? 🤔\nRDB snapshot vs AOF log, simple bhasha mein.\nTum production mein kaunsa use karte ho?",
+ "hashtags": [
+  "#systemdesign",
+  "#redis",
+  "#backend",
+  "#database",
+  "#softwareengineering",
+  "#coding",
+  "#programming",
+  "#techpodcast"
+ ],
+ "scenes": [
+  {
+   "host": "B",
+   "react": "think",
+   "say": "Okay so wait. If Redis keeps everything in memory, what happens when the server restarts? Is all my data just gone?",
+   "emphasis": [
+    "gone"
+   ],
+   "diagram": {
+    "items": [
+     {
+      "type": "term",
+      "text": "sudo reboot redis-server",
+      "on": 0.0
+     },
+     {
+      "id": "redis",
+      "type": "card",
+      "x": 50,
+      "y": 22,
+      "label": "Redis",
+      "icon": "cache",
+      "color": "red",
+      "on": "Redis"
+     },
+     {
+      "type": "grid",
+      "x": 50,
+      "y": 52,
+      "w": 640,
+      "h": 260,
+      "rows": 3,
+      "cols": 8,
+      "label": "RAM",
+      "color": "red",
+      "on": "memory",
+      "dur": 1.6
+     }
+    ]
+   }
+  },
+  {
+   "host": "A",
+   "react": "shock",
+   "say": "[chuckle] Great question. If you did nothing, yes. RAM forgets everything the moment the power goes off.",
+   "emphasis": [
+    "everything"
+   ],
+   "diagram": {
+    "keep": true,
+    "items": [
+     {
+      "type": "pill",
+      "x": 80,
+      "y": 22,
+      "text": "power off = data lost",
+      "color": "red",
+      "on": "forgets"
+     }
+    ]
+   },
+   "view": "close"
+  },
+  {
+   "host": "B",
+   "say": "Then how do companies trust it with real data?",
+   "emphasis": [
+    "trust"
+   ],
+   "diagram": {
+    "items": [
+     {
+      "type": "photo",
+      "image": "datacenter",
+      "x": 50,
+      "y": 34,
+      "w": 52,
+      "label": "real data",
+      "rot": -3,
+      "on": 0.0
+     }
+    ]
+   }
+  },
+  {
+   "host": "A",
+   "say": "Redis has two tricks. Trick one is RDB. Every few minutes, it takes a snapshot of all your data and saves it to disk.",
+   "emphasis": [
+    "snapshot"
+   ],
+   "diagram": {
+    "items": [
+     {
+      "type": "term",
+      "text": "redis-cli BGSAVE",
+      "on": 0.0
+     },
+     {
+      "id": "r2",
+      "type": "card",
+      "x": 22,
+      "y": 30,
+      "label": "Redis RAM",
+      "icon": "cache",
+      "color": "red",
+      "on": "RDB"
+     },
+     {
+      "id": "rdb",
+      "type": "stack",
+      "x": 72,
+      "y": 30,
+      "label": "dump.rdb",
+      "blocks": 4,
+      "fill_on": "saves",
+      "color": "orange",
+      "on": "disk"
+     },
+     {
+      "type": "curve",
+      "from": "r2",
+      "to": "rdb",
+      "on": "snapshot",
+      "flow": true
+     },
+     {
+      "type": "pill",
+      "x": 50,
+      "y": 62,
+      "text": "every 5 min",
+      "color": "orange",
+      "on": "minutes"
+     }
+    ]
+   }
+  },
+  {
+   "host": "B",
+   "say": "Like a photo of the whole database?",
+   "emphasis": [
+    "photo"
+   ],
+   "diagram": {
+    "items": [
+     {
+      "type": "photo",
+      "image": "camera",
+      "x": 50,
+      "y": 34,
+      "w": 52,
+      "label": "a snapshot",
+      "rot": 3,
+      "on": 0.0
+     }
+    ]
+   }
+  },
+  {
+   "host": "A",
+   "react": "shock",
+   "say": "Exactly. Fast to save and fast to load. But if it crashes between two snapshots, you lose those last few minutes.",
+   "emphasis": [
+    "lose"
+   ],
+   "diagram": {
+    "items": [
+     {
+      "id": "r2",
+      "type": "card",
+      "x": 22,
+      "y": 30,
+      "label": "Redis RAM",
+      "icon": "cache",
+      "color": "red",
+      "on": 0.0
+     },
+     {
+      "id": "rdb",
+      "type": "stack",
+      "x": 72,
+      "y": 30,
+      "label": "dump.rdb",
+      "blocks": 4,
+      "color": "orange",
+      "on": 0.0
+     },
+     {
+      "type": "curve",
+      "from": "r2",
+      "to": "rdb",
+      "flow": true,
+      "on": 0.0
+     },
+     {
+      "type": "bar",
+      "x": 50,
+      "y": 62,
+      "w": 700,
+      "from": 0,
+      "to": 100,
+      "label": "data at risk",
+      "value_text": "up to 5 min",
+      "color": "red",
+      "on": "crashes",
+      "dur": 1.8
+     }
+    ]
+   }
+  },
+  {
+   "host": "B",
+   "say": "Hmm. That is not great for payments.",
+   "emphasis": [
+    "payments"
+   ],
+   "diagram": {
+    "items": [
+     {
+      "type": "photo",
+      "image": "payment",
+      "x": 50,
+      "y": 34,
+      "w": 52,
+      "label": "payments",
+      "rot": -3,
+      "on": 0.0
+     }
+    ]
+   }
+  },
+  {
+   "host": "A",
+   "say": "That's trick two. AOF, the append only file. Redis writes every single command to a log, one after another.",
+   "emphasis": [
+    "log"
+   ],
+   "diagram": {
+    "items": [
+     {
+      "type": "term",
+      "text": "tail -f appendonly.aof",
+      "on": 0.0
+     },
+     {
+      "type": "code",
+      "x": 50,
+      "y": 34,
+      "w": 820,
+      "file": "appendonly.aof",
+      "on": "AOF",
+      "cps": 34,
+      "lines": [
+       "SET balance 500",
+       "INCR orders",
+       "DECRBY balance 200",
+       "LPUSH events \"paid\"",
+       "SET status \"done\""
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "host": "B",
+   "react": "think",
+   "say": "So after a crash, it just replays the log?",
+   "emphasis": [
+    "replays"
+   ],
+   "diagram": {
+    "keep": true,
+    "items": []
+   }
+  },
+  {
+   "host": "A",
+   "say": "Yes! It runs every command again and your data comes back. Sync it every second, and you lose at most one second.",
+   "emphasis": [
+    "one",
+    "second"
+   ],
+   "diagram": {
+    "items": [
+     {
+      "type": "term",
+      "text": "redis-server --appendfsync everysec",
+      "on": 0.0
+     },
+     {
+      "type": "counter",
+      "x": 50,
+      "y": 30,
+      "from": 0,
+      "to": 100,
+      "suffix": "%",
+      "label": "data restored",
+      "color": "green",
+      "size": 110,
+      "on": "again",
+      "dur": 1.6
+     },
+     {
+      "type": "pill",
+      "x": 50,
+      "y": 62,
+      "text": "max loss: 1 second",
+      "color": "green",
+      "on": "second"
+     }
+    ]
+   }
+  },
+  {
+   "host": "B",
+   "say": "Okay, so which one should I use?",
+   "emphasis": [
+    "which"
+   ],
+   "diagram": {
+    "keep": true,
+    "items": []
+   }
+  },
+  {
+   "host": "A",
+   "say": "Most teams turn on both. Snapshots for fast restarts and backups, AOF for safety.",
+   "emphasis": [
+    "both"
+   ],
+   "diagram": {
+    "items": [
+     {
+      "type": "term",
+      "text": "cat redis.conf",
+      "on": 0.0
+     },
+     {
+      "type": "title",
+      "x": 50,
+      "y": 26,
+      "lines": [
+       "RDB *+* AOF"
+      ],
+      "hl": "green",
+      "size": 110,
+      "on": "both"
+     },
+     {
+      "type": "chips",
+      "x": 50,
+      "y": 56,
+      "items": [
+       "RDB: fast restart",
+       "AOF: safe"
+      ],
+      "color": "orange",
+      "on": "Snapshots"
+     }
+    ]
+   }
+  },
+  {
+   "host": "B",
+   "react": "laugh",
+   "say": "So Redis is not just a cache. [laugh] Follow for more system design chai!",
+   "emphasis": [
+    "chai"
+   ],
+   "diagram": {
+    "keep": true,
+    "items": []
+   }
+  }
+ ],
+ "photo_style": "realistic photo, cinematic light, no text, no letters, no logos",
+ "photos": {
+  "datacenter": "rows of server racks with small blue and green lights in a modern data center corridor",
+  "camera": "a hand holding an instant camera that is printing a photo, plain background",
+  "payment": "close-up of a hand paying with a smartphone at a card machine in a small shop"
+ },
+ "photo_labels": {
+  "datacenter": "data center",
+  "camera": "instant camera",
+  "payment": "phone payment"
+ }
+}

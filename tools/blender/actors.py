@@ -18,15 +18,36 @@ R = math.radians
 SCALE = 1.8                                   # kit.py / dressing.py props are built for ~3 m people
 NAMES = {
     "rain": {"hand": "IK-Hand.", "foot": "IK-Foot.", "hips": "MSTR-Hips", "chest": "MSTR-Chest", "head": "FK-Head",
-             "palm": "DEF-Hand.", "finger": "FK-{}.", "mouth": "mouth_open"},
+             "palm": "DEF-Hand.", "finger": "FK-{}.", "jaw": "MSTR-Jaw", "lid": "ACT-Eyelid_Upper."},
     "snow": {"hand": "IK-Wrist.", "foot": "IK-Foot.", "hips": "Hips", "chest": "FK-Chest", "head": "FK-Head",
-             "palm": "DEF-Wrist.", "finger": "FK-Finger_{}.", "mouth": "RIG-snow-JawOpen"},
+             "palm": "DEF-Wrist.", "finger": "FK-Finger_{}.", "jaw": "Jaw", "lid": "MSTR-Eyelid_Upper."},
 }
+
+LID = {"rain": -0.02, "snow": -0.024}              # how far the upper eyelid control goes down to close the eye
 
 
 def simplify():
     r = bpy.context.scene.render
     r.use_simplify, r.simplify_subdivision_render = True, 1
+
+
+def plain_skin(a):
+    """No light scattering inside Snow's skin: up close, EEVEE left red blocks on his lips."""
+    todo = [s.material.node_tree for o in a.objs for s in getattr(o, "material_slots", ()) if s.material and s.material.node_tree]
+    seen = set()
+    while todo:
+        t = todo.pop()
+        if t.name_full in seen:
+            continue
+        seen.add(t.name_full)
+        for n in t.nodes:
+            if n.type == "GROUP" and n.node_tree:
+                todo.append(n.node_tree)
+            elif n.type == "BSDF_PRINCIPLED":
+                w = n.inputs["Subsurface Weight"]
+                for link in list(w.links):
+                    t.links.remove(link)
+                w.default_value = 0.0
 
 
 class Actor:
@@ -51,6 +72,8 @@ class Actor:
         CAST.append(self)
         self.kind = "snow" if "Snow" in self.rig.name else "rain"
         self.n = NAMES[self.kind]
+        if self.kind == "snow":
+            plain_skin(self)
         self.pb = self.rig.pose.bones
         self.scale, self.z = scale, z
         self.rig.scale = (scale,) * 3
@@ -137,46 +160,50 @@ class Actor:
             self.rot("chest", f, lean + 1.3 * math.sin(p), 0, 0.8 * math.sin(p * 0.5))
             self.rot("head", f, nod + 1.2 * math.sin(p + 1), look + 2.5 * math.sin(p * 0.4 + seed), 0)
 
-    def _keys(self, name):
-        out = []
-        for o in self.objs:
-            sk = o.data.shape_keys if o.type == "MESH" else None
-            if sk and name in sk.key_blocks:
-                if sk.animation_data:
-                    for d in list(sk.animation_data.drivers):
-                        if d.data_path == f'key_blocks["{name}"].value':
-                            sk.animation_data.drivers.remove(d)
-                out.append(sk.key_blocks[name])
-        return out
+    # ---- face. Always the face bones: the shape keys of both rigs only correct what the bones do, alone they show nothing.
+    def _slide(self, bone, f, y):
+        b = self.pb[bone]
+        b.location = (0, y, 0)
+        b.keyframe_insert("location", frame=f)
 
-    def shape(self, name, keys):
-        for kb in self._keys(name):
-            for f, v in keys:
-                kb.value = v
-                kb.keyframe_insert("value", frame=f)
+    def mouth(self, keys):
+        """keys: [(frame, 0 closed .. 1 wide open)]"""
+        b = self.pb[self.n["jaw"]]
+        b.rotation_mode = "XYZ"
+        for f, v in keys:
+            b.rotation_euler = (R(13 * v), 0, 0)
+            b.keyframe_insert("rotation_euler", frame=f)
 
     def talk(self, f0, f1, amount=0.6, seed=5):
         rnd = random.Random(seed)
-        keys = [(f, amount * (0.15 + 0.85 * abs(math.sin((f - f0) * 0.55 + rnd.random()))) * rnd.choice((1, 1, 0.5, 0.15)))
-                for f in range(f0, f1, 2)]
-        self.shape(self.n["mouth"], [(f0 - 1, 0.0)] + keys + [(f1, 0.0)])
+        self.mouth([(f0 - 1, 0.0)] + [
+            (f, amount * (0.15 + 0.85 * abs(math.sin((f - f0) * 0.55 + rnd.random()))) * rnd.choice((1, 1, 0.5, 0.15)))
+            for f in range(f0, f1, 2)] + [(f1, 0.0)])
 
-    def blink(self, f0, f1, seed=1):
-        if self.kind != "rain":
-            return
-        rnd, f, keys = random.Random(seed), f0 + 10 + seed * 7 % 20, [(f0, 0.0)]
-        while f < f1 - 4:
-            keys += [(f - 2, 0.0), (f, 1.0), (f + 3, 0.0)]
-            f += rnd.randint(45, 85)
+    def smile(self, f, v=0.6):
         for s in "LR":
-            self.shape(f"EyelidsClose.{s}", keys)
+            self._slide(f"ACT-Lips_Corner.{s}", f, 0.012 * v)
+
+    def brows(self, f, v):
+        """1 = raised, -1 = frowning."""
+        for s in "LR":
+            self._slide(f"MSTR-Eyebrow.{s}", f, 0.007 * v)
+
+    def lids(self, f, v):
+        """0 = open, 1 = closed."""
+        for s in "LR":
+            self._slide(self.n["lid"] + s, f, LID[self.kind] * v)
+
+    def blink(self, f0, f1, seed=1, rest=0.0):
+        rnd, f = random.Random(seed), f0 + 10 + seed * 7 % 20
+        self.lids(f0, rest)
+        while f < f1 - 4:
+            for g, v in ((f - 2, rest), (f, 1.0), (f + 3, rest)):
+                self.lids(g, v)
+            f += rnd.randint(45, 85)
 
     def angry(self, f, v=0.8):
-        if self.kind == "rain":
-            for s in "LR":
-                self.shape(f"EyebrowsDown.{s}", [(f, v)])
-        else:
-            self.shape("Bothbrows_Down", [(f, v)])
+        self.brows(f, -v)
 
     def walk(self, f0, f1, a, b, period=24, swing=("L", "R"), stop=10):
         """Walk from a to b (x, y), facing the way it goes."""

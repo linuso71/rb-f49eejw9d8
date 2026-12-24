@@ -41,10 +41,15 @@ def scene_starts(src: Path) -> list[float]:
             words[-1] = (words[-1][0], _ts(p[2]), w)
         else:
             words.append((_ts(p[1]), _ts(p[2]), w))
+    spoken = [re.sub(r"\[[a-z ]+\]", "", sc.get("sub", sc["say"])).split() for sc in scenes]      # [laugh] is heard, not captioned
+    lines = [x.split(",", 9) for x in (src / "captions.ass").read_text(encoding="utf-8").splitlines()
+             if x.startswith("Dialogue:") and ",Cap," in x]
+    if len(lines) == sum(map(len, spoken)):                   # one caption line per word: no need to guess from the colours
+        words = [(_ts(p[1]), _ts(p[2]), "") for p in lines]
     starts, i = [], 0
-    for sc in scenes:
+    for said in spoken:
         starts.append(words[min(i, len(words) - 1)][0])
-        i += len(sc.get("sub", sc["say"]).split())
+        i += len(said)
     starts[0] = 0.0
     return starts
 
@@ -89,7 +94,8 @@ def dialogue_captions(src: Path, out: Path) -> Path:
         if who not in names:
             continue
         a, b = _ass_time((f0 - 1) / FPS + 0.05), _ass_time(f1 / FPS - 0.05)
-        color = SPEAKER_COLORS[list(names).index(who) % len(SPEAKER_COLORS)]
+        own = next((c.get("color") for c in spec["characters"] if c["id"] == who), None)
+        color = own or SPEAKER_COLORS[list(names).index(who) % len(SPEAKER_COLORS)]
         w = 70 + 34 * len(names[who])
         fade = r"\fad(120,100)"
         head = f"Dialogue: 0,{a},{b},Cap,,0,0,0,,"

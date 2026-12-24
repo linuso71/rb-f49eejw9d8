@@ -18,7 +18,7 @@ on:
         options: [video, pictures]
         default: video
       only:
-        description: "pictures: only these scenes, e.g. 0,4 (empty = all)"
+        description: "Only these scenes, e.g. 3,4 (empty = all). A video is then not joined: its new parts are the segment artifacts"
         default: ""
       machines:
         description: "How many machines (1-20)"
@@ -72,7 +72,7 @@ jobs:
           bash tools/apt_quick.sh ffmpeg
           curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
           mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
-          rclone copy "gdrive:reels-bot/_farm/$NAME" src --include "{final.mp4,captions.ass,meta.json}"
+          rclone copy "gdrive:reels-bot/_farm/$NAME" src --include "{final.mp4,captions.ass,meta.json,scene_data.json,screen.mp4}"
       - name: Share out the frames
         id: plan
         env:
@@ -82,12 +82,12 @@ jobs:
           MODE: ${{ inputs.mode }}
           ONLY: ${{ inputs.only }}
         run: |
-          EXTRA=(); [ "$MODE" = "pictures" ] && EXTRA=(--stills --only "$ONLY")
+          EXTRA=(--only "$ONLY"); [ "$MODE" = "pictures" ] && EXTRA+=(--stills)
           python3 tools/blender/farm.py plan src "$SHOTS" plan/plan.json --machines "$MACHINES" --percent "$PERCENT" --samples "$SAMPLES" "${EXTRA[@]}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: farm-plan
-          path: plan/plan.json
+          path: plan/
           retention-days: 3
       # Blender and the character files are fetched once here, then every render machine takes them from the cache
       - name: Blender (cached)
@@ -183,10 +183,15 @@ jobs:
   # the cover: its own 3D picture + badge and title (skipped for shots modules without COVER)
   cover:
     needs: plan
+    if: inputs.only == ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: farm-plan
+          path: plan
       - uses: astral-sh/setup-uv@v6
       - uses: actions/cache/restore@v4
         with:
@@ -226,7 +231,7 @@ jobs:
 
   join:
     needs: [plan, render]
-    if: inputs.mode == 'video'
+    if: inputs.mode == 'video' && inputs.only == ''
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

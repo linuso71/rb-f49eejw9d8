@@ -16,7 +16,9 @@ import argparse
 import ast
 import hashlib
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -27,6 +29,7 @@ from make_video import BLENDER, FPS, ROOT, join_video, shot_bounds  # noqa: E402
 
 DRIVE = "gdrive:reels-bot/_farm"
 SOURCE_FILES = ("final.mp4", "captions.ass", "meta.json")
+DATA_FILES = ("scene_data.json", "screen.mp4")           # only for shots made from data (podcast_job.py)
 
 
 def literal(module: str, name: str, default):
@@ -47,9 +50,10 @@ def assets_of(module: str) -> list[str]:
     return files
 
 
-def split(bounds, weights, machines) -> list[list[dict]]:
+def split(bounds, weights, machines, only=None) -> list[list[dict]]:
     """Cut the frames (in order) into `machines` runs of about equal work. A piece = part of one shot."""
-    cost = [(i, f, weights[i]) for i, (f0, f1) in enumerate(bounds) for f in range(f0, f1 + 1)]
+    cost = [(i, f, weights[i]) for i, (f0, f1) in enumerate(bounds)
+            if only is None or i in only for f in range(f0, f1 + 1)]
     machines = max(1, min(machines, len(cost)))
     total, done, shares = sum(c for *_, c in cost), 0.0, [[] for _ in range(machines)]
     for shot, f, c in cost:
@@ -64,20 +68,31 @@ def split(bounds, weights, machines) -> list[list[dict]]:
 
 def plan(a):
     bounds = shot_bounds(a.src)
-    weights = literal(a.shots, "WEIGHTS", [1] * len(bounds))
+    data = a.src / "scene_data.json"                         # shots made from data (podcast): every line costs the same
+    weights = [1] * len(bounds) if data.exists() else literal(a.shots, "WEIGHTS", [1] * len(bounds))
     if len(weights) != len(bounds):
         sys.exit(f"{a.shots}: {len(weights)} WEIGHTS for {len(bounds)} shots")
     if a.stills:                                             # two moments of every shot, one shot per machine
         shares = [[{"shot": i, "first": f, "last": f} for f in (f0 + (f1 - f0) * 3 // 10, f0 + (f1 - f0) * 8 // 10)]
                   for i, (f0, f1) in enumerate(bounds) if a.only is None or i in a.only]
     else:
-        shares = split(bounds, weights, a.machines)
+        if a.only and sorted(a.only) != list(range(min(a.only), max(a.only) + 1)):
+            sys.exit("video: --only takes neighbouring shots, e.g. 3,4")
+        shares = split(bounds, weights, a.machines, a.only)
     a.plan.parent.mkdir(parents=True, exist_ok=True)
+    for f in DATA_FILES:
+        if (a.src / f).exists():
+            shutil.copy2(a.src / f, a.plan.parent / f)
     a.plan.write_text(json.dumps({"shots": a.shots, "bounds": bounds, "percent": a.percent, "samples": a.samples,
                                   "stills": a.stills, "shares": shares}))
     for i, s in enumerate(shares):
         print(f"machine {i}: " + ", ".join(f"shot {p['shot']} frames {p['first']}-{p['last']}" for p in s), file=sys.stderr)
     print("shares=" + json.dumps(list(range(len(shares)))))         # -> $GITHUB_OUTPUT
+
+
+def data_env(folder: Path) -> dict:
+    data = (folder / "scene_data.json").resolve()
+    return {**os.environ, **({"SCENE_DATA": str(data)} if data.exists() else {})}
 
 
 def render(a):
@@ -99,7 +114,8 @@ def render(a):
                 subprocess.run([str(BLENDER), "-b", "--factory-startup", "--disable-autoexec",
                                 "-P", str(ROOT / "tools/blender/run_shot.py"), "--", p["shots"], str(piece["shot"]),
                                 str(f0), str(f1 - f0 + 1), str(frames), str(p["samples"]), str(p["percent"]), "0",
-                                str(todo[0]), str(piece["last"])], stdout=fh, stderr=subprocess.STDOUT)
+                                str(todo[0]), str(piece["last"])], stdout=fh, stderr=subprocess.STDOUT,
+                               env=data_env(a.plan.parent))
             left = sum(not w.exists() for w in want)
             took, made = time.time() - t0, len(todo) - left
             print(f"shot {piece['shot']}: {made} frames in {took:.0f}s ({took / max(1, made):.1f}s/frame), {left} missing",
@@ -126,7 +142,7 @@ def cover(a):
     out.mkdir(parents=True, exist_ok=True)
     r = subprocess.run([str(BLENDER), "-b", "--factory-startup", "--disable-autoexec",
                         "-P", str(ROOT / "tools/blender/run_shot.py"), "--", a.shots, "cover", "1", "1", str(out), "48", "100"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, env=data_env(Path("plan")))
     if not (out / "00001.png").exists():
         sys.exit((r.stdout + r.stderr)[-3000:])
     (out / "00001.png").rename(out / "cover3d.png")
@@ -193,6 +209,9 @@ def submit(a):
         sys.exit(f"missing: {missing}")
     for s in SOURCE_FILES:
         subprocess.run(["rclone", "copyto", str(a.src / s), f"{DRIVE}/{a.name}/{s}"], check=True)
+    for s in DATA_FILES:
+        if (a.src / s).exists():
+            subprocess.run(["rclone", "copyto", str(a.src / s), f"{DRIVE}/{a.name}/{s}"], check=True)
     for f in files:
         subprocess.run(["rclone", "copyto", str(ROOT / f), f"{DRIVE}/assets/{f}"], check=True)
     subprocess.run(["gh", "workflow", "run", "render-farm.yml", "-f", f"name={a.name}", "-f", f"shots={a.shots}",
@@ -213,7 +232,7 @@ def main():
         if cmd == "plan":
             sp.add_argument("--stills", action="store_true")
             sp.add_argument("--only", type=lambda t: [int(x) for x in t.split(",")] if t else None, default=None,
-                            help="--stills: only these shots, e.g. 0,4")
+                            help="only these shots, e.g. 3,4 (a video is then not joined)")
         if cmd in ("submit", "plan"):
             sp.add_argument("--machines", type=int, default=20)
             sp.add_argument("--percent", type=int, default=100)
