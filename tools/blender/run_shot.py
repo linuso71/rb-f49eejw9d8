@@ -45,6 +45,10 @@ if os.environ.get("TWEAK"):                      # speed-test.yml: what would ma
     if "empty" in tweak:
         for o in sc.objects:
             o.hide_render = o.type not in ("CAMERA", "LIGHT")
+    if "layers" in tweak:
+        os.environ["LAYERS"] = "1"
+    if "simple" in tweak:
+        sc.render.simplify_subdivision_render = 0
     if "oneray" in tweak:
         sc.eevee.shadow_ray_count = sc.eevee.shadow_step_count = 1
     print("LAMPS", len(lamps), "RAYTRACING", sc.eevee.use_raytracing, "SHADOW", sc.eevee.shadow_ray_count, sc.eevee.shadow_step_count,
@@ -67,9 +71,14 @@ elif os.environ.get("LAYERS") and shot != "cover" and hasattr(mod, "BOX"):
     sc, r = bpy.context.scene, bpy.context.scene.render
     W, H = r.resolution_x * r.resolution_percentage // 100, r.resolution_y * r.resolution_percentage // 100
     if not (Path(out) / f"plate_{shot}.png").exists():
+        moving = [o for o in sc.objects if o.get("moves") and not o.hide_render]
+        for o in moving:
+            o.hide_render = True
         sc.frame_set(f0)
         r.filepath = str(Path(out) / f"plate_{shot}.png")
         bpy.ops.render.render(write_still=True)
+        for o in moving:
+            o.hide_render = False
     x0, x1, y0, y1 = mod.BOX(int(shot))
     x0, x1, y0, y1 = round(x0 * W), round(x1 * W), round(y0 * H), round(y1 * H)
     tv = next(o for o in sc.objects if o.get("screen"))
@@ -77,6 +86,10 @@ elif os.environ.get("LAYERS") and shot != "cover" and hasattr(mod, "BOX"):
     view = mod.DATA["cues"][int(shot)].get("view") or "wide"
     (Path(out) / f"layers_{shot}.json").write_text(json.dumps({
         "box": [x0, y0, x1, y1], "tv": [[c.x * W, (1 - c.y) * H] for c in corners], "zoom": mod.ZOOM[view], "f0": f0, "n": n}))
+    for o in sc.objects:
+        if o.get("still"):
+            o.hide_render = True
+    r.film_transparent, r.image_settings.color_mode = True, "RGBA"
     r.use_border = r.use_crop_to_border = True
     r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / W, x1 / W, 1 - y1 / H, 1 - y0 / H
     kit.render(out, first, last)

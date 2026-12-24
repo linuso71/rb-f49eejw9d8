@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 FPS = 24
 
@@ -69,12 +69,12 @@ def main(frames, shot, first, last, video=None):
                 ImageDraw.Draw(tvmask).polygon([(x * 2, y * 2) for x, y in d["tv"]], fill=255)
                 tvmask = tvmask.resize((W, H), Image.LANCZOS)
             im.paste(tv.transform((W, H), Image.PERSPECTIVE, coeff, Image.BICUBIC), (0, 0), tvmask)
-        box = Image.open(frames / f"{f:05d}.png").convert("RGB")
+        box = Image.open(frames / f"{f:05d}.png").convert("RGBA")
         if box.size == (W, H):                               # already whole
             continue
         if box.size != mask.size:
             sys.exit(f"frame {f}: box {box.size}, expected {mask.size}")
-        im.paste(box, (x0, y0), mask)
+        im.paste(box.convert("RGB"), (x0, y0), ImageChops.multiply(box.getchannel("A"), mask))
         p = (f - d["f0"]) / max(1, d["n"] - 1)
         z = 1 + (d["zoom"] - 1) * p
         cx, cy = (x0 + x1) / 2 if d["zoom"] > 1.05 else W / 2, H * 0.45

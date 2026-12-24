@@ -255,6 +255,20 @@ def lights():
         K.area((s * 3.6, 2.2, 4.0), 260, 1.4, hexc(GLOW[k]), (-62, 0, s * -58 + 180))
     for s in (-1, 1):
         K.point((s * 2.3, 3.0, 4.2), 60, (1.0, 0.62, 0.32), 0.3)
+    main_shadow_only()
+
+
+def main_shadow_only():
+    """Shadows were two thirds of the time per frame on GitHub; only the strongest light's can be seen."""
+    lamps = [o for o in bpy.context.scene.objects if o.type == "LIGHT"]
+    for o in lamps:
+        o.data.use_shadow = o.data.energy == max(x.data.energy for x in lamps)
+
+
+def tag(name, before):
+    for o in bpy.context.scene.objects:
+        if o not in before:
+            o[name] = True
 
 
 def view(cue, f0, f1):
@@ -281,11 +295,17 @@ def scene(cue, show, f0, n):
     lights()
     view(cue, f0, f1)
     D.begin(f0, f1)
+    before = set(bpy.context.scene.objects)
     studio(show, f0, f1)
+    main_shadow_only()
+    tag("still", before)                                       # behind the hosts: only in the once-drawn picture
     desk(f0, f1)
     for k in "AB":
         mic(k)
+    before = set(bpy.context.scene.objects)
+    for k in "AB":
         host(k, k == cue["host"], cue.get("react"), f0, f1, cue.get("words") or ())
+    tag("moves", before)                                       # the hosts: never in the once-drawn picture
 
 
 def shot(i):
@@ -301,6 +321,7 @@ def cover(f0, n):
     K.camera([(f0, (0, -6.3, 2.55), (0, 0, 3.05))], 39)
     D.begin(f0, f0 + n - 1)
     studio(DATA.get("show", "PODCAST"), f0, f0)
+    main_shadow_only()
     desk(f0, f0)
     for k in "AB":
         mic(k)

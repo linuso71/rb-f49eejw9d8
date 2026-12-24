@@ -62,7 +62,7 @@ jobs:
           lscpu | grep -E "Model name|^CPU\(s\)"
           if [[ "$TWEAK" == *twin* ]]; then run 1 & run 2 & wait; else run 1; fi | tee log.txt
           { echo "**$VARIANT**"; echo '```'; cat log.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          mkdir -p show && cp pics1/00061.png "show/$(echo "$VARIANT" | tr ' +' '__').png"
+          mkdir -p show && cp pics1/plate_*.png pics1/layers_*.json show/ 2>/dev/null || true; cp pics1/00061.png "show/$(echo "$VARIANT" | tr ' +' '__').png"
       - uses: actions/upload-artifact@v4
         with:
           name: speed-${{ strategy.job-index }}
