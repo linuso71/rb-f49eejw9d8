@@ -114,9 +114,13 @@ def join_video(picture: list[str], src: Path, out: Path, total: int):
     fonts = ROOT / "assets" / "fonts"
     ass = str(dialogue_captions(src, out.with_suffix(".ass"))).replace(":", r"\:").replace("'", r"\'")
     subprocess.run(["ffmpeg", "-v", "error", "-y", *picture, "-i", str(src / "final.mp4"),
-                    "-vf", f"subtitles='{ass}':fontsdir='{fonts}'", "-map", "0:v", "-map", "1:a",
+                    "-vf", f"setpts=N/{FPS}/TB,subtitles='{ass}':fontsdir='{fonts}'", "-r", str(FPS), "-map", "0:v", "-map", "1:a",
                     "-frames:v", str(total), "-c:v", "libx264", "-preset", "medium", "-crf", "19",
-                    "-pix_fmt", "yuv420p", "-c:a", "copy", "-shortest", str(out)], check=True)
+                    "-pix_fmt", "yuv420p", "-c:a", "copy", str(out)], check=True)
+    made = subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v", "-show_entries", "stream=nb_read_packets",
+                           "-of", "csv=p=0", str(out)], capture_output=True, text=True).stdout.strip(" ,\n")
+    if made != str(total):                                   # joined segments once lost 13 frames, and the voice ran ahead
+        raise SystemExit(f"{out.name}: {made} frames, expected {total}")
 
 
 def main():
