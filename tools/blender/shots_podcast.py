@@ -42,6 +42,7 @@ def tv(center, w, h):
     for loop, at in zip(uv.data, ((0, 0), (1, 0), (1, 1), (0, 1))):
         loop.uv = at
     o = bpy.data.objects.new("tv", me)
+    o["screen"] = True
     bpy.context.scene.collection.objects.link(o)
     m = bpy.data.materials.new("tv")
     m.use_nodes = True
@@ -259,8 +260,20 @@ def lights():
 def view(cue, f0, f1):
     if cue.get("view") == "close":
         s = -1 if cue["host"] == "A" else 1
-        return K.camera([(f0, (s * 0.20, -5.6, 2.62), (s * 0.90, 0, 2.18)), (f1, (s * 0.30, -5.0, 2.6), (s * 0.92, 0, 2.20))], 50)
+        return K.camera([(f0, (s * 0.24, -5.35, 2.61), (s * 0.91, 0, 2.19))], 50)
     return K.camera([(f0, (0, -7.6, 3.0), (0, 0, 2.95))], 32)
+
+
+def BOX(i):
+    """Where the hosts move, as parts of the picture: left, right, top, bottom. The camera stands still, so everything
+    else is drawn once per line (run_shot.py, layers.py): on GitHub a whole picture took over a minute."""
+    cue = DATA["cues"][i]
+    if cue.get("view") != "close":
+        return 0.11, 0.91, 0.435, 0.70
+    return (0.20, 0.96, 0.20, 0.70) if cue["host"] == "A" else (0.04, 0.80, 0.24, 0.70)
+
+
+ZOOM = {"wide": 1.03, "close": 1.07}                           # the slow push-in, made afterwards
 
 
 def scene(cue, show, f0, n):

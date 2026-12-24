@@ -165,7 +165,7 @@ jobs:
         run: cp -r farm_assets/. .
       - name: ffmpeg, Blender's libraries, software graphics (no GPU on GitHub)
         run: |
-          bash tools/apt_quick.sh ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers
+          bash tools/apt_quick.sh ffmpeg python3-pil libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers
       - name: Render my share
         env:
           PYTHONUNBUFFERED: "1"

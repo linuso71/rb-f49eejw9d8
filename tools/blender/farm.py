@@ -98,7 +98,7 @@ def plan(a):
 
 def data_env(folder: Path) -> dict:
     data = (folder / "scene_data.json").resolve()
-    return {**os.environ, **({"SCENE_DATA": str(data)} if data.exists() else {})}
+    return {**os.environ, "LAYERS": "1", **({"SCENE_DATA": str(data)} if data.exists() else {})}
 
 
 def render(a):
@@ -132,6 +132,10 @@ def render(a):
                 print(log.read_text(errors="replace")[-3000:], flush=True)
         if any(not w.exists() for w in want):
             sys.exit(f"shot {piece['shot']} is incomplete")
+        if (frames / f"layers_{piece['shot']}.json").exists():                 # hosts, TV and still studio -> whole pictures
+            screen = a.plan.parent / "screen.mp4"
+            subprocess.run([sys.executable, str(ROOT / "tools/blender/layers.py"), str(frames), str(piece["shot"]), str(piece["first"]),
+                            str(piece["last"]), *([str(screen)] if screen.exists() else [])], check=True)
     if p.get("stills"):
         for piece in share:
             (frames / f"{piece['first']:05d}.png").rename(a.out / f"still_{piece['shot']:02d}_{piece['first']:05d}.png")

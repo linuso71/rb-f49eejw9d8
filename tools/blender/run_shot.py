@@ -1,6 +1,8 @@
 """Render one shot of a 3D reel inside Blender.
 blender -b --factory-startup -P tools/blender/run_shot.py -- MODULE SHOT|cover F0 N OUT_DIR [SAMPLES] [PERCENT] [PREVIEW] [FIRST LAST]
 MODULE: shots_abbakka | shots_caching (a file in tools/blender). PREVIEW=1 renders only the middle frame.
+LAYERS=1 (environment), for modules with BOX: plate_SHOT.png (the whole picture, once) + the box around the moving parts for
+every frame + layers_SHOT.json; layers.py puts them together.
 FIRST LAST: render only these frames of the shot (the shot itself is still built whole, so shares match up)."""
 import importlib
 import os
@@ -57,6 +59,27 @@ t0 = time.time()
 if preview:
     mid = f0 + n // 2
     kit.render(out, mid, mid)
+elif os.environ.get("LAYERS") and shot != "cover" and hasattr(mod, "BOX"):
+    import json
+
+    import bpy
+    from bpy_extras.object_utils import world_to_camera_view
+    sc, r = bpy.context.scene, bpy.context.scene.render
+    W, H = r.resolution_x * r.resolution_percentage // 100, r.resolution_y * r.resolution_percentage // 100
+    if not (Path(out) / f"plate_{shot}.png").exists():
+        sc.frame_set(f0)
+        r.filepath = str(Path(out) / f"plate_{shot}.png")
+        bpy.ops.render.render(write_still=True)
+    x0, x1, y0, y1 = mod.BOX(int(shot))
+    x0, x1, y0, y1 = round(x0 * W), round(x1 * W), round(y0 * H), round(y1 * H)
+    tv = next(o for o in sc.objects if o.get("screen"))
+    corners = [world_to_camera_view(sc, sc.camera, tv.matrix_world @ v.co) for v in tv.data.vertices]     # from bottom left, anticlockwise
+    view = mod.DATA["cues"][int(shot)].get("view") or "wide"
+    (Path(out) / f"layers_{shot}.json").write_text(json.dumps({
+        "box": [x0, y0, x1, y1], "tv": [[c.x * W, (1 - c.y) * H] for c in corners], "zoom": mod.ZOOM[view], "f0": f0, "n": n}))
+    r.use_border = r.use_crop_to_border = True
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / W, x1 / W, 1 - y1 / H, 1 - y0 / H
+    kit.render(out, first, last)
 else:
     kit.render(out, first, last)
 print(f"SHOT {module} {shot}: {1 if preview else last - first + 1} frames in {time.time() - t0:.0f}s", flush=True)
