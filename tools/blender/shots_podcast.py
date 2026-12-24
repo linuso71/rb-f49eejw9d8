@@ -267,7 +267,7 @@ def main_shadow_only():
 
 def tag(name, before):
     for o in bpy.context.scene.objects:
-        if o not in before:
+        if o not in before and o.type != "LIGHT":            # the neon lamp also lights the desk and the hosts
             o[name] = True
 
 
