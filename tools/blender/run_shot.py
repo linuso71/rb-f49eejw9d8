@@ -76,7 +76,9 @@ elif os.environ.get("LAYERS") and shot != "cover" and hasattr(mod, "BOX"):
             o.hide_render = True
         sc.frame_set(f0)
         r.filepath = str(Path(out) / f"plate_{shot}.png")
+        sc.eevee.taa_render_samples = 48                     # drawn once, seen all the time
         bpy.ops.render.render(write_still=True)
+        sc.eevee.taa_render_samples = samples
         for o in moving:
             o.hide_render = False
     x0, x1, y0, y1 = mod.BOX(int(shot))
