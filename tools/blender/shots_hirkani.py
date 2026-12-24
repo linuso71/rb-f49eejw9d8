@@ -14,7 +14,8 @@ from shots_obavva import DAY, SUNSET, boulder, dress, fort_back, garland, light_
 
 R = math.radians
 CAST = ["hirkani", "gatekeeper"]                             # built by cast_india.py before the render
-WEIGHTS = [1.6, 2, 2.4, 1.8, 2, 1.6, 1.8, 2.6, 2]            # rough seconds per frame of each shot, relative
+CHUNK = 20
+WEIGHTS = [1.6, 2, 2.4, 1.8, 2, 1.6, 1.8, 5, 2]            # rough seconds per frame of each shot, relative
 NIGHT = ((0.035, 0.055, 0.13), (0.010, 0.018, 0.045))             # far haze, near hills
 
 

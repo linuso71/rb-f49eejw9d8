@@ -63,7 +63,14 @@ def split(bounds, weights, machines, only=None) -> list[list[dict]]:
             shares[k][-1]["last"] = f
         else:
             shares[k].append({"shot": shot, "first": f, "last": f})
-    return [s for s in shares if s]
+    runs = []
+    for s in filter(None, shares):                           # a share is one unbroken run of frames: cut it where shots are left out
+        for piece in s:
+            if runs and runs[-1][0] is s and runs[-1][1][-1]["last"] + 1 == piece["first"]:
+                runs[-1][1].append(piece)
+            else:
+                runs.append((s, [piece]))
+    return [r for _, r in runs]
 
 
 def plan(a):
@@ -76,14 +83,13 @@ def plan(a):
         shares = [[{"shot": i, "first": f, "last": f} for f in (f0 + (f1 - f0) * 3 // 10, f0 + (f1 - f0) * 8 // 10)]
                   for i, (f0, f1) in enumerate(bounds) if a.only is None or i in a.only]
     else:
-        if a.only and sorted(a.only) != list(range(min(a.only), max(a.only) + 1)):
-            sys.exit("video: --only takes neighbouring shots, e.g. 3,4")
         shares = split(bounds, weights, a.machines, a.only)
     a.plan.parent.mkdir(parents=True, exist_ok=True)
     for f in DATA_FILES:
         if (a.src / f).exists():
             shutil.copy2(a.src / f, a.plan.parent / f)
     a.plan.write_text(json.dumps({"shots": a.shots, "bounds": bounds, "percent": a.percent, "samples": a.samples,
+                                  "chunk": literal(a.shots, "CHUNK", 0),
                                   "stills": a.stills, "shares": shares}))
     for i, s in enumerate(shares):
         print(f"machine {i}: " + ", ".join(f"shot {p['shot']} frames {p['first']}-{p['last']}" for p in s), file=sys.stderr)
@@ -104,7 +110,8 @@ def render(a):
     for piece in share:
         f0, f1 = p["bounds"][piece["shot"]]
         want = [frames / f"{f:05d}.png" for f in range(piece["first"], piece["last"] + 1)]
-        for attempt in (1, 2):
+        chunk = p.get("chunk") or len(want)                  # CHUNK: a new Blender every so many frames (its memory use grows)
+        for attempt in range(1, -(-len(want) // chunk) + 2):
             todo = [int(w.stem) for w in want if not w.exists()]
             if not todo:
                 break
@@ -114,13 +121,14 @@ def render(a):
                 subprocess.run([str(BLENDER), "-b", "--factory-startup", "--disable-autoexec",
                                 "-P", str(ROOT / "tools/blender/run_shot.py"), "--", p["shots"], str(piece["shot"]),
                                 str(f0), str(f1 - f0 + 1), str(frames), str(p["samples"]), str(p["percent"]), "0",
-                                str(todo[0]), str(piece["last"])], stdout=fh, stderr=subprocess.STDOUT,
+                                str(todo[0]), str(min(piece["last"], todo[0] + chunk - 1))], stdout=fh, stderr=subprocess.STDOUT,
                                env=data_env(a.plan.parent))
             left = sum(not w.exists() for w in want)
             took, made = time.time() - t0, len(todo) - left
+            missed = min(chunk, len(todo)) - made
             print(f"shot {piece['shot']}: {made} frames in {took:.0f}s ({took / max(1, made):.1f}s/frame), {left} missing",
                   flush=True)
-            if left:
+            if missed > 0:
                 print(log.read_text(errors="replace")[-3000:], flush=True)
         if any(not w.exists() for w in want):
             sys.exit(f"shot {piece['shot']} is incomplete")

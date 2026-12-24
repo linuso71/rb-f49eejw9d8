@@ -50,11 +50,28 @@ def plain_skin(a):
                 w.default_value = 0.0
 
 
+SHARED = {}                                         # role -> its materials and pictures, from the first actor of that role
+
+
+def share(role, lib):
+    """The second guard uses the first guard's materials and pictures: with four copies a 16 GB machine ran out of memory."""
+    first = SHARED.setdefault(role, lib)
+    if first is lib:
+        return
+    for kind in ("materials", "images"):
+        for new, old in zip(lib[kind], first[kind]):
+            if new and old and new != old:
+                new.user_remap(old)
+                getattr(bpy.data, kind).remove(new)
+
+
 class Actor:
     def __init__(self, role, loc=(0, 0), rot=0.0, z=0.0, scale=SCALE):
         path = str(ROOT / f"assets/characters/costumed/cast_{role}.blend")
         with bpy.data.libraries.load(path, link=False) as (src, dst):
             dst.objects = [o for o in src.objects if not o.startswith(("WGT", "META"))]
+            dst.materials, dst.images = list(src.materials), list(src.images)
+        share(role, {"materials": dst.materials, "images": dst.images})
         self.objs = [o for o in dst.objects if o is not None]
         for o in self.objs:
             bpy.context.scene.collection.objects.link(o)
