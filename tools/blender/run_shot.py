@@ -26,6 +26,33 @@ if "actors" in sys.modules:                      # never render a character whos
     sys.modules["actors"].check_clothes(sorted({first, (first + last) // 2, last}))
 if "CHECK_ONLY" in os.environ:
     sys.exit(0)
+if os.environ.get("TWEAK"):                      # speed-test.yml: what would make this shot faster?
+    import bpy
+    sc, tweak = bpy.context.scene, os.environ["TWEAK"].split("+")
+    lamps = sorted((o for o in sc.objects if o.type == "LIGHT"), key=lambda o: -o.data.energy)
+    if "box" in tweak:
+        r = sc.render
+        r.use_border = r.use_crop_to_border = True
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0.12, 0.90, 0.30, 0.57
+    if "noshadow" in tweak:
+        for o in lamps:
+            o.data.use_shadow = False
+    if "keyshadow" in tweak:
+        for o in lamps[1:]:
+            o.data.use_shadow = False
+    if "empty" in tweak:
+        for o in sc.objects:
+            o.hide_render = o.type not in ("CAMERA", "LIGHT")
+    if "oneray" in tweak:
+        sc.eevee.shadow_ray_count = sc.eevee.shadow_step_count = 1
+    print("LAMPS", len(lamps), "RAYTRACING", sc.eevee.use_raytracing, "SHADOW", sc.eevee.shadow_ray_count, sc.eevee.shadow_step_count,
+          "MESHES", sum(o.type == "MESH" and not o.hide_render for o in sc.objects), flush=True)
+    last_t = [time.time()]
+
+    def tick(*_):
+        print(f"FRAME {sc.frame_current}: {time.time() - last_t[0]:.1f}s", flush=True)
+        last_t[0] = time.time()
+    bpy.app.handlers.render_post.append(tick)
 t0 = time.time()
 if preview:
     mid = f0 + n // 2

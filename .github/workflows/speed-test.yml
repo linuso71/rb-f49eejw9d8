@@ -1,0 +1,70 @@
+name: speed-test
+
+# How many seconds per frame does one shot cost on GitHub, and what makes it faster? Each variant (run_shot.py TWEAK) on its own machine.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "Job folder under reels-bot/_farm/ (for scene_data.json and screen.mp4)"
+        required: true
+      shots:
+        description: "Shots module"
+        required: true
+      shot:
+        description: "Shot number"
+        default: "0"
+      variants:
+        description: 'JSON list of "TWEAK percent samples", e.g. ["none 100 16", "box 100 16"]'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  time:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(inputs.variants) }}
+    env:
+      NAME: ${{ inputs.name }}
+      SHOTS: ${{ inputs.shots }}
+      SHOT: ${{ inputs.shot }}
+      VARIANT: ${{ matrix.variant }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: out/_tools/blender-5.3.1-linux-x64
+          key: blender-5.3.1-farm
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: assets/characters/costumed
+          key: cast-${{ inputs.shots }}-${{ hashFiles('tools/blender/cast_india.py', 'tools/blender/costume.py', 'assets/library/fabrics/*') }}
+          fail-on-cache-miss: true
+      - name: Time four frames
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          [[ "$NAME" =~ ^[a-z0-9][a-z0-9-]*$ && "$SHOTS" =~ ^shots_[a-z0-9_]+$ && "$SHOT" =~ ^[0-9]+$ ]] || { echo "bad input"; exit 1; }
+          [[ "$VARIANT" =~ ^[a-z0-9+]+\ [0-9]+\ [0-9]+$ ]] || { echo "bad variant"; exit 1; }
+          bash tools/apt_quick.sh libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 libegl-mesa0 libgl1-mesa-dri mesa-vulkan-drivers
+          curl -fsSL https://rclone.org/install.sh | sudo bash >/dev/null
+          mkdir -p ~/.config/rclone plan && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          rclone copy "gdrive:reels-bot/_farm/$NAME" plan --include "{scene_data.json,screen.mp4}"
+          [ -f plan/scene_data.json ] && export SCENE_DATA="$PWD/plan/scene_data.json"
+          read -r TWEAK PCT SAMPLES <<< "$VARIANT"
+          run() { TWEAK=$TWEAK out/_tools/blender-5.3.1-linux-x64/blender -b --factory-startup --disable-autoexec -P tools/blender/run_shot.py -- "$SHOTS" "$SHOT" 1 120 "$PWD/pics$1" "$SAMPLES" "$PCT" 0 60 63 2>&1 | grep -E "FRAME|LAMPS|CLOTHES|SHOT|Error" | sed "s/^/$1 /"; }
+          mkdir -p pics1 pics2
+          lscpu | grep -E "Model name|^CPU\(s\)"
+          if [[ "$TWEAK" == *twin* ]]; then run 1 & run 2 & wait; else run 1; fi | tee log.txt
+          { echo "**$VARIANT**"; echo '```'; cat log.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p show && cp pics1/00061.png "show/$(echo "$VARIANT" | tr ' +' '__').png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: speed-${{ strategy.job-index }}
+          path: show/
+          retention-days: 3
